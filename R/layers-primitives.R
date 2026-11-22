@@ -27,6 +27,21 @@ make_layer_3d <- function(geom, mapping, data, stat, position, params, show.lege
 #'   The vector backend draws splats as ordinary points and refuses panels with
 #'   more markers than the option `ggplot3d.vector_markers` (default 50000).
 #'
+#'   Labels on the page (`orientation = "screen"`) stand for their anchor
+#'   point. A visible label is drawn whole, over the scene. A label whose
+#'   anchor lies behind an opaque face is not drawn, unless that face belongs
+#'   to a closed solid holding the anchor, such as a value printed inside its
+#'   own bar. `hidden = "see_through"` keeps such a label: the vector backend
+#'   draws the faces in front translucent within the label's box, so the
+#'   label and what lies behind it show through; the raster backends draw the
+#'   label over the scene.
+#'
+#'   Labels on the page take two more aesthetics, named as in the 'ggrepel'
+#'   package: `bg.colour` draws a halo of that colour around the letters, so a
+#'   label stays legible where lines or edges of the scene run under it, and
+#'   `bg.r` sets the halo radius as a fraction of the height of a capital X
+#'   (default 0.1). The default `bg.colour = NA` draws no halo.
+#'
 #'   Text in a plane: `geom_text_3d(orientation = "plane", plane = "xy")` lays
 #'   each label flat in the plane through its position spanned by two axes
 #'   (`"xy"`, `"xz"` or `"yz"`), read along the first axis and turned within
@@ -48,7 +63,13 @@ make_layer_3d <- function(geom, mapping, data, stat, position, params, show.lege
 #' @param facing `"camera_plane"` gives labels a shared view-facing normal;
 #'   `"camera_point"` faces each anchor toward the perspective eye. Parallel
 #'   projections use the reversed sight ray, including oblique shear.
-#' @details Normals and up hints refer to positions after scale normalization.
+#' @details Paths and segments accept `start_gap` and `end_gap`, a length in
+#'   millimetres or a grid unit (default 0) by which the line starts after its
+#'   first point and ends before its last one on the page; an arrowhead sits at
+#'   the shortened end, so an arrow can stop at the edge of the point it
+#'   points to.
+#'
+#'   Normals and up hints refer to positions after scale normalization.
 #'   The frame's local Jacobian followed by aspect scaling transforms plane
 #'   tangents into displayed model space. Their cross product transforms
 #'   normals by the inverse transpose, preserving perpendicularity under
@@ -129,8 +150,9 @@ geom_polygon_3d <- function(mapping = NULL, data = NULL, stat = "identity", posi
 #' @param mapping Additional aesthetic mappings.
 #' @param ... Fixed aesthetics and rendering parameters, such as
 #'   `clip_planes`, a list of [clip_plane_3d()] planes that replaces the
-#'   coordinate system's planes for this layer, or `cast_shadow = FALSE`,
-#'   which keeps the layer out of the shadows of [shadow_3d()].
+#'   coordinate system's planes for this layer, or `cast_shadow`, `TRUE` or
+#'   `FALSE`, which puts the layer into or keeps it out of the shadows of
+#'   [shadow_3d()] whatever its `casters`.
 #'   Aesthetic aliases follow [geom_point_3d()]; supplying both spellings is
 #'   an error. Crossbar `middle.color`/`middle.colour` and
 #'   `box.color`/`box.colour` arguments retain their explicit pairs.
@@ -138,7 +160,8 @@ geom_polygon_3d <- function(mapping = NULL, data = NULL, stat = "identity", posi
 #'   depth; `"overlay"` draws it over the scene.
 #' @param shade Whether to shade faces.
 #' @param hidden Strokes behind faces: `"hide"` (default) removes them,
-#'   `"dashed"` draws them dashed and `"show"` draws them solid.
+#'   `"dashed"` draws them dashed and `"show"` draws them solid. Text layers
+#'   take `"hide"` or `"see_through"`, for labels whose anchor is hidden.
 #' @return A ggplot2 layer adapted to the 3D scene.
 #' @examples
 #' d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))

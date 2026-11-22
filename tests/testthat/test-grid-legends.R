@@ -121,7 +121,7 @@ test_that("the z axis text and title get the same default margins as x and y", {
   expect_equal(m$z$gap, m$x$gap)
   expect_equal(m$z$title_gap, m$x$title_gap)
   wide <- measure(legend_surface() + ggplot2::theme(axis.title.z = ggplot2::element_text(margin = ggplot2::margin(r = 10, unit = "mm"))))
-  expect_equal(wide$z$title_gap, 11.2)
+  expect_equal(wide$z$title_gap - m$z$title_gap, 10 - element_margin_mm_3d(ggplot2::complete_theme(legend_surface()@theme)$axis.title.x))
 })
 
 test_that("axis colourbars match expressions and support distinct scale transformations", {

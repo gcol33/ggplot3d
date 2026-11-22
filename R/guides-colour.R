@@ -149,8 +149,67 @@ guide_key_context_3d <- function(layers) {
 # Steps across a shaded bar.
 shading_steps_3d <- 24L
 
+# A colourbar or legend title names the colours, so it is centred on the bar
+# or the keys: across them for a title above or below, along them for a title
+# beside them. ggplot2 centres it on the keys and their labels together.
+# Columns or rows are added at the table's edges where a title wider than the
+# keys reaches past them.
+title_on_keys_3d <- function(parent, keys) {
+  function(gtable, title, position, just) {
+    title_on_keys_table_3d(parent$add_title(gtable, title, position, just), title, position, keys)
+  }
+}
+
+title_on_keys_table_3d <- function(out, title, position, keys) {
+  i <- which(out$layout$name == "title")
+  anchor <- out$layout[grepl(keys, out$layout$name), , drop = FALSE]
+  if (length(i) != 1L || !nrow(anchor)) return(out)
+  bar <- if (nrow(anchor) == 1L) anchor else NULL
+  across <- position %in% c("top", "bottom")
+  sizes <- if (across) out$widths else out$heights
+  if (any(grid::unitType(sizes) == "null")) return(out)
+  cm <- function(u) if (across) grid::convertWidth(u, "cm", valueOnly = TRUE) else grid::convertHeight(u, "cm", valueOnly = TRUE)
+  first <- if (across) min(anchor$l) else min(anchor$t)
+  last <- if (across) max(anchor$r) else max(anchor$b)
+  size <- cm(if (across) grid::grobWidth(title) else grid::grobHeight(title))
+  overhang <- max(0, (size - sum(cm(sizes[first:last]))) / 2)
+  before <- if (first > 1L) sum(cm(sizes[seq_len(first - 1L)])) else 0
+  after <- if (last < length(sizes)) sum(cm(sizes[(last + 1L):length(sizes)])) else 0
+  pad <- c(max(0, overhang - before), max(0, overhang - after))
+  vp <- if (across) grid::viewport(width = grid::unit(size, "cm")) else grid::viewport(height = grid::unit(size, "cm"))
+  out$grobs[[i]] <- grid::gTree(children = grid::gList(title), vp = vp, name = "title-on-bar")
+  out$layout[i, if (across) c("l", "r") else c("t", "b")] <- c(first, last)
+  if (across && !is.null(bar)) {
+    # Labels of a vertical bar are centred on their breaks, so those at the
+    # ends of the bar reach past it by half their height; the title keeps
+    # its margin from them, not from the bar.
+    labels <- which(grepl("^label", out$layout$name) & out$layout$t == bar$t & out$layout$b == bar$b)
+    if (length(labels) == 1L) {
+      length <- sum(grid::convertHeight(out$heights[bar$t:bar$b], "cm", valueOnly = TRUE))
+      above <- out$layout$t[i] < bar$t
+      reach <- 0
+      texts <- Filter(function(g) inherits(g, "text") && all(grid::unitType(g$y) == "npc"), as.list(out$grobs[[labels]]$children))
+      for (text in texts) {
+        y <- as.numeric(text$y) * length
+        half <- vapply(as.character(text$label), function(label) {
+          grid::convertHeight(grid::grobHeight(grid::textGrob(label, gp = text$gp)), "cm", valueOnly = TRUE) / 2
+        }, numeric(1))
+        reach <- max(reach, if (above) y + half - length else half - y)
+      }
+      if (reach > 0) out <- gtable::gtable_add_rows(out, grid::unit(reach, "cm"), pos = if (above) out$layout$t[i] else bar$b)
+    }
+    if (pad[1L] > 0) out <- gtable::gtable_add_cols(out, grid::unit(pad[1L], "cm"), pos = 0)
+    if (pad[2L] > 0) out <- gtable::gtable_add_cols(out, grid::unit(pad[2L], "cm"), pos = -1)
+  } else {
+    if (pad[1L] > 0) out <- gtable::gtable_add_rows(out, grid::unit(pad[1L], "cm"), pos = 0)
+    if (pad[2L] > 0) out <- gtable::gtable_add_rows(out, grid::unit(pad[2L], "cm"), pos = -1)
+  }
+  out
+}
+
 GuideColourbarShaded3D <- ggplot2::ggproto("GuideColourbarShaded3D", ggplot2::GuideColourbar,
   params = c(ggplot2::GuideColourbar$params, list(shading_range = NULL, .key_context = NULL, .material = NULL)),
+  add_title = title_on_keys_3d(ggplot2::GuideColourbar, "^bar$"),
   get_layer_key = function(self, params, layers, data = NULL, theme = NULL) {
     found <- guide_key_context_3d(layers)
     params$.key_context <- found$context
@@ -185,6 +244,7 @@ guide_colorsteps_3d <- guide_coloursteps_3d
 
 GuideColoursteps3D <- ggplot2::ggproto("GuideColoursteps3D", ggplot2::GuideColoursteps,
   params = c(ggplot2::GuideColoursteps$params, list(shading_range = NULL, .key_context = NULL, .material = NULL)),
+  add_title = title_on_keys_3d(ggplot2::GuideColoursteps, "^bar$"),
   get_layer_key = GuideColourbarShaded3D$get_layer_key,
   build_decor = function(self, decor, grobs, elements, params) {
     light <- params$.key_context$light
@@ -347,11 +407,13 @@ lit_layer_key_3d <- function(parent) {
 GuideLegend3D <- ggplot2::ggproto("GuideLegend3D", ggplot2::GuideLegend,
   params = c(ggplot2::GuideLegend$params, list(lit = TRUE, normal = c(0, 0, 1), shading_range = NULL)),
   hashables = c(ggplot2::GuideLegend$hashables, alist(lit, normal, shading_range)),
+  add_title = title_on_keys_3d(ggplot2::GuideLegend, "^key-"),
   get_layer_key = lit_layer_key_3d(ggplot2::GuideLegend)
 )
 
 GuideBins3D <- ggplot2::ggproto("GuideBins3D", ggplot2::GuideBins,
   params = c(ggplot2::GuideBins$params, list(lit = TRUE, normal = c(0, 0, 1), shading_range = NULL)),
   hashables = c(ggplot2::GuideBins$hashables %or3d% ggplot2::GuideLegend$hashables, alist(lit, normal, shading_range)),
+  add_title = title_on_keys_3d(ggplot2::GuideBins, "^key-"),
   get_layer_key = lit_layer_key_3d(ggplot2::GuideBins)
 )

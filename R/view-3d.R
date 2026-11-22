@@ -214,12 +214,28 @@ renderView3d <- function(expr, env = parent.frame(), quoted = FALSE) {
   htmlwidgets::shinyRenderWidget(expr, view3dOutput, env, quoted = TRUE)
 }
 
-# A standalone panel retains its layout aspect and measures furniture at the
-# widget size, with its own guides and camera supplying the framing group.
+# A standalone panel measures furniture at the widget size, with its own
+# guides and camera supplying the framing group. It keeps the layout's aspect
+# where the theme or a shared camera fixed one; a panel whose camera differs
+# from its neighbours' (facet views) takes the shape of its own projected
+# frame, as a plot of that view alone does.
 view_panel_layout_3d <- function(table, panel) {
   cells <- which(vapply(table$grobs, function(g) length(motion_panels_3d(g)) > 0L, logical(1)))
   cell <- table$layout[cells[panel], ]
-  selected <- table[cell$t:cell$b, cell$l:cell$r]
+  # A panel drawn over the reserve outside its cell brings those rows and columns.
+  pad <- as.integer((table$grobs[[cells[panel]]]$reserve_3d %or3d% numeric(4)) > 0)
+  selected <- table[(cell$t - pad[1L]):(cell$b + pad[3L]), (cell$l - pad[4L]):(cell$r + pad[2L])]
+  params <- motion_panels_3d(table$grobs[[cells[panel]]])[[1L]]$panel_params
+  if (!isTRUE(table$respect) && isTRUE(params$camera_varies)) {
+    aspect <- panel_aspect_3d(params)
+    if (!is.null(aspect)) {
+      selected$widths[grid::unitType(selected$widths) == "null"] <- grid::unit(1, "null")
+      selected$heights[grid::unitType(selected$heights) == "null"] <- grid::unit(aspect, "null")
+      selected$respect <- TRUE
+      selected <- panel_reserve_table_3d(selected, list(params),
+        motion_panels_3d(table$grobs[[cells[panel]]])[[1L]]$theme, aspect)
+    }
+  }
   selected$grobs <- lapply(selected$grobs, function(g) {
     if (!length(motion_panels_3d(g))) return(grid::nullGrob())
     motion_map_panels_3d(g, function(p) {
@@ -275,6 +291,7 @@ view_panel_3d <- function(selected, path = NULL, fps = 30) {
   list(id = params$panel_id, scene = view_packet_3d(packet, params$camera$pre), glyphs = view_glyphs_3d(packets),
     furniture = furniture_view, axes = unname(axes),
     bounds = unname(lapply(seq_len(nrow(frame$bounds())), function(i) unname(frame$bounds()[i, ]))),
+    box_bounds = unname(lapply(seq_len(nrow(frame_box_bounds_3d(frame))), function(i) unname(frame_box_bounds_3d(frame)[i, ]))),
     camera = raw_camera,
     framing = list(frame = params$coord_params$frame,
       zoom_scale = furniture$camera$zoom / params$camera$zoom,

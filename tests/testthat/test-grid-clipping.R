@@ -268,3 +268,44 @@ test_that("a fragment clip and a region meet in one clipping path where masks ar
   masked <- clip_grob_3d(grid::rectGrob(), square(0, 0.6, "evenodd"), square(0.4, 1, "winding"), list(clipping_paths = TRUE))
   expect_s3_class(masked$vp$mask, "GridMask")
 })
+
+test_that("stroke outlines end along their cut directions", {
+  x <- c(0, 10); y <- c(0, 0)
+  mask <- list(x = c(-20, 30, 30, -20), y = c(-5, -5, 5, 5))
+  outline <- function(cuts) ggplot3d:::grid_clip_paths_cpp(x, y, c(1L, 1L), mask$x, mask$y, rep(1L, 4L),
+    2, 0L, 0L, 10, 0.01, cuts = cuts)
+  butt <- outline(NULL)
+  expect_equal(range(butt$x), c(0, 10))
+  cut <- outline(matrix(c(1, 1, 1, -1), 1L))
+  # Along (1, 1) at the start and (1, -1) at the end, the corners move one
+  # half width along the stroke: in at the bottom and out at the top.
+  corner <- function(px, py) any(abs(cut$x - px) < 1e-9 & abs(cut$y - py) < 1e-9)
+  expect_true(corner(-1, -1) && corner(1, 1) && corner(11, -1) && corner(9, 1))
+  steep <- outline(matrix(c(1, 0.001, NA, NA), 1L))
+  expect_equal(min(steep$x), -10)
+  expect_equal(max(steep$x), 10)
+})
+
+test_that("the vector backend ends a cut stroke along its cut line", {
+  packet <- new_scene_packet(
+    vertices = list(x = c(0.2, 0.8, 0.3, 0.7), y = c(0.5, 0.5, 0.7, 0.3), z = c(0.5, 0.5, 0.5, 0.5)),
+    corners = list(vertex = 1:2),
+    polylines = list(offset = 1L, count = 2L, width_mm = 4, style_id = 1L, layer_id = 1L,
+                     cut_start = 3L, cut_end = 4L),
+    styles = data.frame(style_id = 1L, colour = "black"))
+  camera <- new_camera_3d(elevation = 90, azimuth = -90)
+  viewport <- new_scene_viewport(60, 60)
+  grob <- render_scene_grid(scene_compile(packet, camera, viewport), viewport)
+  paths <- Filter(function(g) inherits(g, "pathgrob"), grob$children)
+  expect_length(paths, 1L)
+  xy <- cbind(as.numeric(paths[[1L]]$x), as.numeric(paths[[1L]]$y))
+  # Each end lies on the line through the end point toward its cut vertex.
+  p <- screen_positions_homogeneous_3d(cbind(packet$vertices$x, packet$vertices$y, packet$vertices$z, 1),
+    camera, frame_basis_3d(camera, viewport))
+  side <- function(q, a, b) (b[1] - a[1]) * (q[, 2] - a[2]) - (b[2] - a[2]) * (q[, 1] - a[1])
+  start <- side(xy, p[1, ], p[3, ]); end <- side(xy, p[2, ], p[4, ])
+  inner_start <- sign(side(p[2, , drop = FALSE], p[1, ], p[3, ]))
+  inner_end <- sign(side(p[1, , drop = FALSE], p[2, ], p[4, ]))
+  expect_true(all(start * inner_start >= -1e-6) && all(end * inner_end >= -1e-6))
+  expect_true(sum(abs(start) < 1e-6) >= 2L && sum(abs(end) < 1e-6) >= 2L)
+})

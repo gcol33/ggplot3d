@@ -116,6 +116,21 @@ strength. The vector backend draws splats as ordinary points and refuses
 panels with more markers than the option `ggplot3d.vector_markers`
 (default 50000).
 
+Labels on the page (`orientation = "screen"`) stand for their anchor
+point. A visible label is drawn whole, over the scene. A label whose
+anchor lies behind an opaque face is not drawn, unless that face belongs
+to a closed solid holding the anchor, such as a value printed inside its
+own bar. `hidden = "see_through"` keeps such a label: the vector backend
+draws the faces in front translucent within the label's box, so the
+label and what lies behind it show through; the raster backends draw the
+label over the scene.
+
+Labels on the page take two more aesthetics, named as in the 'ggrepel'
+package: `bg.colour` draws a halo of that colour around the letters, so
+a label stays legible where lines or edges of the scene run under it,
+and `bg.r` sets the halo radius as a fraction of the height of a capital
+X (default 0.1). The default `bg.colour = NA` draws no halo.
+
 Text in a plane: `geom_text_3d(orientation = "plane", plane = "xy")`
 lays each label flat in the plane through its position spanned by two
 axes (`"xy"`, `"xz"` or `"yz"`), read along the first axis and turned
@@ -124,6 +139,12 @@ glyph outlines of its font (read with the 'systemfonts' package) into
 faces that the camera foreshortens and that hide and are hidden by the
 data; `size` is the text size at the camera target. Seen from behind the
 plane, a label reads in the turned direction instead of mirrored.
+
+Paths and segments accept `start_gap` and `end_gap`, a length in
+millimetres or a grid unit (default 0) by which the line starts after
+its first point and ends before its last one on the page; an arrowhead
+sits at the shortened end, so an arrow can stop at the edge of the point
+it points to.
 
 Normals and up hints refer to positions after scale normalization. The
 frame's local Jacobian followed by aspect scaling transforms plane

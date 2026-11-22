@@ -35,143 +35,152 @@
   </clipPath>
 </defs>
 <g clip-path='url(#cpMC4wMHw0NjguMDB8MC4wMHwzMjQuMDA=)'>
-<rect x='0.00' y='0.00' width='468.00' height='324.00' style='stroke-width: 1.65; stroke: none;' />
-<rect x='8.47' y='8.47' width='451.06' height='307.06' style='stroke-width: 1.65; stroke: none;' />
 </g>
 <defs>
-  <clipPath id='cpMTYuNDR8NDUxLjU2fDE2LjQ0fDI3OC41OQ=='>
-    <rect x='16.44' y='16.44' width='435.12' height='262.15' />
+  <clipPath id='cpMTI3LjYyfDM0MC4zOHwwLjAwfDMyNC4wMA=='>
+    <rect x='127.62' y='0.00' width='212.77' height='324.00' />
   </clipPath>
 </defs>
-<g clip-path='url(#cpMTYuNDR8NDUxLjU2fDE2LjQ0fDI3OC41OQ==)'>
-<polyline points='166.81,252.98 220.88,206.15 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='174.84,255.30 228.91,208.47 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='182.87,257.61 236.94,210.79 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='190.90,259.93 244.97,213.11 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='198.94,262.25 253.00,215.43 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='206.97,264.57 261.03,217.75 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='215.00,266.89 269.06,220.07 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='223.03,269.21 277.10,222.38 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='231.06,271.53 285.13,224.70 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='239.09,273.84 293.16,227.02 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='247.12,276.16 301.19,229.34 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='174.84,255.30 228.91,208.47 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='190.90,259.93 244.97,213.11 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='206.97,264.57 261.03,217.75 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='223.03,269.21 277.10,222.38 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='239.09,273.84 293.16,227.02 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='163.99,247.72 257.64,274.75 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='168.63,243.70 262.28,270.74 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='173.27,239.69 266.91,266.72 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='177.90,235.67 271.55,262.71 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='182.54,231.66 276.19,258.69 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='187.18,227.64 280.82,254.68 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='191.81,223.63 285.46,250.66 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='196.45,219.61 290.10,246.64 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='201.09,215.60 294.73,242.63 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='205.72,211.58 299.37,238.61 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='210.36,207.56 304.01,234.60 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='168.63,243.70 262.28,270.74 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='177.90,235.67 271.55,262.71 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='187.18,227.64 280.82,254.68 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='196.45,219.61 290.10,246.64 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='205.72,211.58 299.37,238.61 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
-<polyline points='214.21,204.23 307.86,231.26 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
-<polyline points='160.14,251.05 214.21,204.23 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
-<polyline points='214.21,204.23 214.21,16.94 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
-<path d='M 264.05 255.78 L 264.05 248.28 L 270.54 250.15 L 282.59 239.71 L 282.59 232.22 L 289.09 234.09 L 301.14 223.65 L 301.14 121.49 L 280.26 115.46 L 268.20 125.90 L 268.20 146.04 L 264.05 144.84 L 264.05 119.56 L 250.47 115.64 L 250.47 60.17 L 229.59 54.15 L 218.64 63.62 L 216.01 62.86 L 203.95 73.30 L 203.95 114.85 L 197.46 112.98 L 185.41 123.42 L 185.41 199.02 L 178.91 197.15 L 166.86 207.59 L 166.86 241.64 L 187.74 247.67 L 198.98 237.93 L 198.98 250.91 L 219.87 256.94 L 231.11 247.21 L 231.11 260.19 L 251.99 266.22 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 224.83 215.54 L 236.89 205.10 L 236.89 68.89 L 224.83 79.33 ZM 256.96 224.82 L 269.02 214.38 L 269.02 146.27 L 256.96 156.71 ZM 206.29 231.61 L 218.34 221.17 L 218.34 119.01 L 206.29 129.45 ZM 187.74 247.67 L 199.80 237.23 L 199.80 203.17 L 187.74 213.62 ZM 289.09 234.09 L 301.14 223.65 L 301.14 121.49 L 289.09 131.93 ZM 238.41 240.88 L 250.47 230.44 L 250.47 60.17 L 238.41 70.61 ZM 270.54 250.15 L 282.59 239.71 L 282.59 171.61 L 270.54 182.05 ZM 219.87 256.94 L 231.92 246.50 L 231.92 178.40 L 219.87 188.84 ZM 251.99 266.22 L 264.05 255.78 L 264.05 119.56 L 251.99 130.00 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 203.95 209.52 L 224.83 215.54 L 224.83 79.33 L 203.95 73.30 ZM 236.08 218.79 L 256.96 224.82 L 256.96 156.71 L 236.08 150.68 ZM 185.41 225.58 L 206.29 231.61 L 206.29 129.45 L 185.41 123.42 ZM 166.86 241.64 L 187.74 247.67 L 187.74 213.62 L 166.86 207.59 ZM 268.20 228.06 L 289.09 234.09 L 289.09 131.93 L 268.20 125.90 ZM 217.53 234.85 L 238.41 240.88 L 238.41 70.61 L 217.53 64.59 ZM 249.66 244.13 L 270.54 250.15 L 270.54 182.05 L 249.66 176.02 ZM 198.98 250.91 L 219.87 256.94 L 219.87 188.84 L 198.98 182.81 ZM 231.11 260.19 L 251.99 266.22 L 251.99 130.00 L 231.11 123.98 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 203.95 73.30 L 224.83 79.33 L 236.89 68.89 L 216.01 62.86 ZM 236.08 150.68 L 256.96 156.71 L 269.02 146.27 L 248.13 140.24 ZM 185.41 123.42 L 206.29 129.45 L 218.34 119.01 L 197.46 112.98 ZM 166.86 207.59 L 187.74 213.62 L 199.80 203.17 L 178.91 197.15 ZM 268.20 125.90 L 289.09 131.93 L 301.14 121.49 L 280.26 115.46 ZM 217.53 64.59 L 238.41 70.61 L 250.47 60.17 L 229.59 54.15 ZM 249.66 176.02 L 270.54 182.05 L 282.59 171.61 L 261.71 165.58 ZM 198.98 182.81 L 219.87 188.84 L 231.92 178.40 L 211.04 172.37 ZM 231.11 123.98 L 251.99 130.00 L 264.05 119.56 L 243.17 113.54 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 236.89 205.10 L 236.89 68.89 L 216.01 62.86 L 203.95 73.30 L 203.95 209.52 L 224.83 215.54 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 224.83 215.54 L 236.89 205.10 L 236.89 68.89 L 224.83 79.33 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 203.95 209.52 L 224.83 215.54 L 224.83 79.33 L 203.95 73.30 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 203.95 73.30 L 224.83 79.33 L 236.89 68.89 L 216.01 62.86 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
-<polygon class='preserve-color' points='224.83,215.54 236.89,205.10 236.89,68.89 224.83,79.33 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
-<polygon class='preserve-color' points='203.95,209.52 224.83,215.54 224.83,79.33 203.95,73.30 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
-<polygon class='preserve-color' points='203.95,73.30 224.83,79.33 236.89,68.89 216.01,62.86 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
-<path class='preserve-color' d='M 269.02 214.38 L 269.02 146.27 L 248.13 140.24 L 236.08 150.68 L 236.08 218.79 L 256.96 224.82 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 256.96 224.82 L 269.02 214.38 L 269.02 146.27 L 256.96 156.71 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 236.08 218.79 L 256.96 224.82 L 256.96 156.71 L 236.08 150.68 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 236.08 150.68 L 256.96 156.71 L 269.02 146.27 L 248.13 140.24 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
-<polygon class='preserve-color' points='256.96,224.82 269.02,214.38 269.02,146.27 256.96,156.71 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
-<polygon class='preserve-color' points='236.08,218.79 256.96,224.82 256.96,156.71 236.08,150.68 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
-<polygon class='preserve-color' points='236.08,150.68 256.96,156.71 269.02,146.27 248.13,140.24 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
-<path class='preserve-color' d='M 218.34 221.17 L 218.34 119.01 L 197.46 112.98 L 185.41 123.42 L 185.41 225.58 L 206.29 231.61 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 206.29 231.61 L 218.34 221.17 L 218.34 119.01 L 206.29 129.45 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 185.41 225.58 L 206.29 231.61 L 206.29 129.45 L 185.41 123.42 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 185.41 123.42 L 206.29 129.45 L 218.34 119.01 L 197.46 112.98 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
-<polygon class='preserve-color' points='206.29,231.61 218.34,221.17 218.34,119.01 206.29,129.45 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
-<polygon class='preserve-color' points='185.41,225.58 206.29,231.61 206.29,129.45 185.41,123.42 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
-<polygon class='preserve-color' points='185.41,123.42 206.29,129.45 218.34,119.01 197.46,112.98 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
-<path class='preserve-color' d='M 199.80 237.23 L 199.80 203.17 L 178.91 197.15 L 166.86 207.59 L 166.86 241.64 L 187.74 247.67 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 187.74 247.67 L 199.80 237.23 L 199.80 203.17 L 187.74 213.62 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 166.86 241.64 L 187.74 247.67 L 187.74 213.62 L 166.86 207.59 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 166.86 207.59 L 187.74 213.62 L 199.80 203.17 L 178.91 197.15 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
-<polygon class='preserve-color' points='187.74,247.67 199.80,237.23 199.80,203.17 187.74,213.62 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
-<polygon class='preserve-color' points='166.86,241.64 187.74,247.67 187.74,213.62 166.86,207.59 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
-<polygon class='preserve-color' points='166.86,207.59 187.74,213.62 199.80,203.17 178.91,197.15 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
-<path class='preserve-color' d='M 301.14 223.65 L 301.14 121.49 L 280.26 115.46 L 268.20 125.90 L 268.20 228.06 L 289.09 234.09 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 289.09 234.09 L 301.14 223.65 L 301.14 121.49 L 289.09 131.93 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 268.20 228.06 L 289.09 234.09 L 289.09 131.93 L 268.20 125.90 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 268.20 125.90 L 289.09 131.93 L 301.14 121.49 L 280.26 115.46 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
-<polygon class='preserve-color' points='289.09,234.09 301.14,223.65 301.14,121.49 289.09,131.93 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
-<polygon class='preserve-color' points='268.20,228.06 289.09,234.09 289.09,131.93 268.20,125.90 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
-<polygon class='preserve-color' points='268.20,125.90 289.09,131.93 301.14,121.49 280.26,115.46 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
-<path class='preserve-color' d='M 250.47 230.44 L 250.47 60.17 L 229.59 54.15 L 217.53 64.59 L 217.53 234.85 L 238.41 240.88 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 238.41 240.88 L 250.47 230.44 L 250.47 60.17 L 238.41 70.61 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 217.53 234.85 L 238.41 240.88 L 238.41 70.61 L 217.53 64.59 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 217.53 64.59 L 238.41 70.61 L 250.47 60.17 L 229.59 54.15 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
-<polygon class='preserve-color' points='238.41,240.88 250.47,230.44 250.47,60.17 238.41,70.61 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
-<polygon class='preserve-color' points='217.53,234.85 238.41,240.88 238.41,70.61 217.53,64.59 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
-<polygon class='preserve-color' points='217.53,64.59 238.41,70.61 250.47,60.17 229.59,54.15 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
-<path class='preserve-color' d='M 282.59 239.71 L 282.59 171.61 L 261.71 165.58 L 249.66 176.02 L 249.66 244.13 L 270.54 250.15 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 270.54 250.15 L 282.59 239.71 L 282.59 171.61 L 270.54 182.05 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 249.66 244.13 L 270.54 250.15 L 270.54 182.05 L 249.66 176.02 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 249.66 176.02 L 270.54 182.05 L 282.59 171.61 L 261.71 165.58 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
-<polygon class='preserve-color' points='270.54,250.15 282.59,239.71 282.59,171.61 270.54,182.05 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
-<polygon class='preserve-color' points='249.66,244.13 270.54,250.15 270.54,182.05 249.66,176.02 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
-<polygon class='preserve-color' points='249.66,176.02 270.54,182.05 282.59,171.61 261.71,165.58 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
-<path class='preserve-color' d='M 231.92 246.50 L 231.92 178.40 L 211.04 172.37 L 198.98 182.81 L 198.98 250.91 L 219.87 256.94 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 219.87 256.94 L 231.92 246.50 L 231.92 178.40 L 219.87 188.84 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 198.98 250.91 L 219.87 256.94 L 219.87 188.84 L 198.98 182.81 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 198.98 182.81 L 219.87 188.84 L 231.92 178.40 L 211.04 172.37 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
-<polygon class='preserve-color' points='219.87,256.94 231.92,246.50 231.92,178.40 219.87,188.84 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
-<polygon class='preserve-color' points='198.98,250.91 219.87,256.94 219.87,188.84 198.98,182.81 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
-<polygon class='preserve-color' points='198.98,182.81 219.87,188.84 231.92,178.40 211.04,172.37 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
-<path class='preserve-color' d='M 264.05 255.78 L 264.05 119.56 L 243.17 113.54 L 231.11 123.98 L 231.11 260.19 L 251.99 266.22 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 251.99 266.22 L 264.05 255.78 L 264.05 119.56 L 251.99 130.00 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 231.11 260.19 L 251.99 266.22 L 251.99 130.00 L 231.11 123.98 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
-<path class='preserve-color' d='M 231.11 123.98 L 251.99 130.00 L 264.05 119.56 L 243.17 113.54 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
-<polygon class='preserve-color' points='251.99,266.22 264.05,255.78 264.05,119.56 251.99,130.00 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
-<polygon class='preserve-color' points='231.11,260.19 251.99,266.22 251.99,130.00 231.11,123.98 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
-<polygon class='preserve-color' points='231.11,123.98 251.99,130.00 264.05,119.56 243.17,113.54 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
-<polyline points='160.14,251.05 253.79,278.09 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
-<polyline points='160.14,63.76 253.79,90.79 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
-<polyline points='214.21,16.94 307.86,43.97 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
-<polyline points='253.79,278.09 307.86,231.26 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
-<polyline points='160.14,63.76 214.21,16.94 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
-<polyline points='253.79,90.79 307.86,43.97 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
-<polyline points='160.14,251.05 160.14,63.76 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
-<polyline points='253.79,278.09 253.79,90.79 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
-<polyline points='307.86,231.26 307.86,43.97 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<g clip-path='url(#cpMTI3LjYyfDM0MC4zOHwwLjAwfDMyNC4wMA==)'>
+<rect x='127.62' y='0.00' width='212.77' height='324.00' style='stroke-width: 1.65; stroke: none;' />
 </g>
 <g clip-path='url(#cpMC4wMHw0NjguMDB8MC4wMHwzMjQuMDA=)'>
-<text x='171.00' y='273.47' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>1.0</text>
-<text x='203.12' y='282.75' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>2.0</text>
-<text x='235.25' y='292.02' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>3.0</text>
-<text transform='translate(195.15,305.52) rotate(16)' text-anchor='middle' style='font-size: 1.7em; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>x</text>
-<text x='273.24' y='288.26' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>1.0</text>
-<text x='291.78' y='272.20' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>2.0</text>
-<text x='310.33' y='256.14' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>3.0</text>
-<text transform='translate(312.50,291.26) rotate(-41)' text-anchor='middle' style='font-size: 1.7em; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>y</text>
-<text x='151.44' y='247.41' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>0</text>
-<text x='151.44' y='213.35' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>1</text>
-<text x='151.44' y='179.30' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>2</text>
-<text x='151.44' y='145.25' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>3</text>
-<text x='151.44' y='111.20' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>4</text>
-<text x='151.44' y='77.14' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>5</text>
-<text transform='translate(140.29,157.41) rotate(-90)' text-anchor='middle' style='font-size: 1.7em; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>z</text>
+<rect class='legend-bg' x='136.08' y='8.47' width='195.83' height='307.06' style='stroke-width: 1.65; stroke: none; fill: #F5F6F8;' />
+</g>
+<defs>
+  <clipPath id='cpMTc2LjMzfDMxMC4zOXwxNi40NHwyNzkuNTc='>
+    <rect x='176.33' y='16.44' width='134.06' height='263.13' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMTc2LjMzfDMxMC4zOXwxNi40NHwyNzkuNTc=)'>
+<polygon points='176.83,241.27 261.19,265.62 309.89,223.45 225.53,199.10 ' style='stroke-width: 1.65; stroke: none; fill: #F5F6F8;' />
+<polyline points='182.84,243.01 231.54,200.83 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='189.69,245.42 239.15,202.59 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='197.30,247.18 246.01,205.01 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='204.16,249.60 253.62,206.77 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='211.77,251.36 260.48,209.18 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='218.63,253.78 268.09,210.94 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='226.24,255.54 274.95,213.36 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='233.10,257.95 282.56,215.12 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='240.71,259.71 289.42,217.54 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='247.57,262.13 297.03,219.30 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='255.18,263.89 303.89,221.71 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='189.69,245.42 239.15,202.59 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='204.16,249.60 253.62,206.77 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='218.63,253.78 268.09,210.94 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='233.10,257.95 282.56,215.12 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='247.57,262.13 297.03,219.30 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='180.30,238.27 264.65,262.62 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='183.99,234.51 269.31,259.14 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='188.65,231.04 273.01,255.39 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='192.35,227.28 277.66,251.91 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='197.01,223.80 281.36,248.15 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='200.70,220.05 286.02,244.67 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='205.36,216.57 289.72,240.92 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='209.06,212.81 294.37,237.44 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='213.71,209.33 298.07,233.68 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='217.41,205.58 302.73,230.21 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='222.07,202.10 306.42,226.45 ' style='stroke-width: 1.10; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='183.99,234.51 269.31,259.14 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='192.35,227.28 277.66,251.91 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='200.70,220.05 286.02,244.67 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='209.06,212.81 294.37,237.44 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='217.41,205.58 302.73,230.21 ' style='stroke-width: 2.19; stroke: #DFD7CA; stroke-linecap: butt;' />
+<polyline points='225.05,198.96 309.89,223.45 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<polyline points='176.83,241.27 225.91,198.77 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<polyline points='225.53,199.60 225.53,30.38 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<path d='M 270.43 245.53 L 270.43 238.77 L 276.27 240.46 L 287.13 231.06 L 287.13 224.31 L 292.98 225.99 L 303.84 216.59 L 303.84 124.56 L 285.03 119.13 L 274.17 128.54 L 274.17 146.67 L 270.43 145.59 L 270.43 122.83 L 258.20 119.30 L 258.20 69.33 L 239.39 63.90 L 229.53 72.44 L 227.15 71.75 L 216.29 81.16 L 216.29 118.58 L 210.45 116.89 L 199.59 126.30 L 199.59 194.40 L 193.74 192.71 L 182.88 202.12 L 182.88 232.79 L 201.69 238.22 L 211.82 229.45 L 211.82 241.15 L 230.63 246.58 L 240.76 237.81 L 240.76 249.50 L 259.57 254.93 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 235.10 209.29 L 245.96 199.88 L 245.96 77.18 L 235.10 86.59 ZM 264.04 217.64 L 274.90 208.23 L 274.90 146.88 L 264.04 156.29 ZM 218.40 223.75 L 229.26 214.35 L 229.26 122.32 L 218.40 131.73 ZM 201.69 238.22 L 212.55 228.82 L 212.55 198.14 L 201.69 207.55 ZM 292.98 225.99 L 303.84 216.59 L 303.84 124.56 L 292.98 133.97 ZM 247.34 232.11 L 258.20 222.70 L 258.20 69.33 L 247.34 78.73 ZM 276.27 240.46 L 287.13 231.06 L 287.13 169.71 L 276.27 179.11 ZM 230.63 246.58 L 241.49 237.17 L 241.49 175.82 L 230.63 185.23 ZM 259.57 254.93 L 270.43 245.53 L 270.43 122.83 L 259.57 132.23 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 216.29 203.86 L 235.10 209.29 L 235.10 86.59 L 216.29 81.16 ZM 245.23 212.21 L 264.04 217.64 L 264.04 156.29 L 245.23 150.86 ZM 199.59 218.32 L 218.40 223.75 L 218.40 131.73 L 199.59 126.30 ZM 182.88 232.79 L 201.69 238.22 L 201.69 207.55 L 182.88 202.12 ZM 274.17 220.56 L 292.98 225.99 L 292.98 133.97 L 274.17 128.54 ZM 228.53 226.68 L 247.34 232.11 L 247.34 78.73 L 228.53 73.30 ZM 257.46 235.03 L 276.27 240.46 L 276.27 179.11 L 257.46 173.68 ZM 211.82 241.15 L 230.63 246.58 L 230.63 185.23 L 211.82 179.80 ZM 240.76 249.50 L 259.57 254.93 L 259.57 132.23 L 240.76 126.80 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 216.29 81.16 L 235.10 86.59 L 245.96 77.18 L 227.15 71.75 ZM 245.23 150.86 L 264.04 156.29 L 274.90 146.88 L 256.09 141.45 ZM 199.59 126.30 L 218.40 131.73 L 229.26 122.32 L 210.45 116.89 ZM 182.88 202.12 L 201.69 207.55 L 212.55 198.14 L 193.74 192.71 ZM 274.17 128.54 L 292.98 133.97 L 303.84 124.56 L 285.03 119.13 ZM 228.53 73.30 L 247.34 78.73 L 258.20 69.33 L 239.39 63.90 ZM 257.46 173.68 L 276.27 179.11 L 287.13 169.71 L 268.32 164.28 ZM 211.82 179.80 L 230.63 185.23 L 241.49 175.82 L 222.68 170.39 ZM 240.76 126.80 L 259.57 132.23 L 270.43 122.83 L 251.62 117.40 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 245.96 199.88 L 245.96 77.18 L 227.15 71.75 L 216.29 81.16 L 216.29 203.86 L 235.10 209.29 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 235.10 209.29 L 245.96 199.88 L 245.96 77.18 L 235.10 86.59 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 216.29 203.86 L 235.10 209.29 L 235.10 86.59 L 216.29 81.16 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 216.29 81.16 L 235.10 86.59 L 245.96 77.18 L 227.15 71.75 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
+<polygon class='preserve-color' points='235.10,209.29 245.96,199.88 245.96,77.18 235.10,86.59 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
+<polygon class='preserve-color' points='216.29,203.86 235.10,209.29 235.10,86.59 216.29,81.16 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
+<polygon class='preserve-color' points='216.29,81.16 235.10,86.59 245.96,77.18 227.15,71.75 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
+<path class='preserve-color' d='M 274.90 208.23 L 274.90 146.88 L 256.09 141.45 L 245.23 150.86 L 245.23 212.21 L 264.04 217.64 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 264.04 217.64 L 274.90 208.23 L 274.90 146.88 L 264.04 156.29 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 245.23 212.21 L 264.04 217.64 L 264.04 156.29 L 245.23 150.86 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 245.23 150.86 L 264.04 156.29 L 274.90 146.88 L 256.09 141.45 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
+<polygon class='preserve-color' points='264.04,217.64 274.90,208.23 274.90,146.88 264.04,156.29 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
+<polygon class='preserve-color' points='245.23,212.21 264.04,217.64 264.04,156.29 245.23,150.86 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
+<polygon class='preserve-color' points='245.23,150.86 264.04,156.29 274.90,146.88 256.09,141.45 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
+<path class='preserve-color' d='M 229.26 214.35 L 229.26 122.32 L 210.45 116.89 L 199.59 126.30 L 199.59 218.32 L 218.40 223.75 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 218.40 223.75 L 229.26 214.35 L 229.26 122.32 L 218.40 131.73 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 199.59 218.32 L 218.40 223.75 L 218.40 131.73 L 199.59 126.30 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 199.59 126.30 L 218.40 131.73 L 229.26 122.32 L 210.45 116.89 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
+<polygon class='preserve-color' points='218.40,223.75 229.26,214.35 229.26,122.32 218.40,131.73 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
+<polygon class='preserve-color' points='199.59,218.32 218.40,223.75 218.40,131.73 199.59,126.30 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
+<polygon class='preserve-color' points='199.59,126.30 218.40,131.73 229.26,122.32 210.45,116.89 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
+<path class='preserve-color' d='M 212.55 228.82 L 212.55 198.14 L 193.74 192.71 L 182.88 202.12 L 182.88 232.79 L 201.69 238.22 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 201.69 238.22 L 212.55 228.82 L 212.55 198.14 L 201.69 207.55 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 182.88 232.79 L 201.69 238.22 L 201.69 207.55 L 182.88 202.12 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 182.88 202.12 L 201.69 207.55 L 212.55 198.14 L 193.74 192.71 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
+<polygon class='preserve-color' points='201.69,238.22 212.55,228.82 212.55,198.14 201.69,207.55 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
+<polygon class='preserve-color' points='182.88,232.79 201.69,238.22 201.69,207.55 182.88,202.12 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
+<polygon class='preserve-color' points='182.88,202.12 201.69,207.55 212.55,198.14 193.74,192.71 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
+<path class='preserve-color' d='M 303.84 216.59 L 303.84 124.56 L 285.03 119.13 L 274.17 128.54 L 274.17 220.56 L 292.98 225.99 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 292.98 225.99 L 303.84 216.59 L 303.84 124.56 L 292.98 133.97 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 274.17 220.56 L 292.98 225.99 L 292.98 133.97 L 274.17 128.54 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 274.17 128.54 L 292.98 133.97 L 303.84 124.56 L 285.03 119.13 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
+<polygon class='preserve-color' points='292.98,225.99 303.84,216.59 303.84,124.56 292.98,133.97 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
+<polygon class='preserve-color' points='274.17,220.56 292.98,225.99 292.98,133.97 274.17,128.54 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
+<polygon class='preserve-color' points='274.17,128.54 292.98,133.97 303.84,124.56 285.03,119.13 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
+<path class='preserve-color' d='M 258.20 222.70 L 258.20 69.33 L 239.39 63.90 L 228.53 73.30 L 228.53 226.68 L 247.34 232.11 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 247.34 232.11 L 258.20 222.70 L 258.20 69.33 L 247.34 78.73 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 228.53 226.68 L 247.34 232.11 L 247.34 78.73 L 228.53 73.30 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 228.53 73.30 L 247.34 78.73 L 258.20 69.33 L 239.39 63.90 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
+<polygon class='preserve-color' points='247.34,232.11 258.20,222.70 258.20,69.33 247.34,78.73 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
+<polygon class='preserve-color' points='228.53,226.68 247.34,232.11 247.34,78.73 228.53,73.30 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
+<polygon class='preserve-color' points='228.53,73.30 247.34,78.73 258.20,69.33 239.39,63.90 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
+<path class='preserve-color' d='M 287.13 231.06 L 287.13 169.71 L 268.32 164.28 L 257.46 173.68 L 257.46 235.03 L 276.27 240.46 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 276.27 240.46 L 287.13 231.06 L 287.13 169.71 L 276.27 179.11 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 257.46 235.03 L 276.27 240.46 L 276.27 179.11 L 257.46 173.68 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 257.46 173.68 L 276.27 179.11 L 287.13 169.71 L 268.32 164.28 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
+<polygon class='preserve-color' points='276.27,240.46 287.13,231.06 287.13,169.71 276.27,179.11 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
+<polygon class='preserve-color' points='257.46,235.03 276.27,240.46 276.27,179.11 257.46,173.68 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
+<polygon class='preserve-color' points='257.46,173.68 276.27,179.11 287.13,169.71 268.32,164.28 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
+<path class='preserve-color' d='M 241.49 237.17 L 241.49 175.82 L 222.68 170.39 L 211.82 179.80 L 211.82 241.15 L 230.63 246.58 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 230.63 246.58 L 241.49 237.17 L 241.49 175.82 L 230.63 185.23 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 211.82 241.15 L 230.63 246.58 L 230.63 185.23 L 211.82 179.80 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 211.82 179.80 L 230.63 185.23 L 241.49 175.82 L 222.68 170.39 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
+<polygon class='preserve-color' points='230.63,246.58 241.49,237.17 241.49,175.82 230.63,185.23 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
+<polygon class='preserve-color' points='211.82,241.15 230.63,246.58 230.63,185.23 211.82,179.80 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
+<polygon class='preserve-color' points='211.82,179.80 230.63,185.23 241.49,175.82 222.68,170.39 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
+<path class='preserve-color' d='M 270.43 245.53 L 270.43 122.83 L 251.62 117.40 L 240.76 126.80 L 240.76 249.50 L 259.57 254.93 Z' style='fill-rule: nonzero; fill: #3275A4; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 259.57 254.93 L 270.43 245.53 L 270.43 122.83 L 259.57 132.23 Z' style='fill-rule: nonzero; fill: #0A5481; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 240.76 249.50 L 259.57 254.93 L 259.57 132.23 L 240.76 126.80 Z' style='fill-rule: nonzero; fill: #3F7FAF; stroke-width: 0.75; stroke: none;' />
+<path class='preserve-color' d='M 240.76 126.80 L 259.57 132.23 L 270.43 122.83 L 251.62 117.40 Z' style='fill-rule: nonzero; fill: #4D8DBE; stroke-width: 0.75; stroke: none;' />
+<polygon class='preserve-color' points='259.57,254.93 270.43,245.53 270.43,122.83 259.57,132.23 ' style='stroke-width: 0.64; stroke: none; fill: #0A5481;' />
+<polygon class='preserve-color' points='240.76,249.50 259.57,254.93 259.57,132.23 240.76,126.80 ' style='stroke-width: 0.64; stroke: none; fill: #3F7FAF;' />
+<polygon class='preserve-color' points='240.76,126.80 259.57,132.23 270.43,122.83 251.62,117.40 ' style='stroke-width: 0.64; stroke: none; fill: #4D8DBE;' />
+<polyline points='176.35,241.13 261.67,265.76 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<polyline points='176.35,72.42 261.67,97.05 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<polyline points='225.05,30.24 310.37,54.87 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<polyline points='260.81,265.95 310.27,223.12 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<polyline points='176.45,72.89 225.91,30.05 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<polyline points='260.81,97.24 310.27,54.41 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<polyline points='176.83,241.77 176.83,72.06 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<polyline points='261.19,266.12 261.19,96.41 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+<polyline points='309.89,223.95 309.89,54.23 ' style='stroke-width: 0.85; stroke: #7F7F7F; stroke-linecap: butt;' />
+</g>
+<g clip-path='url(#cpMC4wMHw0NjguMDB8MC4wMHwzMjQuMDA=)'>
+<text x='168.12' y='238.47' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>0</text>
+<text x='168.12' y='207.80' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>1</text>
+<text x='168.12' y='177.12' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>2</text>
+<text x='168.12' y='146.45' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>3</text>
+<text x='168.12' y='115.77' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>4</text>
+<text x='168.12' y='85.10' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>5</text>
+<text x='186.23' y='263.27' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>1.0</text>
+<text x='215.17' y='271.63' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>2.0</text>
+<text x='244.10' y='279.98' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>3.0</text>
+<text x='279.79' y='276.53' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>1.0</text>
+<text x='313.21' y='247.59' text-anchor='middle' style='font-size: 1.36em;fill: #4D4D4D; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>3.0</text>
+<text transform='translate(156.98,156.92) rotate(-90)' text-anchor='middle' style='font-size: 1.7em; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>z</text>
+<text transform='translate(207.19,294.39) rotate(16)' text-anchor='middle' style='font-size: 1.7em; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>x</text>
+<text transform='translate(317.22,281.12) rotate(-41)' text-anchor='middle' style='font-size: 1.7em; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>y</text>
 </g>
 </g>
 </svg>

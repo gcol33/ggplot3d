@@ -37,26 +37,26 @@ test_that("interpolated contours of a sphere lie where the view grazes it", {
   p <- as.matrix(m[rows, c("x", "y", "z")])
   tri <- matrix(ids, ncol = 3L, byrow = TRUE)
   direction <- c(0.3, -0.5, 0.8) / sqrt(0.98)
-  ortho <- outline_lines_cpp(p, p, p, tri, direction, FALSE, 2L, NA_real_, FALSE)
+  ortho <- outline_lines_cpp(p, p, p, tri, direction, FALSE, 2L, NA_real_, FALSE, matrix(0, 0, 3))
   q <- cbind(ortho$x, ortho$y, ortho$z)
   expect_lt(max(abs(q %*% direction)), 1e-12)
   expect_equal(length(unique(ortho$line)), 1L)
   expect_equal(q[1, ], q[nrow(q), ])
   eye <- 4 * direction
-  persp <- outline_lines_cpp(p, p, p, tri, eye, TRUE, 2L, NA_real_, FALSE)
+  persp <- outline_lines_cpp(p, p, p, tri, eye, TRUE, 2L, NA_real_, FALSE, matrix(0, 0, 3))
   q <- cbind(persp$x, persp$y, persp$z)
   expect_lt(max(abs(q %*% eye - 1)), 1e-12)
-  mesh <- outline_lines_cpp(p, p, matrix(0, nrow(p), 0), tri, direction, FALSE, 1L, NA_real_, FALSE)
+  mesh <- outline_lines_cpp(p, p, matrix(0, nrow(p), 0), tri, direction, FALSE, 1L, NA_real_, FALSE, matrix(0, 0, 3))
   expect_true(all(abs(sqrt(mesh$x^2 + mesh$y^2 + mesh$z^2) - 1) < 1e-12))
 })
 
 test_that("crease detection reverses faces wound against their neighbour", {
   square <- rbind(c(0, 0, 0), c(1, 0, 0), c(1, 1, 0), c(0, 1, 0))
-  consistent <- outline_lines_cpp(square, square, matrix(0, 4, 0), rbind(c(1L, 2L, 3L), c(1L, 3L, 4L)), c(0, 0, 1), FALSE, 0L, cos(pi / 6), FALSE)
-  flipped <- outline_lines_cpp(square, square, matrix(0, 4, 0), rbind(c(1L, 2L, 3L), c(1L, 4L, 3L)), c(0, 0, 1), FALSE, 0L, cos(pi / 6), FALSE)
+  consistent <- outline_lines_cpp(square, square, matrix(0, 4, 0), rbind(c(1L, 2L, 3L), c(1L, 3L, 4L)), c(0, 0, 1), FALSE, 0L, cos(pi / 6), FALSE, matrix(0, 0, 3))
+  flipped <- outline_lines_cpp(square, square, matrix(0, 4, 0), rbind(c(1L, 2L, 3L), c(1L, 4L, 3L)), c(0, 0, 1), FALSE, 0L, cos(pi / 6), FALSE, matrix(0, 0, 3))
   expect_length(consistent$x, 0L)
   expect_length(flipped$x, 0L)
-  boundary <- outline_lines_cpp(square, square, matrix(0, 4, 0), rbind(c(1L, 2L, 3L), c(1L, 3L, 4L)), c(0, 0, 1), FALSE, 0L, NA_real_, TRUE)
+  boundary <- outline_lines_cpp(square, square, matrix(0, 4, 0), rbind(c(1L, 2L, 3L), c(1L, 3L, 4L)), c(0, 0, 1), FALSE, 0L, NA_real_, TRUE, matrix(0, 0, 3))
   expect_equal(length(boundary$x), 5L)
 })
 
@@ -102,7 +102,7 @@ test_that("interpolated contours of a torus follow its analytic contour generato
   direction <- c(0.2, -0.6, -0.5); direction <- direction / sqrt(sum(direction^2))
   residual <- function(nu, nv) {
     m <- torus_mesh(nu, nv)
-    lines <- outline_lines_cpp(m$p, m$p, m$n, m$tri, direction, FALSE, 2L, NA_real_, FALSE)
+    lines <- outline_lines_cpp(m$p, m$p, m$n, m$tri, direction, FALSE, 2L, NA_real_, FALSE, matrix(0, 0, 3))
     q <- cbind(lines$x, lines$y, lines$z)
     rho <- sqrt(q[, 1L]^2 + q[, 2L]^2); u <- atan2(q[, 2L], q[, 1L]); v <- atan2(q[, 3L], rho - big)
     normal <- cbind(cos(v) * cos(u), cos(v) * sin(u), sin(v))
@@ -127,4 +127,23 @@ test_that("outline_3d(halo) widens the mask of the feature lines", {
   haloed <- stats_scene(outline_cube_test(outline_3d(linewidth = 0.5, halo = grid::unit(1, "mm"))))$packet
   expect_equal(haloed$polylines$mask_width_mm, haloed$polylines$width_mm + 2)
   expect_equal(length(haloed$faces$count), length(plain$faces$count))
+})
+
+test_that("smoothly shaded layers crease where their corner normals split", {
+  fold <- rbind(c(0, 0, 0), c(1, 0, 0), c(0, 1, 0), c(0, 0, 1))
+  tri <- rbind(c(1L, 2L, 3L), c(1L, 4L, 2L))
+  shared <- matrix(rep(c(0, -1, 1) / sqrt(2), 6L), ncol = 3L, byrow = TRUE)
+  none <- outline_lines_cpp(fold, fold, matrix(0, 4, 0), tri, c(0, 0, 1), FALSE, 0L, cos(pi / 6), FALSE, shared)
+  expect_length(none$x, 0L)
+  split <- rbind(matrix(c(0, 0, 1), 3L, 3L, byrow = TRUE), matrix(c(0, -1, 0), 3L, 3L, byrow = TRUE))
+  creased <- outline_lines_cpp(fold, fold, matrix(0, 4, 0), tri, c(0, 0, 1), FALSE, 0L, cos(pi / 6), FALSE, split)
+  expect_equal(sort(unique(paste(creased$x, creased$y, creased$z))), c("0 0 0", "1 0 0"))
+  faceted <- outline_lines_cpp(fold, fold, matrix(0, 4, 0), tri, c(0, 0, 1), FALSE, 0L, cos(pi / 6), FALSE, matrix(0, 0, 3))
+  expect_length(faceted$x, 2L)
+  d <- expand.grid(x = seq(-2, 2, length.out = 36), y = seq(-2, 2, length.out = 36))
+  d$z <- with(d, exp(-(x^2 + y^2)) + 0.5 * exp(-((x - 1)^2 + (y + 1)^2) * 2))
+  creases <- function(shading) stats_scene(ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+    geom_surface_3d(shading = shading, outline = outline_3d(silhouette = FALSE, boundary = FALSE)) + coord_3d())$packet
+  expect_gt(length(creases("flat")$polylines$offset), 0L)
+  expect_equal(length(creases("smooth")$polylines$offset), 0L)
 })

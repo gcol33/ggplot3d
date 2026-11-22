@@ -97,3 +97,17 @@ test_that("scale bar labels clear the projected stroke at drawing time", {
     expect_true(any(abs(c(tab$hjust[row], tab$vjust[row]) - 0.5) > 0.5))
   }
 })
+
+test_that("a scale bar label stands clear of the whole slanted bar, not only its midpoint", {
+  size <- c(20, 6); gap <- 1.5
+  for (slant in c(0, 10, 25, 45, 80, 90)) {
+    a <- slant * pi / 180
+    page <- rbind(c(-20, 0), c(20, 0)) %*% rbind(c(cos(a), sin(a)), c(-sin(a), cos(a)))
+    normal <- c(-sin(a), cos(a))
+    page <- rbind(page, page[c(1, 1, 2, 2), ] + outer(c(-0.5, 0.5, -0.5, 0.5), normal))
+    centre <- clear_of_bar_3d(page, normal, size, gap) * normal
+    corners <- sweep(expand.grid(c(-1, 1), c(-1, 1)) * rep(size / 2, each = 4), 2L, centre, "+")
+    expect_gte(min(as.matrix(corners) %*% normal), max(page %*% normal) + gap - 1e-9)
+  }
+})
+

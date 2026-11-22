@@ -13,8 +13,8 @@ GeomBracket3D <- ggplot2::ggproto("GeomBracket3D", ggplot2::Geom,
 #' draws a bracket whose tips point back at the two ends, as
 #' `ggsignif::geom_signif()` and `ggpubr::geom_bracket()` mark compared
 #' groups. `type = "dimension"` draws a dimension line as in technical
-#' drawing: extension lines from the two ends, and a line with arrowheads
-#' between them.
+#' drawing: extension lines from the two ends, and a line between them whose
+#' arrowheads end on the extension lines.
 #'
 #' The offset is in units of the panel box, so `offset = c(0, 0, 0.05)` lifts
 #' the line by 5% of the box height whatever the z scale. Without a `zend`
@@ -29,9 +29,9 @@ GeomBracket3D <- ggplot2::ggproto("GeomBracket3D", ggplot2::Geom,
 #' @param type `"bracket"` or `"dimension"`.
 #' @param offset Displacement of the line from the two ends, a vector
 #'   `c(x, y, z)` in fractions of the panel box.
-#' @param tip_length Length of the bracket tips, and of the extension lines
-#'   beyond the dimension line, in fractions of the panel box. Tips never reach
-#'   past the two ends.
+#' @param tip_length Length of the bracket tips in fractions of the panel box;
+#'   extension lines start half this length clear of the two ends. Tips never
+#'   reach past the two ends.
 #' @return A ggplot2 layer.
 #' @section Aesthetics:
 #' `x`, `y`, `xend` and `yend` are required; `z`, `zend`, `label`, `colour`,
@@ -99,19 +99,45 @@ emit_brackets_3d <- function(data, params, panel_params) {
     gap <- tip / 2
     plain <- params; plain$arrow <- NULL
     params$arrow <- params$arrow %or3d% grid::arrow(angle = 20, length = grid::unit(2, "mm"), ends = "both", type = "closed")
-    list(emit_paths_of_3d(data, list(a + gap * away, start + tip * away), plain, panel_params),
-         emit_paths_of_3d(data, list(b + gap * away, end + tip * away), plain, panel_params),
+    list(emit_paths_of_3d(data, list(a + gap * away, start), plain, panel_params),
+         emit_paths_of_3d(data, list(b + gap * away, end), plain, panel_params),
          emit_paths_of_3d(data, list(start, end), params, panel_params))
   } else {
     list(emit_paths_of_3d(data, list(start - tip * away, start, end, end - tip * away), params, panel_params))
   }
   if (!is.null(data$label)) {
     labels <- data
-    middle <- (start + end) / 2 + (tip + 0.03) * away
+    middle <- (start + end) / 2 + (tip + 0.01) * away
     labels[c("x", "y", "z")] <- as.data.frame(middle)
+    # Default justification sets the label box wholly on the side of the
+    # offset as seen on screen, its edge at the anchor, so text never sits on
+    # the line whatever its size.
+    side <- bracket_label_just_3d(away[1L, ], panel_params$camera)
+    centred <- labels$hjust == 0.5 & labels$vjust == 0.5
+    labels$hjust[centred] <- side[1L]; labels$vjust[centred] <- side[2L]
     packets[[length(packets) + 1L]] <- emit_text_3d(labels, params, panel_params)
   }
   merge_scene_packets(packets, panel_params$panel_id)
+}
+
+# Justification of a text box lying on the screen side of the box direction
+# `away`. A direction seen end-on keeps the box centred.
+bracket_label_just_3d <- function(away, camera) {
+  if (is.null(camera)) return(c(0.5, 0.5))
+  basis <- frame_basis_3d(camera, new_scene_viewport(100, 100))
+  d <- drop((away * basis$scale) %*% basis$basis)
+  if (sqrt(sum(d^2)) < 1e-9 * sqrt(sum(away^2))) return(c(0.5, 0.5))
+  drop(text_just_away_3d(matrix(d, 1L)))
+}
+
+# hjust and vjust, one row per page direction, that set a text box wholly on
+# the side each direction points to, anchored at the point of its boundary
+# opposite that side: the box edge, not an inscribed circle, so a diagonal
+# direction puts a corner at the anchor. A zero direction centres the box.
+text_just_away_3d <- function(direction) {
+  m <- apply(abs(direction), 1L, max)
+  scale <- ifelse(m > 0, m, 1)
+  0.5 - 0.5 * direction / scale
 }
 
 register_geom_3d(GeomBracket3D, emit_brackets_3d,

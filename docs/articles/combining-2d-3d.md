@@ -347,14 +347,21 @@ peaks.](combining-2d-3d_files/figure-html/density-heat-1.svg)
 A ggplot3d plot is a ggplot object, so patchwork arranges it with 2D
 plots. The surface is coloured by height and stacked above a 2D raster
 of the same grid. Both plots use the same fill scale, so
-`guides = "collect"` draws one legend for both.
+`guides = "collect"` draws one legend for both. Patchwork merges two
+legends only when they are drawn alike, and a 3D plot draws its
+colourbars with
+[guide_colourbar_3d()](https://gillescolling.com/ggplot3d/reference/guide_colourbar_3d.md),
+so the shared scale names that guide for both plots. A 3D panel takes
+the shape of its drawn box; `aspect.ratio = 1` makes it square like the
+map, so the two panels share a width.
 
 ``` r
 
 heights <- scale_fill_gradient2(low = "#B5342B", mid = "#F2F2F2",
-  high = "#2E6F9E", limits = c(-0.6, 1), name = "z")
+  high = "#2E6F9E", limits = c(-0.6, 1), name = "z",
+  guide = guide_colourbar_3d(along = NULL))
 top <- s + stat_surface_3d(aes(fill = after_stat(z_mean))) +
-  heights + coord_3d()
+  heights + coord_3d() + theme(aspect.ratio = 1)
 map <- ggplot(surface, aes(x, y, fill = z)) + geom_raster() +
   heights + coord_equal()
 top / map + plot_layout(guides = "collect") &
@@ -379,15 +386,20 @@ on the 3D surface and as a 2D line against x.
 profile <- surface[abs(surface$y) < 1e-9, ]
 across <- s + geom_surface_3d(fill = "grey85") +
   geom_path_3d(data = profile, colour = "#B5342B", linewidth = 1) +
-  coord_3d()
+  coord_3d() + theme(aspect.ratio = 1.2)
 side <- ggplot(profile, aes(x, z)) +
-  geom_line(colour = "#B5342B", linewidth = 1)
-across / side
+  geom_line(colour = "#B5342B", linewidth = 1) + theme(aspect.ratio = 0.4)
+across / side + plot_layout(heights = c(1.2, 0.4))
 ```
 
 ![Top, the grey surface with a red line running across it at y equal to
 zero; bottom, the same red line as a 2D profile of z against
 x.](combining-2d-3d_files/figure-html/profile-1.svg)
+
+Each panel gets a fixed aspect ratio, and the layout gives the two rows
+heights in the same ratio, so the panels come out equally wide. The box
+fills the width of its panel when the panel is at least as tall as the
+box, here about 1.1 times as high as wide from the default camera.
 
 The x axis has the same range in both panels, so the hollow near x = -1
 and the peak near x = 0.5 appear at the same x in the path and in the
@@ -461,7 +473,8 @@ adds a title over the whole arrangement.
 
 ``` r
 
-across / side + plot_annotation(title = "Profile at y = 0")
+across / side + plot_layout(heights = c(1.2, 0.4)) +
+  plot_annotation(title = "Profile at y = 0")
 ```
 
 ![The surface with its red profile line above the 2D profile, under the

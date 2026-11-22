@@ -133,13 +133,13 @@ test_that("geodesic stats add per-face values and path polylines", {
 test_that("parametric geodesics follow great circles and keep Clairaut's invariant", {
   skip_on_cran()
   sphere <- function(u, v) list(x = cos(u) * sin(v), y = sin(u) * sin(v), z = cos(v))
-  g <- parametric_geodesics_3d(sphere, c(0, pi / 2), pi / 4, length = 3, n = 60, list())
+  g <- parametric_geodesics_3d(sphere, c(0, pi / 2), pi / 4, length = 3, n = 60, list(), lift = 0)
   tangent <- c(0, cos(pi / 4), -sin(pi / 4))
   truth <- outer(cos(g$s), c(1, 0, 0)) + outer(sin(g$s), tangent)
   expect_lt(max(abs(as.matrix(g[c("x", "y", "z")]) - truth)), 1e-5)
 
   torus <- function(u, v) list(x = (1 + 0.4 * cos(v)) * cos(u), y = (1 + 0.4 * cos(v)) * sin(u), z = 0.4 * sin(v))
-  g <- parametric_geodesics_3d(torus, c(0, 0), 0.7, length = 10, n = 2000, list())
+  g <- parametric_geodesics_3d(torus, c(0, 0), 0.7, length = 10, n = 2000, list(), lift = 0)
   xyz <- as.matrix(g[c("x", "y", "z")])
   step <- diff(g$s)[1]
   tangent <- (xyz[-(1:2), ] - xyz[seq_len(nrow(xyz) - 2L), ]) / (2 * step)
@@ -154,4 +154,14 @@ test_that("parametric geodesics follow great circles and keep Clairaut's invaria
     stat_parametric_geodesic_3d(fun = torus, start = c(0, 0), angle = c(0.3, 0.9), length = 2, n = 50) + coord_3d())
   expect_equal(nrow(layer), 102L)
   expect_setequal(unique(layer$group), 1:2)
+})
+
+test_that("geodesics are lifted off the surface along its normal by lift", {
+  sphere <- function(u, v) list(x = sin(v) * cos(u), y = sin(v) * sin(u), z = cos(v))
+  on <- parametric_geodesics_3d(sphere, c(0, pi / 2), pi / 4, length = 3, n = 60, list(), lift = 0)
+  off <- parametric_geodesics_3d(sphere, c(0, pi / 2), pi / 4, length = 3, n = 60, list(), lift = 0.01)
+  r_on <- sqrt(on$x^2 + on$y^2 + on$z^2); r_off <- sqrt(off$x^2 + off$y^2 + off$z^2)
+  expect_equal(abs(r_off - r_on), rep(0.01, length(r_on)), tolerance = 1e-6)
+  auto <- parametric_geodesics_3d(sphere, c(0, pi / 2), pi / 4, length = 3, n = 60, list())
+  expect_gt(max(abs(sqrt(auto$x^2 + auto$y^2 + auto$z^2) - 1)), 0)
 })

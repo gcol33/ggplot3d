@@ -349,8 +349,12 @@ clip_polylines_plane_3d <- function(packet, distance, plane) {
   out$offset[seq_along(kept)] <- line$offset[kept]
   out$count[seq_along(kept)] <- line$count[kept]
   if (length(run_owner)) {
-    out$offset[length(kept) + seq_along(run_owner)] <- as.integer(run_offset)
-    out$count[length(kept) + seq_along(run_owner)] <- as.integer(run_count)
+    runs <- length(kept) + seq_along(run_owner)
+    out$offset[runs] <- as.integer(run_offset)
+    out$count[runs] <- as.integer(run_count)
+    vertex <- packet$corners$vertex
+    out <- clear_polyline_cuts_3d(out, runs[vertex[run_offset] != vertex[line$offset[run_owner]]],
+      runs[vertex[run_offset + run_count - 1L] != vertex[line$offset[run_owner] + line$count[run_owner] - 1L]])
   }
   order_out <- order(parent, seq_along(parent))
   packet$polylines <- lapply(out, function(column) column[order_out])

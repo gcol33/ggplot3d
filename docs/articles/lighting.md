@@ -88,7 +88,8 @@ panels <- lapply(presets, function(preset) {
              axes = character(), box = "none") +
     ggtitle(preset)
 })
-patchwork::wrap_plots(panels, ncol = 3)
+patchwork::wrap_plots(panels, ncol = 3) &
+  theme(plot.title = element_text(hjust = 0.5))
 ```
 
 ![Six copies of a blue surface with two peaks under the default,
@@ -138,7 +139,8 @@ patchwork::wrap_plots(
           edges = edges_3d(every = 3, colour = "grey15", alpha = 1, linewidth = 0.15)),
   lines("translucent", "#2E6F9E", alpha = 0.6) +
     plain(edges = edges_3d(), outline = outline_3d(silhouette = FALSE, crease = NULL, colour = "#16384f")),
-  nrow = 1)
+  nrow = 1) &
+  theme(plot.title = element_text(hjust = 0.5))
 ```
 
 ![Three copies of the two-peaked surface: blue with a thin white grid,
@@ -164,7 +166,8 @@ gooch <- plain + geom_surface_3d(fill = "grey60", colour = NA, shading = "smooth
   material = material_3d(style = "gooch")) + ggtitle("gooch")
 normals <- plain + geom_surface_3d(colour = NA, shading = "smooth",
   material = material_3d(style = "normals")) + ggtitle("normals")
-patchwork::wrap_plots(toon, gooch, normals, nrow = 1)
+patchwork::wrap_plots(toon, gooch, normals, nrow = 1) &
+  theme(plot.title = element_text(hjust = 0.5))
 ```
 
 ![Three copies of the surface with toon bands, cool-to-warm Gooch
@@ -180,14 +183,20 @@ parts like any other line; darker faces keep more of them. With a white
 fill, feature lines from
 [`outline_3d()`](https://gillescolling.com/ggplot3d/reference/outline_3d.md)
 and the plotter backend, which draws strokes only, the figure is a line
-drawing that an SVG device writes for a pen plotter.
+drawing that an SVG device writes for a pen plotter. The tone comes from
+the light, so a fully lit white face gets no strokes at all; a low light
+from one side, as below, leaves the flat ground in a middle tone and the
+far slopes dark. The outline of the hill ends where it passes behind the
+surface, as an occluding contour does.
 
 ``` r
 
 ggplot(d, aes(x, y, z = z)) +
-  geom_surface_3d(fill = "white", colour = NA, hatch = hatch_3d(angle = 0, spacing = 0.02),
+  geom_surface_3d(shading = "smooth", fill = "white", colour = NA, hatch = hatch_3d(angle = 0, spacing = 0.012),
     outline = outline_3d(linewidth = 0.4)) +
-  coord_3d(backend = backend_3d("plotter"), panes = character(), box = "none")
+  coord_3d(backend = backend_3d("plotter"), panes = character(), box = "none",
+    light = light_3d(light_directional_3d(c(-1, 1, 0.35), space = "data", intensity = 0.7),
+      ambient = 0.1))
 ```
 
 ![The two-peaked surface drawn with outlines and hatching whose density

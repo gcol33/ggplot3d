@@ -153,11 +153,11 @@ ScenePacket read_packet(const Rcpp::List& x) {
              "role", "partition", "opacity"}, {"coverage_opaque"});
   fields(l, {"primitive_id", "layer_id", "source_row", "style_id", "offset", "count",
              "role", "partition", "opacity", "width_mm", "mitre_limit", "cap", "join",
-             "hidden", "arrow_start", "arrow_end", "mask_width_mm"});
+             "hidden", "arrow_start", "arrow_end", "mask_width_mm"}, {"cut_start", "cut_end"});
   fields(m, {"primitive_id", "layer_id", "source_row", "style_id", "offset", "count",
              "role", "partition", "opacity", "footprint_id"});
   fields(t, {"primitive_id", "layer_id", "source_row", "style_id", "offset", "count",
-             "role", "partition", "opacity", "width_mm", "height_mm", "hjust", "vjust", "angle"});
+             "role", "partition", "opacity", "width_mm", "height_mm", "hjust", "vjust", "angle"}, {"see_through"});
   static_cast<PrimitiveTable&>(p.faces) = read_common(f, 3, nc, p.style_count, ids);
   p.faces.coverage_opaque = f.containsElementNamed("coverage_opaque") ?
     logicals(f, "coverage_opaque", p.faces.count.size()) : std::vector<bool>(p.faces.count.size(), true);
@@ -173,6 +173,15 @@ ScenePacket read_packet(const Rcpp::List& x) {
   p.polylines.arrow_start = logicals(l, "arrow_start", nl);
   p.polylines.arrow_end = logicals(l, "arrow_end", nl);
   p.polylines.mask_width_mm = doubles(l, "mask_width_mm", nl);
+  for (int end = 0; end < 2; ++end) {
+    const char* name = end ? "cut_end" : "cut_start";
+    auto& cut = end ? p.polylines.cut_end : p.polylines.cut_start;
+    cut = l.containsElementNamed(name) ? integers(l, name, nl) : std::vector<Index>(nl, 0);
+    for (Index& v : cut) {
+      require(v >= 0 && v <= nv, "polyline cuts must reference vertices or be 0");
+      --v;
+    }
+  }
   for (int i = 0; i < nl; ++i) {
     require(p.polylines.width_mm[i] >= 0 && p.polylines.mitre_limit[i] >= 1 &&
             p.polylines.mask_width_mm[i] >= p.polylines.width_mm[i] &&
@@ -268,6 +277,8 @@ ScenePacket read_packet(const Rcpp::List& x) {
             p.markers.footprint_id[i] <= np, "invalid marker anchor or footprint");
     --p.markers.footprint_id[i];
   }
+  p.text.see_through = t.containsElementNamed("see_through") ?
+    logicals(t, "see_through", nt) : std::vector<bool>(nt, false);
   p.text.width_mm = doubles(t, "width_mm", nt);
   p.text.height_mm = doubles(t, "height_mm", nt);
   p.text.hjust = doubles(t, "hjust", nt);

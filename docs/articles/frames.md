@@ -66,18 +66,24 @@ latitude.](frames_files/figure-html/spherical-1.svg)
 draws longitude, latitude and height on a globe seen from the point
 given by `centre`. A path between two cities follows the great circle in
 the projection. The height column lifts the route slightly above the
-surface.
+surface, and the two cities are named at its ends. The graticule shows
+longitude and latitude, so the globe draws no axes; `axes = "z"` adds an
+axis for the height.
 
 ``` r
 
-route <- data.frame(lon = c(-74, 140), lat = c(41, 36), height = 0.02)
+route <- data.frame(lon = c(-74, 140), lat = c(41, 36), height = 0.02,
+                    city = c("New York", "Tokyo"))
 ggplot(route, aes(lon, lat, z = height)) +
   geom_path_3d(colour = "#B5342B", linewidth = 1) +
+  geom_point_3d(colour = "#B5342B", size = 2) +
+  geom_text_3d(aes(label = city), vjust = -0.8, size = 4.5) +
   coord_globe_3d(centre = c(-150, 35))
 ```
 
 ![A globe centred on the North Pacific with a red route from New York to
-Tokyo.](frames_files/figure-html/globe-1.svg)
+Tokyo, each city marked and
+named.](frames_files/figure-html/globe-1.svg)
 
 [Plotting maps and spatial
 data](https://gillescolling.com/ggplot3d/articles/spatial.md) draws

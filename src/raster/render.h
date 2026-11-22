@@ -183,9 +183,25 @@ static inline double sample(const Shapes& shapes,const Item& item,const Paint& p
     const auto& line=scene.packet.polylines;
     double radius=line.width_mm[item.row]*.5;
     double clamped=std::max(0.0,std::min(1.0,t));
-    if((t<0 && (!item.cap_start || line.cap[item.row]==0)) ||
-       (t>1 && (!item.cap_end || line.cap[item.row]==0))) return R_PosInf;
+    // A cut end ends on the line through the end point along its cut
+    // direction, reaching at most the mitre limit along the stroke.
+    const bool cut0=std::isfinite(item.cut_start[0]),cut1=std::isfinite(item.cut_end[0]);
+    if((t<0 && !cut0 && (!item.cap_start || line.cap[item.row]==0)) ||
+       (t>1 && !cut1 && (!item.cap_end || line.cap[item.row]==0))) return R_PosInf;
     if(line.cap[item.row]==2) clamped=std::max(-radius/length,std::min(1+radius/length,t));
+    if(cut0 || cut1) {
+      const double reach=line.mitre_limit[item.row]*radius/length;
+      if((cut0 && t<0) || (cut1 && t>1)) {
+        if(t<-reach || t>1+reach) return R_PosInf;
+        clamped=t;
+      }
+      auto outside=[&](const std::array<double,2>& d,const Screen& at,const Screen& inner) {
+        double side=d[0]*(y-at.y)-d[1]*(x-at.x),reference=d[0]*(inner.y-at.y)-d[1]*(inner.x-at.x);
+        return side*reference<0;
+      };
+      if(cut0 && t<=reach && outside(item.cut_start,v[0],v[1])) return R_PosInf;
+      if(cut1 && t>=1-reach && outside(item.cut_end,v[1],v[0])) return R_PosInf;
+    }
     double ex=x-v[0].x-clamped*dx,ey=y-v[0].y-clamped*dy;
     if(ex*ex+ey*ey>radius*radius) return R_PosInf;
     if(!ignore_dash && !dash_on(paint,item.path_start+std::max(0.0,std::min(1.0,t))*length,hidden)) return R_PosInf;
@@ -237,7 +253,13 @@ static inline std::array<double,4> bounds(const Scene& scene,const Item& item) {
     b[2]=std::max(b[2],v[i].x); b[3]=std::max(b[3],v[i].y);
   }
   double radius=0;
-  if(item.kind==2 && item.geometry!=1) radius=scene.packet.polylines.width_mm[item.row]*.5;
+  if(item.kind==2 && item.geometry!=1) {
+    const auto& line=scene.packet.polylines;
+    radius=line.width_mm[item.row]*.5;
+    // A cut end reaches up to the mitre limit along the line's edge.
+    if(std::isfinite(item.cut_start[0]) || std::isfinite(item.cut_end[0]))
+      radius*=std::max(1.0,std::hypot(1.0,line.mitre_limit[item.row]));
+  }
   if(item.kind==3) {
     const auto& f=scene.packet.footprints;
     Index id=scene.packet.markers.footprint_id[item.row];

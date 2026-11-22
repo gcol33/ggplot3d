@@ -141,11 +141,15 @@ svg_primitive_3d <- function(scene, row, viewport, fill, opacity, masks, layers,
     tab <- scene$source$text; source <- f$source_index[row]
     label <- text_label_3d(s)
     extent <- c(tab$width_mm[source], tab$height_mm[source])
+    halo <- text_halo_mm_3d(s)[1L]
     text <- svg_element_3d("text", list(x = svg_number_3d(x + (.5 - tab$hjust[source]) * extent[1L]),
       y = svg_number_3d(y - (.5 - tab$vjust[source]) * extent[2L]), fill = colour,
       `font-family` = style_value_3d(s, "family", "sans")[1L],
       `font-size` = svg_number_3d(style_value_3d(s, "fontsize", 11)[1L] * 25.4 / 72.27),
-      `text-anchor` = "middle", `dominant-baseline` = "central"),
+      `text-anchor` = "middle", `dominant-baseline` = "central",
+      stroke = if (is.finite(halo)) style_value_3d(s, "halo_colour", NA_character_)[1L],
+      `stroke-width` = if (is.finite(halo)) svg_number_3d(2 * halo),
+      `stroke-linejoin` = if (is.finite(halo)) "round", `paint-order` = if (is.finite(halo)) "stroke"),
       knit_escape_3d(if (is.expression(label)) view_labels_3d(as.list(label)) else label))
     box <- character()
     if (is.finite(style_value_3d(s, "label_padding", NA_real_)[1L])) {

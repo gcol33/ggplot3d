@@ -20,6 +20,7 @@ S3method(knitr::knit_print,ggplot3d_animation)
 S3method(knitr::knit_print,patchwork)
 S3method(makeContent,scene_layout_probe)
 S3method(makeContent,scene_panel_grob)
+S3method(makeContext,reserve_panel_3d)
 S3method(place_overlay_3d,default)
 S3method(place_overlay_3d,scene_annotation_grob)
 S3method(place_overlay_3d,scene_repel_grob)
@@ -264,7 +265,10 @@ importFrom(ggplot2,
   ggplot_build,
   update_ggplot
 )
-importFrom(grid,makeContent)
+importFrom(grid,
+  makeContent,
+  makeContext
+)
 importFrom(isoband,
   isobands,
   isolines

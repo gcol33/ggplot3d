@@ -7,10 +7,11 @@ coordinates are `x` and `rotation`. For vegan fits, extraction and
 scaling use
 [`vegan::scores()`](https://vegandevs.github.io/vegan/reference/scores.html).
 A named list returned by that function can also be supplied directly.
-Each arrow-tip label touches its tip on the side the arrow points to on
-the page, as
+Each arrow-tip label sits beyond its tip on the side the arrow points to
+on the page, as
 [`vegan::ordiArrowTextXY()`](https://vegandevs.github.io/vegan/reference/ordiArrowTextXY.html)
-places biplot labels, and like all text it is drawn over the scene.
+places biplot labels, a millimetre clear of every arrowhead and of the
+other labels, and like all text it is drawn over the scene.
 
 ## Usage
 

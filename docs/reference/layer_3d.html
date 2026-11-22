@@ -177,8 +177,9 @@ math[display="block"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Fixed aesthetics and rendering parameters, such as
 <code>clip_planes</code>, a list of <code><a href="clip_plane_3d.html">clip_plane_3d()</a></code> planes that replaces the
-coordinate system's planes for this layer, or <code>cast_shadow = FALSE</code>,
-which keeps the layer out of the shadows of <code><a href="shadow_3d.html">shadow_3d()</a></code>.
+coordinate system's planes for this layer, or <code>cast_shadow</code>, <code>TRUE</code> or
+<code>FALSE</code>, which puts the layer into or keeps it out of the shadows of
+<code><a href="shadow_3d.html">shadow_3d()</a></code> whatever its <code>casters</code>.
 Aesthetic aliases follow <code><a href="geom_point_3d.html">geom_point_3d()</a></code>; supplying both spellings is
 an error. Crossbar <code>middle.color</code>/<code>middle.colour</code> and
 <code>box.color</code>/<code>box.colour</code> arguments retain their explicit pairs.</p></dd>
@@ -195,7 +196,8 @@ depth; <code>"overlay"</code> draws it over the scene.</p></dd>
 
 <dt id="arg-hidden">hidden<a class="anchor" aria-label="anchor" href="#arg-hidden"></a></dt>
 <dd><p>Strokes behind faces: <code>"hide"</code> (default) removes them,
-<code>"dashed"</code> draws them dashed and <code>"show"</code> draws them solid.</p></dd>
+<code>"dashed"</code> draws them dashed and <code>"show"</code> draws them solid. Text layers
+take <code>"hide"</code> or <code>"see_through"</code>, for labels whose anchor is hidden.</p></dd>
 
 </dl></div>
     <div class="section level2">

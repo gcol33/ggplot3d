@@ -47,8 +47,17 @@ struct Lines { std::vector<V> p; std::vector<int> line,vertex; };
 // the zero set of n . (eye - p) from vertex normals, linear along each
 // edge (Hertzmann and Zorin 2000); without given normals the vertex
 // normals are the area-weighted face normals.
+// corner holds, when not empty, the normal each triangle carries at each of
+// its corners (row 3f + c), as a smoothly shaded layer interpolates them.
+// The crease test then compares those normals instead of the face normals:
+// an edge is a crease where the two triangles' normals at one of its ends
+// differ by more than the crease angle, so a surface whose triangles share
+// their vertex normals has no creases however coarsely it is sampled, and
+// one whose normals are split along an edge is creased there. An edge with
+// a zero corner normal falls back to the face normals.
 static inline Lines feature_lines(const std::vector<V>& xyz,const std::vector<V>& view,std::vector<V> normals,
-                                  const std::vector<Tri>& tri,V eye,bool perspective,int silhouette,double crease_cos,bool boundary) {
+                                  const std::vector<Tri>& tri,V eye,bool perspective,int silhouette,double crease_cos,bool boundary,
+                                  const std::vector<V>& corner={}) {
   int n=xyz.size();
   std::vector<V> fn(tri.size());
   for(size_t f=0;f<tri.size();++f) fn[f]=cross(sub(view[tri[f][1]],view[tri[f][0]]),sub(view[tri[f][2]],view[tri[f][0]]));
@@ -82,7 +91,20 @@ static inline Lines feature_lines(const std::vector<V>& xyz,const std::vector<V>
     else {
       V n0=fn[x.f[0]],n1=fn[x.f[1]];
       if(x.forward[0]==x.forward[1]) n1=mul(n1,-1);
-      if(!std::isnan(crease_cos)&&norm(n0)>0&&norm(n1)>0&&dot(unit(n0),unit(n1))<crease_cos) keep=true;
+      if(!std::isnan(crease_cos)) {
+        bool split=false,known=!corner.empty();
+        for(int end=0;end<2&&known;++end) {
+          int v=end?x.b:x.a; V c[2];
+          for(int k=0;k<2;++k) {
+            int f=x.f[k],at=tri[f][0]==v?0:tri[f][1]==v?1:2;
+            c[k]=corner[3*f+at];
+          }
+          if(norm(c[0])>0&&norm(c[1])>0) split=split||dot(unit(c[0]),unit(c[1]))<crease_cos;
+          else known=false;
+        }
+        if(known) keep=split;
+        else if(norm(n0)>0&&norm(n1)>0&&dot(unit(n0),unit(n1))<crease_cos) keep=true;
+      }
       if(silhouette==1) {
         V at=view[x.a];
         double s0=facing(n0,at),s1=facing(n1,at);

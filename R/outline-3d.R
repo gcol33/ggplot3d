@@ -12,6 +12,12 @@ utils::globalVariables("outline_lines_cpp")
 #'
 #' An edge is a boundary when it belongs to one triangle and a crease when
 #' the normals of its two triangles differ by more than `crease` degrees.
+#' A layer drawn with `shading = "smooth"` and vertex normals interpolates
+#' its normals across the edges, so its creases are where the two triangles'
+#' normals at an end of the edge differ by more than `crease` degrees: a
+#' sampled smooth surface, whose triangles share their vertex normals, has
+#' none however steeply its facets fold, and a surface whose normals are split
+#' along an edge is creased there.
 #' Silhouettes depend on the view and are recomputed from the panel's camera
 #' when the plot is built. On a mesh (`silhouette = "mesh"`) they are the
 #' edges between a triangle facing the camera and one facing away; they
@@ -118,10 +124,15 @@ outline_merge_3d <- function(packet, data, faces, params, panel_params) {
     normals[!is.finite(normals)] <- 0
   }
   if (silhouette == "auto") silhouette <- if (has_normals) "smooth" else "mesh"
+  corner <- matrix(0, 0L, 3L)
+  if (has_normals && identical(params$shading, "smooth")) {
+    corner <- sweep(matrix(as.double(as.matrix(data[as.vector(t(faces)), c("nx", "ny", "nz")])), ncol = 3L), 2L, basis$scale, "/")
+    corner[!is.finite(corner)] <- 0
+  }
   lines <- outline_lines_cpp(xyz, view, normals, matrix(ids[faces], ncol = 3L),
     if (basis$perspective) -basis$distance * basis$forward else basis$ray, basis$perspective,
     match(silhouette, c("none", "mesh", "smooth")) - 1L,
-    if (is.null(spec$crease)) NA_real_ else cos(spec$crease * pi / 180), spec$boundary)
+    if (is.null(spec$crease)) NA_real_ else cos(spec$crease * pi / 180), spec$boundary, corner)
   n <- length(lines$x)
   if (!n) return(packet)
   strokes <- data.frame(x = lines$x, y = lines$y, z = lines$z, group = lines$line,

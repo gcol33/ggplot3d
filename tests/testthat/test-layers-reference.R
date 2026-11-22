@@ -112,7 +112,7 @@ test_that("brackets draw tips back toward both ends and a label past the middle"
   expect_equal(path[c(1, 4), 1L], (c(1, 3) - ranges$x[1L]) / diff(ranges$x))
   expect_length(packet$text$primitive_id, 1L)
   text_vertex <- packet$corners$vertex[packet$text$offset]
-  expect_equal(packet$vertices$z[text_vertex], z + 0.1 + 0.02 + 0.03)
+  expect_equal(packet$vertices$z[text_vertex], z + 0.1 + 0.02 + 0.01)
 })
 
 test_that("dimension lines carry arrowheads and plain extension lines", {

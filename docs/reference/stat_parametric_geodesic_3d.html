@@ -185,6 +185,7 @@ Metric derivatives come from central differences of <code>fun</code>.</p>
 <span>  length <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  n <span class="op">=</span> <span class="fl">200L</span>,</span>
 <span>  args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  lift <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  na.rm <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  show.legend <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  inherit.aes <span class="op">=</span> <span class="cn">TRUE</span></span>
@@ -226,6 +227,15 @@ data frame or three-column matrix.</p></dd>
 
 <dt id="arg-args">args<a class="anchor" aria-label="anchor" href="#arg-args"></a></dt>
 <dd><p>Additional named arguments passed to fun.</p></dd>
+
+
+<dt id="arg-lift">lift<a class="anchor" aria-label="anchor" href="#arg-lift"></a></dt>
+<dd><p>Distance, in the units of <code>fun</code>, by which each geodesic is
+moved off the surface along the normal r_u x r_v, so that it stays in
+front of a triangulated drawing of the surface, whose flat faces cut
+inside the smooth surface where it curves. NULL takes 0.5 percent of the
+diagonal of the geodesics' bounding box; 0 draws them on the surface; a
+negative value moves them to the other side.</p></dd>
 
 </dl></div>
     <div class="section level2">

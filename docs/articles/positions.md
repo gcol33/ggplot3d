@@ -73,8 +73,10 @@ units.](positions_files/figure-html/nudge-1.svg)
 Each x/y cell in the next table contains values for groups A and B.
 [position_dodge_3d()](https://gillescolling.com/ggplot3d/reference/position_dodge_3d.md)
 places those groups beside each other along x or y. An explicit shared
-width keeps the column and text layers aligned; the text layer maps half
-of each column’s height, so its value sits inside the column.
+width keeps the column and text layers aligned. The text layer prints
+each value on the front face of its column, near the top:
+`orientation = "plane"` lays the text in the xz plane, at the face’s y
+position (half the column depth in front of the centre).
 
 ``` r
 
@@ -86,15 +88,15 @@ grouped <- ggplot(values, aes(x, y, z = z, group = part))
 grouped +
   geom_col_3d(aes(fill = part), width = 0.7, depth = 0.55,
               position = dodge) +
-  geom_text_3d(aes(z = z / 2, label = z), colour = "white",
-               position = dodge) +
+  geom_text_3d(aes(y = y - 0.285, z = z - 0.3, label = z), colour = "white",
+               orientation = "plane", plane = "xz", position = dodge) +
   scale_fill_manual(name = NULL, values = c(A = "#2E6F9E", B = "#9E5E0F")) +
   coord_3d()
 ```
 
 ![Two columns at each x/y cell, with group A and group B separated along
-x and each column's height printed on
-it.](positions_files/figure-html/dodge-1.svg)
+x and each column's height printed on its front
+face.](positions_files/figure-html/dodge-1.svg)
 
 The default `preserve = "total"` divides each cell among its present
 groups. Choose `preserve = "single"` to retain the group width set by
@@ -106,14 +108,16 @@ same group mapping and cell membership as its columns.
 Stacking adds the group values along an axis.
 [position_stack_3d()](https://gillescolling.com/ggplot3d/reference/position_stack_3d.md)
 stacks positive and negative values separately from zero. The text layer
-uses the same ordering, with its anchor halfway through each interval.
+uses the same ordering, with its anchor halfway through each interval,
+and prints each label on the front face of its section.
 
 ``` r
 
 grouped +
   geom_col_3d(aes(fill = part), position = position_stack_3d(),
               width = 0.6, depth = 0.6) +
-  geom_text_3d(aes(label = part), colour = "white",
+  geom_text_3d(aes(y = y - 0.31, label = part), colour = "white",
+    orientation = "plane", plane = "xz",
     position = position_stack_3d(vjust = 0.5)) +
   scale_fill_manual(name = NULL, values = c(A = "#2E6F9E", B = "#9E5E0F")) +
   coord_3d()

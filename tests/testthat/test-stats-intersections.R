@@ -46,6 +46,25 @@ test_that("crossings stitch and independent mesh keys remain independent", {
   expect_silent(validate_scene_packet(packet))
 })
 
+test_that("intersection curves that leave the mesh are cut along the edge they end on", {
+  d <- mesh_intersection_curves_3d(intersection_fixture_3d(), 1e-10)
+  cut <- as.matrix(d[c(".cut_x", ".cut_y", ".cut_z")])
+  end <- as.matrix(d[c("x", "y", "z")])
+  # Each end (0, -0.5, 0) and (0, 0.5, 0) lies on an edge of the upright
+  # triangle running to its apex (0, 0, 1) or to a base corner.
+  edge <- function(i) { v <- cut[i, ] - end[i, ]; v / sqrt(sum(v^2)) }
+  apex <- function(i) { v <- c(0, 0, 1) - end[i, ]; v / sqrt(sum(v^2)) }
+  for (i in 1:2) expect_equal(abs(sum(edge(i) * apex(i))), 1, tolerance = 1e-9)
+  packet <- stats_scene(ggplot2::ggplot(intersection_fixture_3d()) + geom_mesh_3d() +
+    stat_self_intersection_3d(colour = "red") + coord_3d())$packet
+  line <- packet$polylines
+  expect_true(all(line$cut_start > 0L & line$cut_end > 0L))
+  expect_silent(validate_scene_packet(packet))
+  closed <- data.frame(x = c(0, 1, 1, 0), y = c(0, 0, 1, 0), z = 0, face1 = 1L, face2 = 1L, group = 1L)
+  a <- list(xyz = rbind(c(0, 0, 0), c(1, 0, 0), c(1, 1, 0)), triangles = matrix(1:3, 1L), parent = 1L)
+  expect_true(all(is.na(intersection_end_cuts_3d(closed, a, 1e-10)$.cut_x)))
+})
+
 test_that("torus knots close and tube topology is a torus", {
   d <- knot_curve_3d(2,3,80,2,.7)
   expect_equal(sqrt(d$x^2+d$y^2),2+.7*cos(3*d$t),tolerance=1e-12)

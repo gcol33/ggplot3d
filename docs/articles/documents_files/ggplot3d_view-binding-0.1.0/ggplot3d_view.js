@@ -1256,7 +1256,7 @@
       }
       // Nearest camera depth of the panel box and its depth extent.
       function boxDepth(V) {
-        const b = V.basis, depths = arr(V.data.bounds).map(p => b.distance+dot(p.map((v, i) => (v-V.camera.target[i])*b.scale[i]), b.forward));
+        const b = V.basis, depths = arr(V.data.box_bounds || V.data.bounds).map(p => b.distance+dot(p.map((v, i) => (v-V.camera.target[i])*b.scale[i]), b.forward));
         const low = Math.min(...depths);
         return [low, Math.max(...depths)-low];
       }

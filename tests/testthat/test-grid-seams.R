@@ -33,7 +33,7 @@ test_that("tube bend interiors expose curved surfaces at the lower helix joints"
   panel <- result$panel; scene <- panel$scene
   vp <- panel$children[["scene-vector-3d"]]$vp
   origin <- panel$device_origin_in * 25.4 + c(as.numeric(vp$x), as.numeric(vp$y))
-  pixels <- rbind(c(780, 737), c(875, 755))
+  pixels <- rbind(c(768, 688), c(870, 703))
   xy <- sweep(cbind(pixels[, 1L], 1350 - pixels[, 2L]) * 25.4 / 300, 2L, origin)
   xy <- sweep(xy, 2L, c(scene$viewport$width_mm, scene$viewport$height_mm), "/")
   hits <- lapply(seq_along(scene$source$quadrics$kind), function(q)

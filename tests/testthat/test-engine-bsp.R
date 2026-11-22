@@ -149,19 +149,39 @@ test_that("marker masks partition physical coverage and preserve the anchor", {
   engine_weights(result,packet)
 })
 
-test_that("text is drawn after all scene geometry, whole and unmasked", {
+test_that("a label behind an opaque face is removed; one behind a translucent face is drawn last, whole", {
   packet <- ggplot3d:::new_scene_packet(
     vertices=list(x=c(0,1,1,0,.5),y=c(0,0,1,1,.5),z=c(.6,.6,.6,.6,.4)),
     corners=list(vertex=1:5),faces=list(offset=1L,count=4L),
     text=list(offset=5L,width_mm=20,height_mm=5),styles=data.frame(style_id=1L))
-  for (opacity in c(1,.5)) {
-    packet$faces$opacity <- opacity
-    result <- engine_compile(packet)
-    f <- result$fragments
-    expect_identical(f$kind[result$draw_order],c(1L,4L))
-    expect_identical(f$mask_count[f$kind==4L],0L)
-    engine_weights(result,packet)
-  }
+  packet$faces$opacity <- 1
+  result <- engine_compile(packet)
+  expect_identical(result$fragments$kind[result$draw_order],1L)
+  packet$faces$opacity <- .5
+  result <- engine_compile(packet)
+  f <- result$fragments
+  expect_identical(f$kind[result$draw_order],c(1L,4L))
+  expect_identical(f$mask_count[f$kind==4L],0L)
+  engine_weights(result,packet)
+  packet$vertices$z[5L] <- .8
+  packet$faces$opacity <- 1
+  result <- engine_compile(packet)
+  expect_identical(result$fragments$kind[result$draw_order],c(1L,4L))
+})
+
+test_that("a see-through label behind an opaque face is kept, hidden, with the face as its occluder", {
+  packet <- ggplot3d:::new_scene_packet(
+    vertices=list(x=c(0,1,1,0,.5),y=c(0,0,1,1,.5),z=c(.6,.6,.6,.6,.4)),
+    corners=list(vertex=1:5),faces=list(offset=1L,count=4L,opacity=1),
+    text=list(offset=5L,width_mm=20,height_mm=5,see_through=TRUE),styles=data.frame(style_id=1L))
+  result <- engine_compile(packet)
+  f <- result$fragments
+  expect_identical(f$kind[result$draw_order],c(1L,4L))
+  label <- which(f$kind==4L)
+  expect_true(f$hidden[label])
+  expect_identical(result$occluders$fragment,label)
+  expect_identical(result$occluders$kind,1L)
+  expect_identical(result$occluders$source_index,1L)
 })
 
 test_that("labels follow every partition and keep back-to-front order among themselves", {

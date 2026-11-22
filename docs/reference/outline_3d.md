@@ -63,18 +63,24 @@ and the surface stats.
 ## Details
 
 An edge is a boundary when it belongs to one triangle and a crease when
-the normals of its two triangles differ by more than `crease` degrees.
-Silhouettes depend on the view and are recomputed from the panel's
-camera when the plot is built. On a mesh (`silhouette = "mesh"`) they
-are the edges between a triangle facing the camera and one facing away;
-they follow the edges, so they zigzag across a finely curved surface. On
-a smooth surface (`silhouette = "smooth"`) they are the interpolated
-contours of Hertzmann and Zorin (2000): the zero set of n . (c - p), the
-vertex normal against the direction to the camera, interpolated linearly
-along each edge, which crosses the faces as a smooth curve. Because that
-curve lies on the triangles a little inside the mesh's own outline,
-nearer triangles can hide short pieces of it. `silhouette = TRUE` takes
-the smooth contour for layers with vertex normals (`nx`, `ny`, `nz`, as
+the normals of its two triangles differ by more than `crease` degrees. A
+layer drawn with `shading = "smooth"` and vertex normals interpolates
+its normals across the edges, so its creases are where the two
+triangles' normals at an end of the edge differ by more than `crease`
+degrees: a sampled smooth surface, whose triangles share their vertex
+normals, has none however steeply its facets fold, and a surface whose
+normals are split along an edge is creased there. Silhouettes depend on
+the view and are recomputed from the panel's camera when the plot is
+built. On a mesh (`silhouette = "mesh"`) they are the edges between a
+triangle facing the camera and one facing away; they follow the edges,
+so they zigzag across a finely curved surface. On a smooth surface
+(`silhouette = "smooth"`) they are the interpolated contours of
+Hertzmann and Zorin (2000): the zero set of n . (c - p), the vertex
+normal against the direction to the camera, interpolated linearly along
+each edge, which crosses the faces as a smooth curve. Because that curve
+lies on the triangles a little inside the mesh's own outline, nearer
+triangles can hide short pieces of it. `silhouette = TRUE` takes the
+smooth contour for layers with vertex normals (`nx`, `ny`, `nz`, as
 grid, parametric and isosurface layers have) and the mesh silhouette
 otherwise. In the interactive viewer, silhouettes stay those of the
 initial camera.

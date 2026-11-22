@@ -45,6 +45,9 @@ SpaceGlobe <- ggplot2::ggproto("SpaceGlobe", Space3D,
 FrameGlobe <- ggplot2::ggproto("FrameGlobe", Frame3D,
   name = "globe", linear = FALSE, space_frame = FrameBox,
   radius = 1, exaggeration = 1, graticule = c(30, 30), inner = TRUE,
+  # The height axis runs out from the surface, often nearly toward the eye;
+  # its title stays level instead of turning along so short an edge.
+  upright_titles = TRUE,
   bind = function(self, panel_params) ggplot2::ggproto(NULL, self,
     ranges = panel_params$ranges, model_ranges = self$space$model_ranges("embedded", panel_params)),
   map = function(self, xyz) {
@@ -53,7 +56,13 @@ FrameGlobe <- ggplot2::ggproto("FrameGlobe", Frame3D,
     homogeneous_xyz_3d(do.call(cbind, space_packet_coordinates_3d(X, list(space = self$space, model = "embedded", ranges = self$model_ranges))))
   },
   panes = function() list(), edges = function() list(),
-  bounds = function() cube_edges_3d()$corners,
+  # The outermost shell is the sphere inscribed in the model box; its points,
+  # not the box corners, are what the projection is fitted to. A 7.5 degree
+  # lattice keeps the fitted support within 1 percent of the sphere's.
+  bounds = function() {
+    lattice <- expand.grid(lon = seq(0, 352.5, by = 7.5), lat = seq(-90, 90, by = 7.5))
+    0.5 + 0.5 * unique(lonlat_xyz_3d(lattice$lon, lattice$lat))
+  },
   axis_candidates = function(self, guide) {
     to <- function(x) (x - vapply(self$ranges, `[`, numeric(1), 1L)) / vapply(self$ranges, diff, numeric(1))
     candidates <- switch(guide$axis,
@@ -105,7 +114,8 @@ FrameGlobe <- ggplot2::ggproto("FrameGlobe", Frame3D,
 #' @param graticule Longitude and latitude spacing in degrees; zero disables it.
 #' @param centre Longitude and latitude facing the camera, in degrees.
 #' @param inner Draw an opaque sphere hiding the far side.
-#' @param ... Other arguments to [coord_3d()].
+#' @param ... Other arguments to [coord_3d()]. The graticule stands in for
+#'   longitude and latitude axes; `axes = "z"` adds an axis for height.
 #' @return A Coord3D object with a globe frame.
 #' @references GeoMakie: <https://geo.makie.org/stable/>.
 #' @examples
@@ -124,7 +134,7 @@ coord_globe_3d <- function(radius = 1, exaggeration = 1, graticule = c(30, 30),
   space <- ggplot2::ggproto(NULL, SpaceGlobe, radius = radius, exaggeration = exaggeration)
   args <- stats_params_3d(list(geometry = space, input = "lonlat", azimuth = centre[1L], elevation = centre[2L],
     xlim = c(-180, 180), ylim = c(-90, 90), expand = FALSE, clip_data = FALSE,
-    axes = "z", panes = character(), box = "none", light = light_3d(light_directional_3d(space = "data"))), list(...))
+    axes = character(), panes = character(), box = "none", light = light_3d(light_directional_3d(space = "data"))), list(...))
   coord <- do.call(coord_3d, args)
   coord$frame <- ggplot2::ggproto(NULL, FrameGlobe, radius = radius, exaggeration = exaggeration,
     space = space, graticule = graticule, inner = inner)

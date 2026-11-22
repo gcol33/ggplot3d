@@ -6,8 +6,8 @@
 \title{Camera-aligned orientation guides}
 \usage{
 guide_triad_3d(
-  position = "bottomleft",
-  size = grid::unit(16, "mm"),
+  position = "auto",
+  size = grid::unit(24, "mm"),
   labels = c("x", "y", "z"),
   colour = c("#B33B33", "#278048", "#3166AD"),
   linewidth = 0.5,
@@ -17,8 +17,8 @@ guide_triad_3d(
 annotation_north_3d(
   north = c(0, 1, 0),
   label = "N",
-  position = "topright",
-  size = grid::unit(16, "mm"),
+  position = "auto",
+  size = grid::unit(24, "mm"),
   colour = "black",
   linewidth = 0.5,
   theme = NULL
@@ -26,7 +26,9 @@ annotation_north_3d(
 }
 \arguments{
 \item{position}{One of \code{"bottomleft"}, \code{"bottomright"}, \code{"topleft"},
-\code{"topright"}.}
+\code{"topright"}, or \code{"auto"} (the default), the corner where the
+projected box leaves the most room, so that the least space is added
+around the panel for the guide.}
 
 \item{size}{Width and height of the guide as a physical grid unit.}
 

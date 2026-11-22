@@ -230,16 +230,25 @@ smooth_corners_3d <- function(data, primitives, kinds, counts, normalised = FALS
   out
 }
 
+# A line-end gap in millimetres, from a number of millimetres or a grid unit.
+gap_mm_3d <- function(gap) {
+  if (is.null(gap)) return(0)
+  if (grid::is.unit(gap)) gap <- grid::convertWidth(gap, "mm", valueOnly = TRUE)
+  if (!is.numeric(gap) || length(gap) != 1L || !is.finite(gap) || gap < 0)
+    stop("start_gap and end_gap must be one non-negative length in millimetres or a grid unit.", call. = FALSE)
+  as.double(gap)
+}
+
 # Drawing parameters every 3D geom accepts, with their defaults.
 scene_draw_formals_3d <- function() {
   alist(data = , panel_params = , coord = , .emitter = , .layer_id = 1L,
     na.rm = FALSE, occlusion = "depth", shade = FALSE, hidden = "hide",
     method = "grid", max_edge = Inf, wireframe = FALSE,
     lineend = "butt", linejoin = "round", linemitre = 10,
-    arrow = NULL, arrow.fill = NULL, parse = FALSE, check_overlap = FALSE,
+    arrow = NULL, arrow.fill = NULL, start_gap = 0, end_gap = 0, parse = FALSE, check_overlap = FALSE,
     size.unit = "mm", rule = "evenodd", base = 0, cap = "both",
     width = NULL, depth = NULL, onto = "zmin", .project = NULL,
-    render = "marker", edl = 1, raster = FALSE, cast_shadow = TRUE, clip_planes = NULL, .key_context = NULL)
+    render = "marker", edl = 1, raster = FALSE, cast_shadow = NULL, clip_planes = NULL, .key_context = NULL)
 }
 
 find_emitter_3d <- function(geom) {
@@ -303,16 +312,21 @@ emit_scene_3d <- function(data, params, panel_params, layer_id) {
   if (!is.null(data$.origin)) data$.source <- data$.origin
   data$.layer <- rep.int(as.integer(layer_id), nrow(data))
   params$occlusion <- match.arg(params$occlusion %or3d% "depth", c("depth", "overlay"))
-  params$hidden <- match.arg(params$hidden %or3d% "hide", c("hide", "dashed", "show"))
-  if (entry$name %in% c("GeomPoint", "GeomText") && params$hidden != "hide") stop("Hidden-line policies require stroke geometry.", call. = FALSE)
+  params$hidden <- match.arg(params$hidden %or3d% "hide", c("hide", "dashed", "show", "see_through"))
+  if (identical(params$hidden, "see_through") && !identical(entry$name, "GeomText"))
+    stop("hidden = \"see_through\" applies to text layers.", call. = FALSE)
+  if (identical(entry$name, "GeomPoint") && params$hidden != "hide") stop("Hidden-line policies require stroke geometry.", call. = FALSE)
+  if (identical(entry$name, "GeomText") && !params$hidden %in% c("hide", "see_through"))
+    stop("Text layers take hidden = \"hide\" or \"see_through\".", call. = FALSE)
   params$render <- match.arg(params$render %or3d% "marker", c("marker", "splat"))
   if (params$render == "splat" && entry$name != "GeomPoint") stop("render = \"splat\" requires a point layer.", call. = FALSE)
   edl <- params$edl %or3d% 1
   if (!is.numeric(edl) || length(edl) != 1L || !is.finite(edl) || edl < 0) stop("edl must be a nonnegative number.", call. = FALSE)
   raster <- if ("raster" %in% names(entry$parameters)) FALSE else params$raster %or3d% FALSE
   if (!is.logical(raster) || length(raster) != 1L || is.na(raster)) stop("raster must be TRUE or FALSE.", call. = FALSE)
-  cast_shadow <- params$cast_shadow %or3d% TRUE
-  if (!is.logical(cast_shadow) || length(cast_shadow) != 1L || is.na(cast_shadow)) stop("cast_shadow must be TRUE or FALSE.", call. = FALSE)
+  cast_shadow <- params$cast_shadow
+  if (!is.null(cast_shadow) && (!is.logical(cast_shadow) || length(cast_shadow) != 1L || is.na(cast_shadow)))
+    stop("cast_shadow must be TRUE or FALSE.", call. = FALSE)
   if (!is.null(params$texture)) data <- texture_coordinates_3d(data)
   data <- normalise_positions_3d(data, panel_params)
   params$.space_context <- panel_params$space_context
@@ -334,7 +348,9 @@ emit_scene_3d <- function(data, params, panel_params, layer_id) {
   if (camera_free) attr(packet, "space_unstyled") <- unstyled
   validate_scene_packet(packet)
   if (raster && nrow(packet$styles)) packet$styles$raster <- TRUE
-  if (!cast_shadow && nrow(packet$styles)) packet$styles$cast_shadow <- FALSE
+  if (!is.null(cast_shadow) && nrow(packet$styles)) packet$styles$cast_shadow <- cast_shadow
+  if (identical(params$hidden, "see_through") && length(packet$text$offset))
+    packet$text$see_through <- rep(TRUE, length(packet$text$offset))
   frame <- frame_of_3d(panel_params)
   # Packets already placed in model space, such as rigid glyphs, skip the
   # frame; outside the identity frame they are cut by their anchors instead.
@@ -376,6 +392,9 @@ face_sheets_3d <- function(x, y, z, face) {
   }
 }
 
+# Aesthetics of a halo behind screen text, named as in ggrepel.
+text_halo_aesthetics_3d <- c("bg.colour", "bg.r")
+
 styles_3d <- function(data, rows, kinds, params, normals = NULL, sheets = NULL) {
   defaults <- list(colour = "black", fill = NA_character_, alpha = 1, linewidth = 0.5,
                    size = 1.5, shape = 19, linetype = 1, label = "", family = "", fontface = 1,
@@ -386,6 +405,8 @@ styles_3d <- function(data, rows, kinds, params, normals = NULL, sheets = NULL) 
   if (is.object(styles$label) && !is.list(styles$label)) styles$label <- as.character(styles$label)
   # Label boxes behind text: padding and corner radius in mm, border colour.
   for (name in intersect(c("label_padding", "label_r", "border_colour"), names(data))) styles[[name]] <- data[[name]][rows]
+  # Halo around text: colour and radius (bg.colour and bg.r aesthetics).
+  for (name in intersect(c("bg.colour", "bg.r"), names(data))) styles[[sub("bg.", "halo_", name, fixed = TRUE)]] <- data[[name]][rows]
   styles$colour[kinds == "faces"] <- NA_character_
   styles$alpha[is.na(styles$alpha)] <- 1
   if (!is.null(normals)) styles[c("normal_x", "normal_y", "normal_z")] <- as.data.frame(normals)
@@ -409,7 +430,7 @@ styles_3d <- function(data, rows, kinds, params, normals = NULL, sheets = NULL) 
   chosen[filled] <- styles$fill[index[filled]]
   rgba <- colour_channels_3d(chosen, alpha = TRUE)
   opacity <- as.double(styles$alpha[index] * rgba[4L, ] / 255)
-  for (name in intersect(c("colour", "fill", "border_colour"), names(styles))) {
+  for (name in intersect(c("colour", "fill", "border_colour", "halo_colour"), names(styles))) {
     palette <- unique(styles[[name]])
     rgb <- grDevices::col2rgb(palette, alpha = TRUE)
     hex <- ifelse(is.na(palette), NA_character_, grDevices::rgb(rgb[1, ], rgb[2, ], rgb[3, ], maxColorValue = 255))
@@ -434,6 +455,8 @@ styles_3d <- function(data, rows, kinds, params, normals = NULL, sheets = NULL) 
   }
   styles$arrow <- I(rep(list(params$arrow), nrow(styles)))
   styles$arrow_fill <- params$arrow.fill %or3d% styles$colour
+  gaps <- c(gap_mm_3d(params$start_gap), gap_mm_3d(params$end_gap))
+  if (any(gaps > 0)) { styles$gap_start_mm <- gaps[1L]; styles$gap_end_mm <- gaps[2L] }
   styles$fontsize <- styles$size * text_size_pt_3d(params$size.unit)
   if (isTRUE(params$parse)) styles$label <- I(lapply(as.character(styles$label), function(x) parse(text = x)))
   list(styles = styles, opacity = opacity, index = index)
@@ -532,6 +555,23 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
       if (space_mapped) {
         tables[[kind]]$arrow_start <- tables[[kind]]$arrow_start & params$.munch_start[i]
         tables[[kind]]$arrow_end <- tables[[kind]]$arrow_end & params$.munch_end[i]
+      }
+      # A point (.cut_x, .cut_y, .cut_z) on a path's first or last row gives the
+      # line along which that end of the stroke is cut; it becomes a vertex of
+      # its own.
+      if (!space_mapped && all(c(".cut_x", ".cut_y", ".cut_z") %in% names(data))) {
+        ends <- list(start = primitives[offsets[i]], end = primitives[offsets[i] + counts[i] - 1L])
+        for (end in names(ends)) {
+          point <- cbind(data$.cut_x, data$.cut_y, data$.cut_z)[ends[[end]], , drop = FALSE]
+          given <- rowSums(is.finite(point)) == 3L
+          ids <- integer(length(given))
+          if (any(given)) {
+            ids[given] <- length(vertices$x) + seq_len(sum(given))
+            for (k in 1:3) vertices[[k]] <- c(vertices[[k]], as.double(point[given, k]))
+            if (!is.null(vertices$w)) vertices$w <- c(vertices$w, rep(1, sum(given)))
+          }
+          tables[[kind]][[paste0("cut_", end)]] <- as.integer(ids)
+        }
       }
     }
     if (kind == "text") {
@@ -642,6 +682,11 @@ emit_segments_3d <- function(data, params, panel_params) {
   packet_from_primitives_3d(all, primitives, rep("polylines", n), params, panel_params$panel_id, rep.int(2L, n))
 }
 
+# The value an optional column takes in rows of a packet that lacks it.
+scene_optional_default_3d <- function(column) {
+  switch(column, coverage_opaque = TRUE, clip_data = TRUE, see_through = FALSE, cut_start = 0L, cut_end = 0L, NA_real_)
+}
+
 merge_scene_packets <- function(packets, panel_id) {
   packets <- unname(packets)
   if (!length(packets)) return(new_scene_packet(panel_id = panel_id))
@@ -674,6 +719,8 @@ merge_scene_packets <- function(packets, panel_id) {
       tab$offset <- as.integer(tab$offset + shift[["corner"]])
       tab$style_id <- as.integer(tab$style_id + shift[["style"]])
       if (kind == "markers") tab$footprint_id <- as.integer(tab$footprint_id + shift[["footprint"]])
+      for (column in intersect(c("cut_start", "cut_end"), names(tab)))
+        tab[[column]] <- as.integer(ifelse(tab[[column]] > 0L, tab[[column]] + shift[["vertex"]], 0L))
       packet[[kind]] <- tab
     }
     quadric <- packet$quadrics
@@ -692,7 +739,7 @@ merge_scene_packets <- function(packets, panel_id) {
     extra <- extra[extra %in% unlist(lapply(packets, function(p) names(p[[kind]])))]
     columns <- lapply(c(names(schema[[kind]]), extra), function(column)
       unlist(lapply(packets, function(p) p[[kind]][[column]] %or3d%
-        rep(if (column %in% c("coverage_opaque", "clip_data")) TRUE else NA_real_, length(p[[kind]][[1L]]))), use.names = FALSE))
+        rep(scene_optional_default_3d(column), length(p[[kind]][[1L]]))), use.names = FALSE))
     names(columns) <- c(names(schema[[kind]]), extra)
     columns
   })
@@ -729,6 +776,7 @@ collect_scene_layers <- function(panel, panel_params, theme) {
   result <- list(packets = list(), underlay = list(), overlay = list())
   extra <- frame_of_3d(panel_params)$scene_packets
   if (is.function(extra)) result$packets <- extra(panel_params, theme)
+  result$frame_packets <- length(result$packets)
   for (grob in panel) {
     if (is.null(grob) || inherits(grob, "zeroGrob") || inherits(grob, "null")) next
     if (inherits(grob, "scene_layer_grob")) result$packets[[length(result$packets) + 1L]] <- grob$packet
@@ -745,7 +793,7 @@ register_geom_3d(ggplot2::GeomPoint, emit_points_3d, positions = mark_positions_
 register_geom_3d(ggplot2::GeomPath, emit_paths_3d, positions = mark_positions_3d, tween = "path")
 register_geom_3d(ggplot2::GeomLine, emit_paths_3d, positions = mark_positions_3d, tween = "path")
 register_geom_3d(ggplot2::GeomSegment, emit_segments_3d, positions = c("nudge", "jitter", "dodge"), tween = "row")
-register_geom_3d(ggplot2::GeomText, emit_text_3d, positions = mark_positions_3d, tween = "row")
+register_geom_3d(ggplot2::GeomText, emit_text_3d, aesthetics = text_halo_aesthetics_3d, positions = mark_positions_3d, tween = "row")
 # geom_blank() and expand_limits() train scales and draw nothing.
 register_geom_3d(ggplot2::GeomBlank, function(data, params, panel_params) {
   new_scene_packet(vertices = list(x = numeric(), y = numeric(), z = numeric()))

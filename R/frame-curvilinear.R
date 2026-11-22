@@ -71,6 +71,7 @@ pane_label_map_3d <- function(roles, names) {
 
 FrameCylindrical <- ggplot2::ggproto("FrameCylindrical", FrameCurvilinear,
   name = "cylindrical",
+  radial_role = 2L,
   map = function(self, xyz) {
     u <- xyz[, self$roles, drop = FALSE]
     phi <- self$angle(u[, 1L]); r <- self$radius(u[, 2L])
@@ -93,6 +94,7 @@ FrameCylindrical <- ggplot2::ggproto("FrameCylindrical", FrameCurvilinear,
 
 FrameSpherical <- ggplot2::ggproto("FrameSpherical", FrameCurvilinear,
   name = "spherical",
+  radial_role = 3L,
   philim = c(-pi / 2, pi / 2),
   shells = "outer",
   shell_breaks = numeric(),

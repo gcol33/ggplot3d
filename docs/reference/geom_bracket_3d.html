@@ -4,14 +4,14 @@ set off to one side and an optional label at its middle. type = "bracket"
 draws a bracket whose tips point back at the two ends, as
 ggsignif::geom_signif() and ggpubr::geom_bracket() mark compared
 groups. type = "dimension" draws a dimension line as in technical
-drawing: extension lines from the two ends, and a line with arrowheads
-between them.'><meta property="og:description" content='Marks the span from (x, y, z) to (xend, yend, zend) with a line
+drawing: extension lines from the two ends, and a line between them whose
+arrowheads end on the extension lines.'><meta property="og:description" content='Marks the span from (x, y, z) to (xend, yend, zend) with a line
 set off to one side and an optional label at its middle. type = "bracket"
 draws a bracket whose tips point back at the two ends, as
 ggsignif::geom_signif() and ggpubr::geom_bracket() mark compared
 groups. type = "dimension" draws a dimension line as in technical
-drawing: extension lines from the two ends, and a line with arrowheads
-between them.'><meta property="og:image" content="https://gillescolling.com/ggplot3d/logo.svg"><script>
+drawing: extension lines from the two ends, and a line between them whose
+arrowheads end on the extension lines.'><meta property="og:image" content="https://gillescolling.com/ggplot3d/logo.svg"><script>
 (function () {
   var D = String.fromCharCode(36);
   window.MathJax = {
@@ -164,8 +164,8 @@ set off to one side and an optional label at its middle. <code>type = "bracket"<
 draws a bracket whose tips point back at the two ends, as
 <code><a href="https://const-ae.github.io/ggsignif/reference/stat_signif.html" class="external-link">ggsignif::geom_signif()</a></code> and <code><a href="https://rpkgs.datanovia.com/ggpubr/reference/geom_bracket.html" class="external-link">ggpubr::geom_bracket()</a></code> mark compared
 groups. <code>type = "dimension"</code> draws a dimension line as in technical
-drawing: extension lines from the two ends, and a line with arrowheads
-between them.</p>
+drawing: extension lines from the two ends, and a line between them whose
+arrowheads end on the extension lines.</p>
     </div>
 
     <div class="section level2">
@@ -205,9 +205,9 @@ parameters, and <code>arrow</code> replaces the arrowheads of dimension lines.</
 
 
 <dt id="arg-tip-length">tip_length<a class="anchor" aria-label="anchor" href="#arg-tip-length"></a></dt>
-<dd><p>Length of the bracket tips, and of the extension lines
-beyond the dimension line, in fractions of the panel box. Tips never reach
-past the two ends.</p></dd>
+<dd><p>Length of the bracket tips in fractions of the panel box;
+extension lines start half this length clear of the two ends. Tips never
+reach past the two ends.</p></dd>
 
 </dl></div>
     <div class="section level2">

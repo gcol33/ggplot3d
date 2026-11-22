@@ -64,7 +64,7 @@ layer_params_3d <- function(params, geom, stat, default_stat = NULL) {
   }
   if ("max_edge" %in% names(params)) params$max_edge <- check_positive_3d(params$max_edge, "max_edge", infinite = TRUE)
   for (name in intersect(names(params), c("occlusion", "hidden", "render"))) {
-    choices <- switch(name, occlusion = c("depth", "overlay"), hidden = c("hide", "dashed", "show"), render = c("marker", "splat"))
+    choices <- switch(name, occlusion = c("depth", "overlay"), hidden = c("hide", "dashed", "show", "see_through"), render = c("marker", "splat"))
     params[[name]] <- check_choice_3d(params[[name]], choices, name)
   }
   known <- unique(c(geom$aesthetics(), geom$parameters(TRUE), geom$extra_params, stat$parameters(TRUE)))

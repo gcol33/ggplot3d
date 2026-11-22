@@ -191,6 +191,7 @@ void raymarch_path_cpp(SEXP pointer,int width,int height,Rcpp::NumericVector ext
   PathLights light(ctx->scene,illumination,ctx->projection,Rcpp::as<double>(settings["light_radius"]));
   double threshold=Rcpp::as<double>(settings["noise_threshold"]);int minimum=Rcpp::as<int>(settings["min_samples"]);
   int estimator=settings.containsElementNamed("estimator") ? Rcpp::as<int>(settings["estimator"]):0;
+  double clamp=settings.containsElementNamed("clamp") ? Rcpp::as<double>(settings["clamp"]):R_PosInf;
   require(std::isfinite(threshold) && threshold>=0 && minimum>0 && estimator>=0 && estimator<=2,"Invalid sampling controls");
   if(start==0){ctx->film.assign(n,PathPixel{});ctx->width=width;ctx->height=height;ctx->issued=0;}
   require(ctx->width==width && ctx->height==height && ctx->issued==start,"Progressive image state does not match sample offset");
@@ -202,7 +203,7 @@ void raymarch_path_cpp(SEXP pointer,int width,int height,Rcpp::NumericVector ext
       for(int s=0;s<samples;++s){Sampler rng(seed,i,pixel.count);
         double px=extent[0]+(x+rng.next())*(extent[2]-extent[0])/width,py=extent[3]-(y+rng.next())*(extent[3]-extent[1])/height;
         Ray ray=lens_ray(ctx->projection,px,py,aperture,focus,rng);
-        auto value=path_sample(ctx->scene,ray,light,bounces,rng,epsilon,estimator);pixel.add(value);
+        auto value=path_sample(ctx->scene,ray,light,bounces,rng,epsilon,estimator,clamp);pixel.add(value);
         if(pixel.converged(threshold,minimum)){pixel.stopped=true;break;}
       }
     }
@@ -211,9 +212,9 @@ void raymarch_path_cpp(SEXP pointer,int width,int height,Rcpp::NumericVector ext
 }
 
 // [[Rcpp::export(rng = false)]]
-Rcpp::List raymarch_path_finish_cpp(SEXP pointer,bool denoise) {
+Rcpp::List raymarch_path_finish_cpp(SEXP pointer,bool denoise,int threads) {
   Rcpp::XPtr<PathContext> ctx(pointer);require(ctx.get()!=nullptr && !ctx->film.empty(),"Invalid path-trace film");
-  return finish_film(ctx->film,ctx->width,ctx->height,denoise);
+  return finish_film(ctx->film,ctx->width,ctx->height,denoise,threads==0 ? int(std::max(1u,std::thread::hardware_concurrency())):threads);
 }
 
 // [[Rcpp::export(rng = false)]]

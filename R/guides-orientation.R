@@ -7,7 +7,9 @@
 #' `annotation_north_3d()` adds a single direction arrow through the same guide
 #' system. Its `north` vector specifies north in model coordinates.
 #' @param position One of `"bottomleft"`, `"bottomright"`, `"topleft"`,
-#'   `"topright"`.
+#'   `"topright"`, or `"auto"` (the default), the corner where the
+#'   projected box leaves the most room, so that the least space is added
+#'   around the panel for the guide.
 #' @param size Width and height of the guide as a physical grid unit.
 #' @param labels Three axis labels.
 #' @param colour Three axis colours, or one colour for every axis.
@@ -25,7 +27,7 @@
 #' p + ggplot2::guides(orientation = guide_triad_3d())
 #' p + annotation_north_3d(north = c(0, 1, 0))
 #' @export
-guide_triad_3d <- function(position = "bottomleft", size = grid::unit(16, "mm"),
+guide_triad_3d <- function(position = "auto", size = grid::unit(24, "mm"),
                            labels = c("x", "y", "z"), colour = c("#B33B33", "#278048", "#3166AD"),
                            linewidth = 0.5, theme = NULL) {
   orientation_guide_3d(diag(3), labels, colour, position, size, linewidth, theme)
@@ -33,8 +35,8 @@ guide_triad_3d <- function(position = "bottomleft", size = grid::unit(16, "mm"),
 
 #' @rdname guide_triad_3d
 #' @export
-annotation_north_3d <- function(north = c(0, 1, 0), label = "N", position = "topright",
-                                size = grid::unit(16, "mm"), colour = "black", linewidth = 0.5,
+annotation_north_3d <- function(north = c(0, 1, 0), label = "N", position = "auto",
+                                size = grid::unit(24, "mm"), colour = "black", linewidth = 0.5,
                                 theme = NULL) {
   if (!is.numeric(north) || length(north) != 3L || any(!is.finite(north)) || sum(north^2) <= 0) {
     stop("north must be a finite nonzero direction of length three.", call. = FALSE)
@@ -44,7 +46,7 @@ annotation_north_3d <- function(north = c(0, 1, 0), label = "N", position = "top
 }
 
 orientation_guide_3d <- function(directions, labels, colour, position, size, linewidth, theme) {
-  position <- match.arg(position, c("bottomleft", "bottomright", "topleft", "topright"))
+  position <- match.arg(position, c("bottomleft", "bottomright", "topleft", "topright", "auto"))
   if (!grid::is.unit(size) || length(size) != 1L || !grid::unitType(size) %in% c("mm", "cm", "inches", "points", "bigpts", "picas")) {
     stop("size must be one physical grid unit.", call. = FALSE)
   }
@@ -60,20 +62,60 @@ orientation_guide_3d <- function(directions, labels, colour, position, size, lin
 }
 
 GuideOrientation3D <- ggplot2::ggproto("GuideOrientation3D", ggplot2::Guide,
-  params = c(ggplot2::Guide$params, list(size = grid::unit(16, "mm"), labels = c("x", "y", "z"),
+  params = c(ggplot2::Guide$params, list(size = grid::unit(24, "mm"), labels = c("x", "y", "z"),
     colour = "black", directions = diag(3), linewidth = 0.5)),
+  # The square the guide takes in its corner of the panel, in millimetres,
+  # inset `inset` from both panel edges; the panel keeps its box clear of it.
+  corner_3d = function(self, theme) {
+    p <- self$params
+    text <- element_3d("axis.text", theme + (p$theme %or3d% ggplot2::theme()))
+    fontsize <- text$size %or3d% 9
+    extent <- text_room_3d(max(grid::convertWidth(grid::stringWidth(p$labels), "mm", TRUE), fontsize * 25.4 / 72))
+    list(position = p$position, side = max(grid::convertUnit(p$size, "mm", valueOnly = TRUE), 2 * extent + 4),
+      inset = 2, extent = extent, text = text, fontsize = fontsize)
+  },
   draw_panel_3d = function(self, furniture, theme) {
     p <- self$params
     viewport <- furniture$viewport
     basis <- frame_basis_3d(furniture$camera, viewport)
     direction <- p$directions %*% basis$basis
-    size <- grid::convertUnit(p$size, "mm", valueOnly = TRUE)
-    text <- element_3d("axis.text", theme + (p$theme %or3d% ggplot2::theme()))
-    fontsize <- text$size %or3d% 9
-    extent <- text_room_3d(max(grid::convertWidth(grid::stringWidth(p$labels), "mm", TRUE), fontsize * 25.4 / 72))
-    side <- max(size, 2 * extent + 4)
-    arm <- max(0, (side - 2 * extent) / 2)
-    ends <- direction * arm / max(1, sqrt(rowSums(direction^2)))
+    corner <- self$corner_3d(theme)
+    text <- corner$text; fontsize <- corner$fontsize; extent <- corner$extent; side <- corner$side
+    fit <- furniture$overlay$fit
+    if (identical(corner$position, "auto")) {
+      frame <- furniture$overlay$frame %or3d% FrameBox
+      box <- frame_positions_3d(frame$bounds(), furniture$camera, frame_basis_3d(furniture$camera, fit$viewport), "na")[, 1:2, drop = FALSE]
+      box <- sweep(box[stats::complete.cases(box), , drop = FALSE], 2L, c(fit$viewport$width_mm, fit$viewport$height_mm), "*")
+      # An eye inside the box sees no outline to keep clear of.
+      corner$position <- if (nrow(box) < 3L || nrow(box) < nrow(frame$bounds())) "bottomleft" else
+        corner_position_3d(corner, box[grDevices::chull(box), , drop = FALSE], fit$viewport, fit$reserve)
+    }
+    # Each label stands just beyond its arm's tip, the gap measured from the
+    # edge of its own rectangle; the arms are as long as the square allows
+    # with every label inside it, so a foreshortened arm leaves the others
+    # room.
+    gp <- grid::gpar(fontsize = fontsize, fontfamily = text$family %or3d% "", fontface = text$face %or3d% 1)
+    half <- t(vapply(p$labels, function(label) {
+      g <- grid::textGrob(label, gp = gp)
+      c(grid::convertWidth(grid::grobWidth(g), "mm", TRUE), grid::convertHeight(grid::grobHeight(g), "mm", TRUE)) / 2
+    }, numeric(2)))
+    gap <- 0.6
+    unit_ends <- direction / max(1, max(sqrt(rowSums(direction^2))))
+    reach <- sqrt(rowSums(unit_ends^2))
+    heading <- unit_ends / pmax(reach, 1e-9)
+    heading[reach <= 1e-6, ] <- rep(c(0, 1), each = sum(reach <= 1e-6))
+    standoff <- vapply(seq_len(nrow(heading)), function(i) {
+      u <- abs(heading[i, ])
+      min(ifelse(u > 1e-9, half[i, ] / u, Inf)) + gap
+    }, numeric(1))
+    room <- side / 2
+    arm <- min(vapply(seq_len(nrow(heading)), function(i) {
+      free <- room - abs(heading[i, ]) * standoff[i] - half[i, ]
+      limit <- ifelse(abs(unit_ends[i, ]) > 1e-9, free / abs(unit_ends[i, ]), Inf)
+      if (any(free < 0)) 0 else min(limit)
+    }, numeric(1)))
+    if (!is.finite(arm)) arm <- room / 2
+    ends <- unit_ends * arm
     depth <- drop(p$directions %*% basis$forward)
     children <- list()
     for (i in order(depth, decreasing = TRUE)) {
@@ -85,17 +127,16 @@ GuideOrientation3D <- ggplot2::ggproto("GuideOrientation3D", ggplot2::Guide,
           gp = grid::gpar(col = p$colour[i], fill = p$colour[i], lwd = p$linewidth * 72.27 / 25.4))
       } else children[[length(children) + 1L]] <- grid::circleGrob(side / 2, side / 2, r = grid::unit(0.6, "mm"),
         default.units = "mm", gp = grid::gpar(col = p$colour[i], fill = p$colour[i]))
-      offset <- if (length > 1e-6) ends[i, ] / length * (extent / 2 + 0.5) else c(0, extent / 2 + 1)
+      offset <- heading[i, ] * standoff[i]
       children[[length(children) + 1L]] <- grid::textGrob(p$labels[i], side / 2 + ends[i, 1L] + offset[1L],
         side / 2 + ends[i, 2L] + offset[2L], default.units = "mm",
         gp = grid::gpar(col = p$colour[i], fontsize = fontsize, fontfamily = text$family %or3d% "", fontface = text$face %or3d% 1))
     }
-    fit <- furniture$overlay$fit
     width <- viewport$width_mm + sum(fit$reserve[c(2L, 4L)])
     height <- viewport$height_mm + sum(fit$reserve[c(1L, 3L)])
-    if (side + 4 > min(width, height)) stop("Panel is too small for the orientation guide.", call. = FALSE)
-    left <- if (endsWith(p$position, "left")) 2 else width - side - 2
-    bottom <- if (startsWith(p$position, "bottom")) 2 else height - side - 2
+    if (side + 2 * corner$inset > min(width, height)) stop("Panel is too small for the orientation guide.", call. = FALSE)
+    left <- if (endsWith(corner$position, "left")) corner$inset else width - side - corner$inset
+    bottom <- if (startsWith(corner$position, "bottom")) corner$inset else height - side - corner$inset
     grid::gTree(children = do.call(grid::gList, children), directions = direction, size_mm = side,
       vp = grid::viewport(grid::unit(left, "mm"), grid::unit(bottom, "mm"),
         grid::unit(side, "mm"), grid::unit(side, "mm"), just = c(0, 0)), name = "orientation-guide-3d")

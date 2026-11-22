@@ -147,7 +147,9 @@ panels.
 
 A guide draws breaks, tick labels and an axis title. The z guide uses an
 exterior edge of the projected box. Theme elements for z inherit the
-corresponding general axis settings.
+corresponding general axis settings, and a z element overrides them for
+the z axis alone: below, `axis.title.z` colours the z title blue while
+the x and y titles keep the general `axis.title` style.
 
 ``` r
 

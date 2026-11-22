@@ -8,8 +8,8 @@ ends, as
 and
 [`ggpubr::geom_bracket()`](https://rpkgs.datanovia.com/ggpubr/reference/geom_bracket.html)
 mark compared groups. `type = "dimension"` draws a dimension line as in
-technical drawing: extension lines from the two ends, and a line with
-arrowheads between them.
+technical drawing: extension lines from the two ends, and a line between
+them whose arrowheads end on the extension lines.
 
 ## Usage
 
@@ -48,9 +48,9 @@ geom_bracket_3d(
 
 - tip_length:
 
-  Length of the bracket tips, and of the extension lines beyond the
-  dimension line, in fractions of the panel box. Tips never reach past
-  the two ends.
+  Length of the bracket tips in fractions of the panel box; extension
+  lines start half this length clear of the two ends. Tips never reach
+  past the two ends.
 
 ## Value
 

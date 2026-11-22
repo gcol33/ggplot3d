@@ -64,12 +64,27 @@ grand_tour_3d <- function(history=NULL,steps=30L,seed=1L) {
   structure(list(history=history,steps=steps,seed=seed),class="ggplot3d_tour")
 }
 
+# The default basis of a section: the three coordinate axes least aligned
+# with the unit normal, in their own order, projected onto the hyperplane and
+# orthonormalised (Gram-Schmidt). A hyperplane w = c keeps x, y and z as they
+# are, signs included.
+section_basis_4d <- function(normal) {
+  axes <- sort(order(abs(normal))[1:3])
+  basis <- matrix(0,4L,3L)
+  for(j in 1:3) {
+    v <- diag(4)[,axes[j]]-normal*normal[axes[j]]
+    for(k in seq_len(j-1L)) v <- v-basis[,k]*sum(basis[,k]*v)
+    basis[,j] <- v/sqrt(sum(v^2))
+  }
+  basis
+}
+
 section_mesh_4d <- function(vertices,cells,normal,offset,basis=NULL,tolerance=1e-10) {
   vertices <- as.matrix(vertices); cells <- as.matrix(cells)
   if(!is.numeric(vertices)||ncol(vertices)!=4L||any(!is.finite(vertices))||!is.numeric(cells)||ncol(cells)!=4L||any(!is.finite(cells))||any(cells<1|cells>nrow(vertices)|cells!=trunc(cells))) stop("Supply finite four-dimensional vertices and four-index tetrahedral cells.",call.=FALSE)
   if(!is.numeric(normal)||length(normal)!=4L||any(!is.finite(normal))||sum(normal^2)==0) stop("normal must be a nonzero four-vector.",call.=FALSE)
   length <- sqrt(sum(normal^2)); normal <- normal/length; offset <- offset/length
-  basis <- basis %or3d% qr.Q(qr(matrix(normal,ncol=1L)),complete=TRUE)[,-1L,drop=FALSE]
+  basis <- basis %or3d% section_basis_4d(normal)
   basis <- projection_basis_3d(basis,4L)
   if(max(abs(drop(crossprod(normal,basis))))>1e-8) stop("Section basis must be perpendicular to normal.",call.=FALSE)
   signed <- drop(vertices%*%normal)-offset
@@ -95,7 +110,10 @@ StatSection4D <- ggplot2::ggproto("StatSection4D",ggplot2::Stat,
 #' interpolates shared mesh edges once, and triangulates the resulting
 #' three-dimensional section. Cells lying entirely in the section contribute
 #' their boundary triangles; shared internal triangles are removed. The
-#' output basis is an orthonormal basis of the hyperplane's direction space.
+#' output basis is an orthonormal basis of the hyperplane's direction space:
+#' by default the three coordinate axes least aligned with the normal, in
+#' their order, projected onto the hyperplane and orthonormalised, so a
+#' hyperplane w = c keeps x, y and z.
 #' @inheritParams stat_parametric_3d
 #' @param cells Four-column matrix of vertex indices for each tetrahedral cell.
 #' @param normal Nonzero hyperplane normal in four dimensions.

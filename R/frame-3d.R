@@ -147,6 +147,50 @@ frame_box_3d <- function(transform = NULL) {
 
 frame_of_3d <- function(panel_params) panel_params$frame %or3d% FrameBox
 
+# A box panel that draws none of its box (no panes, axes or box lines) is
+# framed to the geometry it draws: the projection is fitted to the drawn
+# vertices in place of the box corners, so empty corners of an invisible box
+# leave no empty margin around the data.
+bind_drawn_bounds_3d <- function(panel_params, packets) {
+  cfg <- panel_params$coord_params
+  frame <- frame_of_3d(panel_params)
+  plain <- identical(class(frame)[1L], "FrameBox") && is.null(panel_params$space_context)
+  if (length(cfg$axes) || !identical(cfg$box, "none") || length(cfg$panes) || !plain) return(panel_params)
+  bounds <- drawn_bounds_3d(packets)
+  if (nrow(bounds) < 2L) return(panel_params)
+  box <- frame$bounds()
+  panel_params$frame <- ggplot2::ggproto(NULL, frame, bounds = function(self) bounds, box_bounds = function(self) box)
+  # The fit is symmetric about the camera target, so the target moves across
+  # the image plane to the middle of the projected geometry.
+  camera <- panel_params$camera
+  if (!is.null(camera)) {
+    basis <- frame_basis_3d(camera, new_scene_viewport(100, 100))
+    eye <- frame_eye_coordinates_3d(bounds, camera, basis)
+    shift <- (apply(eye[, 1:2, drop = FALSE], 2L, max) + apply(eye[, 1:2, drop = FALSE], 2L, min)) / 2
+    panel_params$camera$target <- camera$target + drop(basis$right * shift[1L] + basis$up * shift[2L]) / basis$scale
+  }
+  panel_params
+}
+
+# Bounds of the frame itself, which depth cues measure against, also where the
+# projection is fitted to the drawn geometry.
+frame_box_bounds_3d <- function(frame) if (is.function(frame$box_bounds)) frame$box_bounds() else frame$bounds()
+
+# Model points standing for the drawn geometry: every vertex, or in a large
+# scene the extreme vertices along 256 directions spread evenly over the
+# sphere, whose hull differs little from that of all of them.
+drawn_bounds_3d <- function(packets) {
+  xyz <- do.call(rbind, lapply(packets, function(p) cbind(p$vertices$x, p$vertices$y, p$vertices$z)))
+  if (is.null(xyz)) return(matrix(numeric(), 0L, 3L))
+  xyz <- unique(xyz[is.finite(rowSums(xyz)), , drop = FALSE])
+  if (nrow(xyz) <= 5000L) return(unname(xyz))
+  i <- seq_len(256L) - 0.5
+  z <- 1 - 2 * i / 256; r <- sqrt(1 - z^2); phi <- pi * (1 + sqrt(5)) * i
+  directions <- cbind(r * cos(phi), r * sin(phi), z)
+  extreme <- apply(sweep(xyz, 2L, colMeans(xyz)) %*% t(directions), 2L, which.max)
+  unname(xyz[unique(extreme), , drop = FALSE])
+}
+
 check_frame_panes_3d <- function(frame, panes) {
   valid <- c("back", "floor", "front", vapply(frame$panes(), `[[`, character(1), "name"))
   if (!all(panes %in% valid)) stop("Unknown pane for this frame: ", paste(setdiff(panes, valid), collapse = ", "), ". Valid panes: ", paste(valid, collapse = ", "), ".", call. = FALSE)
@@ -576,7 +620,7 @@ munch_packet_3d <- function(frame, packet, clip = TRUE, coordinates = NULL) {
   }
   pieces <- list(
     faces = build(faces, face_rows$parent, rep.int(3L, length(face_rows$parent)), face_rows$corners),
-    polylines = build(line, line_rows$parent, line_rows$count, line_rows$corners),
+    polylines = build(clear_polyline_cuts_3d(line, TRUE), line_rows$parent, line_rows$count, line_rows$corners),
     markers = build(packet$markers, point_rows$markers$parent, rep.int(1L, length(point_rows$markers$parent)), point_rows$markers$corners),
     text = build(packet$text, point_rows$text$parent, rep.int(1L, length(point_rows$text$parent)), point_rows$text$corners))
   corner_ids <- integer(); shift <- 0L; next_id <- 0L

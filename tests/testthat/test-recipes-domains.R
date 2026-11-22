@@ -84,6 +84,43 @@ test_that("biplot arrows draw their heads and labels sit beyond the tips on the 
   expect_equal(max(abs(c(text$hjust[a], text$vjust[a]) - 0.5)), 0.5, tolerance = 1e-6)
 })
 
+test_that("biplot labels stand clear of every projected arrowhead at draw time", {
+  scores <- list(sites = cbind(c(-1, 1, 0, 0), c(0, 0, -1, 1), c(-1, 1, 1, -1)),
+    species = rbind(a = c(1, 0.2, 0.1), b = c(-0.8, 0.5, 0.3), c = c(0.1, 0.1, 1), d = c(0.3, -0.9, -0.2)))
+  for (view in list(c(-60, 30), c(-80, 80), c(120, 50))) {
+    p <- ggplot2::ggplot() + biplot_3d(scores) + coord_3d(azimuth = view[1L], elevation = view[2L])
+    grDevices::pdf(tempfile(fileext = ".pdf"))
+    built <- ggplot2::ggplot_build(p)
+    grobs <- lapply(seq_along(built$plot@layers), function(i) built$plot@layers[[i]]$draw_geom(built$data[[i]], built$layout)[[1L]])
+    panel_params <- built$layout$panel_params[[1L]]
+    packets <- collect_scene_layers(grobs, panel_params, built$plot@theme)$packets
+    viewport <- new_scene_viewport(150, 120)
+    labels <- Filter(function(x) length(x$text$offset), resolve_draw_packets_3d(packets, panel_params$camera, viewport))[[1L]]
+    styles <- labels$styles[match(labels$text$style_id, labels$styles$style_id), , drop = FALSE]
+    extent <- text_room_3d(text_extent_mm_3d(styles))
+    grDevices::dev.off()
+    basis <- frame_basis_3d(panel_params$camera, viewport)
+    mm <- function(xyz) {
+      q <- frame_positions_3d(xyz, panel_params$camera, basis)
+      cbind(q[, 1L] * viewport$width_mm, q[, 2L] * viewport$height_mm)
+    }
+    recipe <- attr(Filter(function(x) length(x$text$offset), packets)[[1L]], "draw_recipe")
+    data <- normalise_positions_3d(recipe$data, panel_params)
+    frame <- frame_of_3d(panel_params)
+    tips <- frame$map(as.matrix(data[c("x", "y", "z")]))
+    tails <- frame$map(as.matrix(data[c("xend", "yend", "zend")]))
+    lo <- mm(tips) - cbind(labels$text$hjust, labels$text$vjust) * extent
+    boxes <- cbind(lo, lo + extent)
+    outlines <- vector_head_outline_3d(tails, tips, model_scale_3d(panel_params), 0.15, 0.05)
+    heads <- t(vapply(outlines, function(x) { xy <- mm(x); c(apply(xy, 2L, min), apply(xy, 2L, max)) }, numeric(4)))
+    apart <- function(a, b) max(b[1L] - a[3L], a[1L] - b[3L], b[2L] - a[4L], a[2L] - b[4L])
+    for (i in seq_len(nrow(boxes))) {
+      for (j in seq_len(nrow(heads))) expect_gte(apart(boxes[i, ], heads[j, ]), 1 - 1e-6)
+      for (j in setdiff(seq_len(nrow(boxes)), i)) expect_gte(apart(boxes[i, ], boxes[j, ]), 1 - 1e-6)
+    }
+  }
+})
+
 test_that("vegan ordinations use the scores generic and its scaling", {
   skip_if_not_installed("vegan")
   fit <- vegan::rda(iris[1:4])

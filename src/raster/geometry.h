@@ -17,6 +17,9 @@ struct Item {
   double path_start = 0;
   int geometry = 0;
   bool cap_start = true, cap_end = true;
+  // Screen direction (mm) of the line along which a polyline end is cut,
+  // NaN for an ordinary cap.
+  std::array<double,2> cut_start{{NAN,NAN}}, cut_end{{NAN,NAN}};
 };
 // Quadric items (kind 5) cover the screen bounds of one quadric, near side
 // (geometry 0) or far side (geometry 1); their samples cast rays.
@@ -188,8 +191,18 @@ static inline void prepare_geometry(Scene& scene) {
             Polygon segment{interpolate(a,b,range.first),interpolate(a,b,range.second)};
             auto first=scene.project(segment[0]);
             scene.append(kind,row,segment,cumulative+std::hypot(first.x-origin.x,first.y-origin.y));
-            scene.items.back().cap_start=j==1 && range.first==0;
-            scene.items.back().cap_end=j+1==polygon.size() && range.second==1;
+            Item& item=scene.items.back();
+            item.cap_start=j==1 && range.first==0;
+            item.cap_end=j+1==polygon.size() && range.second==1;
+            const auto& line=scene.packet.polylines;
+            auto cut=[&](Index vertex,const Vertex& end,std::array<double,2>& out) {
+              if(vertex<0) return;
+              const Point4& x=points[vertex];
+              Screen a=scene.project(end),b=scene.project(Vertex{{x[0],x[1],x[2]},{},x[3]});
+              if(std::isfinite(b.x) && std::isfinite(b.y) && (b.x!=a.x || b.y!=a.y)) out={b.x-a.x,b.y-a.y};
+            };
+            if(item.cap_start) cut(line.cut_start[row],a,item.cut_start);
+            if(item.cap_end) cut(line.cut_end[row],b,item.cut_end);
             if(j+1<polygon.size() && range.second==1) {
               auto next=clip_segment_range(b,polygon[j+1],planes,0,centre_end);
               if(next.first==0 && next.second>0) scene.join(row,first,scene.project(segment[1]),

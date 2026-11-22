@@ -37,6 +37,7 @@ Imports:
     ggplot2,
     grDevices,
     grid,
+    gtable,
     isoband,
     parallel,
     Rcpp,

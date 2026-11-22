@@ -47,9 +47,11 @@ struct Faces : PrimitiveTable {
   bool opaque(Index row) const { return opacity[row]==1 && coverage_opaque[row]; }
 };
 // mask_width_mm >= width_mm is the occlusion width; backends draw width_mm.
+// cut_start and cut_end are zero-based vertices on the lines along which the
+// stroke's first and last ends are cut instead of capped, -1 for none.
 struct Polylines : PrimitiveTable {
   std::vector<double> width_mm, mitre_limit, mask_width_mm;
-  std::vector<Index> cap, join, hidden;
+  std::vector<Index> cap, join, hidden, cut_start, cut_end;
   std::vector<bool> arrow_start, arrow_end;
 };
 struct Markers : PrimitiveTable {
@@ -57,6 +59,9 @@ struct Markers : PrimitiveTable {
 };
 struct TextAnchors : PrimitiveTable {
   std::vector<double> width_mm, height_mm, hjust, vjust, angle;
+  // A see-through label whose anchor an opaque face hides is kept, with the
+  // hiding faces as its occluders, instead of being removed.
+  std::vector<bool> see_through;
 };
 
 // Analytic primitives: a unit sphere (|p| <= 1), or a unit cylinder or cone

@@ -10,9 +10,21 @@
 #'
 #' Strokes cast ribbons of their drawn width and points cast discs of their
 #' drawn radius, both measured where the caster lies. Text casts no shadow,
-#' and neither do ray-traced layers. Every 3D layer casts by default; a layer
-#' given `cast_shadow = FALSE`, such as `geom_point_3d(cast_shadow = FALSE)`,
-#' casts none. A pane receives shadows only when the
+#' and neither do ray-traced layers. `casters` names the kinds of geometry
+#' that cast: points, lines (paths, segments, arrows, interval whiskers) and
+#' filled faces (surfaces, solids, meshes, polygons). A layer's own
+#' `cast_shadow` overrides it: `geom_point_3d(cast_shadow = FALSE)` casts
+#' none, `geom_surface_3d(cast_shadow = TRUE)` casts while faces are not
+#' among the casters.
+#'
+#' By default [coord_3d()] uses `shadow = "auto"`, the shadows of points and
+#' lines cast straight down onto the floor, in panels drawn with points and
+#' lines alone. A point or a curve in a 3D view has no depth of its own: two
+#' points at different heights can land on the same screen position. Its
+#' shadow on the floor marks its x and y position. Surfaces and solids carry
+#' their own depth through shading and occlusion; a panel that holds one gets
+#' no default shadows, since shadows of the lines beside a surface that casts
+#' none would float on their own. A pane receives shadows only when the
 #' light reaches it from inside the box, and only while it faces away from
 #' the camera, as panes drawn behind the data do. The shadows are vector
 #' geometry in every backend: the raster and hybrid backends draw them with
@@ -24,6 +36,8 @@
 #' @param light A [light_3d()] configuration whose direction casts the
 #'   shadows. `NULL` uses the light of [coord_3d()], or the default
 #'   [light_3d()] when that is `NULL` too.
+#' @param casters Kinds of geometry that cast shadows: any of `"points"`,
+#'   `"lines"` and `"faces"`.
 #' @references Blinn, J. (1988). Me and my (fake) shadow. IEEE Computer
 #'   Graphics and Applications 8(1), 82-86.
 #' @return A shadow configuration for [coord_3d()].
@@ -35,7 +49,8 @@
 #'   coord_3d(shadow = shadow_3d(light = light_3d(light_directional_3d(c(1, 1, 3), space = "data"))),
 #'     zlim = c(-1, 1))
 #' @export
-shadow_3d <- function(onto = "floor", alpha = 0.3, colour = "black", light = NULL) {
+shadow_3d <- function(onto = "floor", alpha = 0.3, colour = "black", light = NULL,
+                      casters = c("points", "lines", "faces")) {
   panes <- c("back", "floor", "xmin", "xmax", "ymin", "ymax", "zmin", "zmax")
   if (!is.character(onto) || !length(onto) || anyNA(onto) || !all(onto %in% panes))
     stop("onto must name panes: ", paste(panes, collapse = ", "), ".", call. = FALSE)
@@ -44,12 +59,24 @@ shadow_3d <- function(onto = "floor", alpha = 0.3, colour = "black", light = NUL
   check_colour_3d(colour, "colour")
   if (!is.null(light) && !(is.list(light) && all(c("direction", "space") %in% names(light))))
     stop("light must be NULL or a light_3d() configuration.", call. = FALSE)
-  structure(list(onto = unique(onto), alpha = alpha, colour = colour, light = light), class = "ggplot3d_shadow")
+  casters <- check_choices_3d(casters, c("points", "lines", "faces"), "casters")
+  structure(list(onto = unique(onto), alpha = alpha, colour = colour, light = light, casters = casters),
+    class = "ggplot3d_shadow")
+}
+
+# The default shadows of coord_3d(): points and lines cast straight down onto
+# the floor, in panels whose box frame supports planar shadows.
+shadow_auto_3d <- function() {
+  spec <- shadow_3d(light = light_3d(light_directional_3d(c(0, 0, 1), space = "data")),
+    casters = c("points", "lines"))
+  spec$auto <- TRUE
+  spec
 }
 
 #' @export
 print.ggplot3d_shadow <- function(x, ...) {
-  cat("<shadow_3d> onto ", paste(x$onto, collapse = ", "), ", ", x$colour, " at alpha ", format(x$alpha), "\n", sep = "")
+  cat("<shadow_3d> ", paste(x$casters, collapse = ", "), " onto ", paste(x$onto, collapse = ", "), ", ", x$colour,
+    " at alpha ", format(x$alpha), "\n", sep = "")
   invisible(x)
 }
 
@@ -205,7 +232,7 @@ fog_colours_3d <- function(colour, mix, fog) {
 # panel box: 0 at the nearest box point, 1 at the farthest.
 box_depth_fraction_3d <- function(camera, viewport, frame) {
   basis <- frame_basis_3d(camera, viewport)
-  box <- frame_eye_coordinates_3d(frame$bounds(), camera, basis)[, 3L]
+  box <- frame_eye_coordinates_3d(frame_box_bounds_3d(frame), camera, basis)[, 3L]
   low <- min(box); span <- max(box) - low
   function(xyz) (frame_eye_coordinates_3d(xyz, camera, basis)[, 3L] - low) / span
 }
@@ -377,16 +404,29 @@ page_scale_3d <- function(xyz, camera, basis, viewport) {
 # The shadow film of every plot layer on every lit pane, or NULL.
 shadow_packet_3d <- function(packets, spec, panel_params, camera, viewport) {
   frame <- frame_of_3d(panel_params)
-  if (!isTRUE(frame$identity) || !is.null(panel_params$space_context))
+  if (!isTRUE(frame$identity) || !is.null(panel_params$space_context)) {
+    if (isTRUE(spec$auto)) return(NULL)
     stop("shadow_3d() needs the box frame of a Euclidean coord_3d() panel.", call. = FALSE)
+  }
   basis <- frame_basis_3d(camera, viewport)
   light <- spec$light %or3d% panel_params$coord_params$light %or3d% light_3d()
   towards <- light_vector_3d(list(right = basis$right, up = basis$up, forward = basis$forward,
     model_scale = basis$scale), light) / basis$scale
   partitions <- furniture_partitions_3d(camera, viewport, frame)
   casters <- Filter(function(p) any(unlist(lapply(p[c("faces", "polylines", "markers")], `[[`, "layer_id")) > 0L), packets)
+  # The default shadows belong to scenes of points and lines alone: beside a
+  # surface or solid that casts none they would float on their own, and the
+  # strokes of such a layer (its edges, outlines and hatching) lie on it.
+  if (isTRUE(spec$auto) && any(vapply(casters, function(p) any(p$faces$layer_id > 0L), logical(1)))) return(NULL)
   parts <- list()
-  for (plane in resolve_panes_3d(spec$onto, panel_params)) {
+  planes <- resolve_panes_3d(spec$onto, panel_params)
+  # The default shadows fall only on panes the panel draws.
+  if (isTRUE(spec$auto)) {
+    shown <- drawn_panes_3d(frame, panel_params$coord_params$panes %or3d% character(), partitions)
+    drawn <- c(shown$panes, shown$front)
+    planes <- Filter(function(plane) plane$pane$name %in% drawn, planes)
+  }
+  for (plane in planes) {
     along <- towards[plane$axis]
     if (if (plane$value == 0) along <= 1e-9 else along >= -1e-9) next
     partition <- if (isTRUE(camera$clip_data)) unname(partitions[plane$pane$name]) else 1L
@@ -416,12 +456,16 @@ shadow_part_3d <- function(packet, plane, towards, partition, spec, camera, basi
     list(group = group, vertex = packet$corners$vertex[tab$offset[rows][group] + sequence(tab$count[rows]) - 1L])
   }
   styles_of <- function(tab) packet$styles[match(tab$style_id, packet$styles$style_id), , drop = FALSE]
-  casts <- function(s) as.logical(style_value_3d(s, "cast_shadow", TRUE))
+  casters <- spec$casters %or3d% c("points", "lines", "faces")
+  casts <- function(s, kind) {
+    own <- as.logical(style_value_3d(s, "cast_shadow", NA))
+    ifelse(is.na(own), kind %in% casters, own)
+  }
   points <- list(); counts <- integer()
   add <- function(p, count) { points[[length(points) + 1L]] <<- p; counts <<- c(counts, count) }
   faces <- packet$faces
   s <- styles_of(faces)
-  filled <- which(!is.na(style_value_3d(s, "fill", NA_character_)) & faces$opacity > 0 & casts(s))
+  filled <- which(!is.na(style_value_3d(s, "fill", NA_character_)) & faces$opacity > 0 & casts(s, "faces"))
   if (length(filled)) {
     ring <- corners_of(faces, filled)
     add(onto(xyz[ring$vertex, , drop = FALSE]), faces$count[filled])
@@ -429,7 +473,7 @@ shadow_part_3d <- function(packet, plane, towards, partition, spec, camera, basi
   normal <- numeric(3); normal[k] <- 1
   lines <- packet$polylines
   s <- styles_of(lines)
-  drawn <- which(!is.na(style_value_3d(s, "colour", NA_character_)) & lines$opacity > 0 & lines$width_mm > 0 & casts(s))
+  drawn <- which(!is.na(style_value_3d(s, "colour", NA_character_)) & lines$opacity > 0 & lines$width_mm > 0 & casts(s, "lines"))
   if (length(drawn)) {
     path <- corners_of(lines, drawn)
     caster <- xyz[path$vertex, , drop = FALSE]
@@ -454,7 +498,7 @@ shadow_part_3d <- function(packet, plane, towards, partition, spec, camera, basi
   if (length(markers$offset)) {
     s <- styles_of(markers)
     visible <- which((!is.na(style_value_3d(s, "colour", NA_character_)) | !is.na(style_value_3d(s, "fill", NA_character_))) &
-      markers$opacity > 0 & casts(s))
+      markers$opacity > 0 & casts(s, "points"))
     if (length(visible)) {
       centre <- xyz[packet$corners$vertex[markers$offset[visible]], , drop = FALSE]
       footprint <- markers$footprint_id[visible]

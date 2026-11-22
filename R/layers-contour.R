@@ -56,11 +56,16 @@ StatContour3D <- ggplot2::ggproto("StatContour3D", ggplot2::Stat,
     if (!filled) return(contour_lines_3d(data, triangles, values, levels, range, plane, scales))
     require_geometry_package_3d("isoband")
     results <- list(); group <- 0L
+    # isobands() bands are [low, high); the top band is closed at its upper
+    # level so that cells at the maximum, such as a sampled peak, are filled.
+    high <- tail(levels, -1L)
+    top <- high[length(high)]
+    high[length(high)] <- top + max(abs(top), diff(range(levels))) * 64 * .Machine$double.eps
     for (i in seq_len(nrow(triangles))) {
       rows <- triangles[i, ]; tri <- data[rows, c("x", "y", "z")]
       values <- matrix(as.double(c(tri$z[1L], tri$z[3L], tri$z[2L], tri$z[3L])), 2L)
       # Collapsing the upper square edge maps one isoband cell onto a triangle.
-      iso <- isoband::isobands(c(0, 1), c(0, 1), values, head(levels, -1L), tail(levels, -1L))
+      iso <- isoband::isobands(c(0, 1), c(0, 1), values, head(levels, -1L), high)
       for (j in seq_along(iso)) {
         curve <- iso[[j]]
         if (!length(curve$x)) next

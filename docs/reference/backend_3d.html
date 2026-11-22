@@ -163,6 +163,7 @@ math[display="block"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
 <span>  aperture <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  focus <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  light_radius <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>  clamp <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  progressive <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  batch_size <span class="op">=</span> <span class="fl">8L</span>,</span>
 <span>  geometry <span class="op">=</span> <span class="st">"e3"</span>,</span>
@@ -246,6 +247,17 @@ units. NULL focuses on the camera target.</p></dd>
 
 <dt id="arg-light-radius">light_radius<a class="anchor" aria-label="anchor" href="#arg-light-radius"></a></dt>
 <dd><p>Angular radius of each directional or head light in degrees.</p></dd>
+
+
+<dt id="arg-clamp">clamp<a class="anchor" aria-label="anchor" href="#arg-clamp"></a></dt>
+<dd><p>Largest luminance of the light a path sample gathers after its
+first bounce, in units of the brightest light of the scene (a directional
+or point light, the ambient term or the brightest environment pixel).
+Rare paths, such as light focused through glass onto a matte floor,
+otherwise bring single bright pixels ("fireflies") that only very many
+samples average out; clamping trades a little of that light for a clean
+image, as production renderers' indirect clamps do. <code>Inf</code> keeps the
+estimate unbiased.</p></dd>
 
 
 <dt id="arg-progressive">progressive<a class="anchor" aria-label="anchor" href="#arg-progressive"></a></dt>

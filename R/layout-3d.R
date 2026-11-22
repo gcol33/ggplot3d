@@ -61,6 +61,7 @@ Layout3D <- ggplot2::ggproto("Layout3D", ggplot2::Layout,
       out$ranges <- list(x = out$x.range, y = out$y.range, z = out$z.range)
       view <- if (is.null(row$VIEW)) NULL else self$facet_params$views[[row$VIEW]]
       out$camera <- if (is.null(view)) coord$panel_camera(i, nrow(self$layout)) else coord$view_camera(view)
+      out$camera_varies <- !is.null(view) || length(coord$cameras) > 1L
       if (identical(coord$model_aspect, "data")) out$camera$aspect <- as.double(vapply(out$ranges, diff, numeric(1)))
       out$coord_params <- coord$config
       if (!is.null(row$LIGHT) && !isTRUE(self$facet_params$inherit_light))
@@ -96,6 +97,26 @@ Layout3D <- ggplot2::ggproto("Layout3D", ggplot2::Layout,
     }
     invisible()
   },
+  render = function(self, panels, data, theme, labels) {
+    table <- ggplot2::ggproto_parent(ggplot2::Layout, self)$render(panels, data, theme, labels)
+    # The respected panel cell holds the box alone: shaped like the box, or
+    # as a theme aspect ratio sets it, with the guides in rows and columns
+    # outside it as in a 2D panel.
+    # Panels framed to their drawn geometry carry those bounds, and the camera
+    # centred on them, in their grobs.
+    params <- self$panel_params
+    for (scene in unlist(lapply(table$grobs, motion_panels_3d), recursive = FALSE)) {
+      id <- scene$panel_params$panel_id
+      params[[id]][c("frame", "camera")] <- scene$panel_params[c("frame", "camera")]
+    }
+    aspect <- if (!stereo_side_by_side_3d(self$coord$config$stereo)) theme$aspect.ratio %or3d% self$coord$aspect(params[[1L]])
+    if (!isTRUE(table$respect) || is.null(aspect)) return(table)
+    if (is.null(theme$aspect.ratio)) {
+      rows <- unique(table$layout$t[grepl("^panel", table$layout$name)])
+      table$heights[rows] <- grid::unit(aspect, "null")
+    }
+    panel_reserve_table_3d(table, params, theme, aspect)
+  },
   setup_panel_guides = function(self, guides, layers) {
     self$panel_params <- lapply(self$panel_params, function(p) {
       if (exists("setup_guides_3d", mode = "function")) return(setup_guides_3d(p, guides, self$context$theme,
@@ -106,6 +127,111 @@ Layout3D <- ggplot2::ggproto("Layout3D", ggplot2::Layout,
     invisible()
   }
 )
+
+# A panel shaped like its box, `aspect` high per unit width, holds the box in
+# the respected null cell and its axis labels and titles in the reserve around
+# it, millimetres of text on each side. As the axes of a 2D panel, the reserve
+# lies outside the cell: in the axis row or column next to the panel, widened
+# to the reserve, and the panel grob draws over it unclipped, so legends,
+# neighbouring panels and plots aligned with it by patchwork meet the box
+# itself. Where a strip lies next to the panel instead, the reserve is a row
+# or column of its own between them, inside the span of the panel. The
+# reserve is how far the guides reach past a box of nominal size that fills
+# its cell; it changes little with the box size.
+panel_reserve_table_3d <- function(table, panel_params, theme, aspect, nominal = 100) {
+  mode <- panel_params[[1L]]$coord_params$frame %or3d% "sphere"
+  groups <- lapply(panel_params, function(p) list(params = p, theme = theme))
+  # Measured on a box of its own shape: room a cell of another shape leaves
+  # beside the box scales with the panel and is not counted on.
+  box <- new_scene_viewport(nominal, nominal * (panel_aspect_3d(panel_params[[1L]]) %or3d% aspect))
+  fits <- lapply(groups, function(g) measure_guides_3d(g$params, g$theme, new_scene_viewport(4 * nominal, 4 * nominal)))
+  reserve <- if (mode %in% c("view", "azimuth")) {
+    Reduce(pmax, Map(function(g, m) guide_reserve_3d(g$params, m, box, mode), groups, fits))
+  } else Reduce(pmax, lapply(fits, `[[`, "reserve"))
+  panel <- which(grepl("^panel", table$layout$name))
+  # Sides are 1 top, 2 right, 3 bottom, 4 left. The track next to a panel on
+  # a side is an axis track when it holds axis grobs alone.
+  next_track <- function(i, side) {
+    at <- table$layout[i, ]
+    k <- switch(side, at$t - 1L, at$r + 1L, at$b + 1L, at$l - 1L)
+    lay <- table$layout
+    inside <- if (side %in% c(2L, 4L)) lay$l == k & lay$r == k & lay$t <= at$b & lay$b >= at$t
+      else lay$t == k & lay$b == k & lay$l <= at$r & lay$r >= at$l
+    if (any(inside) && all(grepl("^axis-", lay$name[inside]))) as.integer(k) else NA_integer_
+  }
+  tracks <- vapply(1:4, function(side) vapply(panel, next_track, integer(1), side), integer(length(panel)))
+  tracks <- matrix(tracks, length(panel), 4L)
+  widened <- !is.na(tracks)
+  for (side in 1:4) for (k in unique(tracks[widened[, side], side])) {
+    if (side %in% c(2L, 4L)) table$widths[k] <- grid::unit.pmax(table$widths[k], grid::unit(reserve[side], "mm"))
+    else table$heights[k] <- grid::unit.pmax(table$heights[k], grid::unit(reserve[side], "mm"))
+  }
+  # Strips of a panel run over the widened tracks beside it, as wide as the
+  # panel with its reserve.
+  for (j in seq_along(panel)) {
+    at <- table$layout[panel[j], ]
+    lay <- table$layout
+    across <- grepl("^strip-[tb]", lay$name) & lay$l == at$l & lay$r == at$r
+    along <- grepl("^strip-[lr]", lay$name) & lay$t == at$t & lay$b == at$b
+    if (widened[j, 4L]) table$layout$l[across] <- tracks[j, 4L]
+    if (widened[j, 2L]) table$layout$r[across] <- tracks[j, 2L]
+    if (widened[j, 1L]) table$layout$t[along] <- tracks[j, 1L]
+    if (widened[j, 3L]) table$layout$b[along] <- tracks[j, 3L]
+  }
+  # Own tracks for the sides of panel columns and rows that border a strip.
+  spread <- function(table, cols, before, after) {
+    first <- if (cols) "l" else "t"; last <- if (cols) "r" else "b"
+    add <- if (cols) gtable::gtable_add_cols else gtable::gtable_add_rows
+    at <- table$layout[[first]][panel]
+    sides <- if (cols) c(4L, 2L) else c(1L, 3L)
+    for (k in sort(unique(at), decreasing = TRUE)) {
+      aligned <- table$layout[[first]] == k & table$layout[[last]] == k
+      if (!all(widened[at == k, sides[2L]])) {
+        table <- add(table, grid::unit(after, "mm"), k)
+        table$layout[[last]][aligned] <- k + 1L
+      }
+      if (!all(widened[at == k, sides[1L]])) {
+        table <- add(table, grid::unit(before, "mm"), k - 1L)
+        table$layout[[first]][aligned] <- k
+      }
+    }
+    table
+  }
+  table <- spread(table, TRUE, reserve[4L], reserve[2L])
+  table <- spread(table, FALSE, reserve[1L], reserve[3L])
+  # Drawing starts its own fit of the reserve from the one the tracks were
+  # sized for, and so settles on it, not on another split of the same panel.
+  table$grobs[panel] <- lapply(table$grobs[panel], motion_map_panels_3d, function(scene) {
+    scene$panel_params$layout_reserve <- reserve
+    group <- scene$frame_group; id <- as.character(scene$panel_params$panel_id)
+    if (is.environment(group) && !is.null(group[[id]])) group[[id]]$params$layout_reserve <- reserve
+    scene
+  })
+  for (j in seq_along(panel)) {
+    i <- panel[j]
+    table$grobs[[i]] <- reserve_panel_grob_3d(table$grobs[[i]], ifelse(widened[j, ], reserve, 0))
+  }
+  table$layout$clip[panel] <- "off"
+  table
+}
+
+# A panel grob drawn over its cell and the reserve beside it outside the
+# cell, c(top, right, bottom, left) in millimetres. The enlarged viewport is
+# set when drawing, inside whatever cell gtable or patchwork placed the grob in.
+reserve_panel_grob_3d <- function(grob, reserve) {
+  grid::gTree(children = grid::gList(grob), reserve_3d = reserve, name = "panel-reserve-3d", cl = "reserve_panel_3d")
+}
+
+#' @importFrom grid makeContext
+#' @export
+makeContext.reserve_panel_3d <- function(x) {
+  r <- x$reserve_3d
+  enlarged <- grid::viewport(grid::unit(-r[4L], "mm"), grid::unit(-r[3L], "mm"),
+    grid::unit(1, "npc") + grid::unit(r[2L] + r[4L], "mm"),
+    grid::unit(1, "npc") + grid::unit(r[1L] + r[3L], "mm"), just = c(0, 0))
+  x$vp <- if (is.null(x$vp)) enlarged else grid::vpStack(x$vp, enlarged)
+  x
+}
 
 axis_mapping_label_3d <- function(mapping) {
   expression <- if (inherits(mapping, "quosure")) unclass(mapping)[[2L]] else mapping

@@ -24,7 +24,8 @@ coord_globe_3d(
 
 \item{inner}{Draw an opaque sphere hiding the far side.}
 
-\item{...}{Other arguments to \code{\link[=coord_3d]{coord_3d()}}.}
+\item{...}{Other arguments to \code{\link[=coord_3d]{coord_3d()}}. The graticule stands in for
+longitude and latitude axes; \code{axes = "z"} adds an axis for height.}
 }
 \value{
 A Coord3D object with a globe frame.

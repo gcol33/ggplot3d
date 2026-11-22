@@ -13,7 +13,13 @@ plane and is drawn over the pane fill and its grid lines.
 ## Usage
 
 ``` r
-shadow_3d(onto = "floor", alpha = 0.3, colour = "black", light = NULL)
+shadow_3d(
+  onto = "floor",
+  alpha = 0.3,
+  colour = "black",
+  light = NULL,
+  casters = c("points", "lines", "faces")
+)
 ```
 
 ## Arguments
@@ -42,6 +48,11 @@ shadow_3d(onto = "floor", alpha = 0.3, colour = "black", light = NULL)
   [`light_3d()`](https://gillescolling.com/ggplot3d/reference/light_3d.md)
   when that is `NULL` too.
 
+- casters:
+
+  Kinds of geometry that cast shadows: any of `"points"`, `"lines"` and
+  `"faces"`.
+
 ## Value
 
 A shadow configuration for
@@ -51,13 +62,27 @@ A shadow configuration for
 
 Strokes cast ribbons of their drawn width and points cast discs of their
 drawn radius, both measured where the caster lies. Text casts no shadow,
-and neither do ray-traced layers. Every 3D layer casts by default; a
-layer given `cast_shadow = FALSE`, such as
-`geom_point_3d(cast_shadow = FALSE)`, casts none. A pane receives
-shadows only when the light reaches it from inside the box, and only
-while it faces away from the camera, as panes drawn behind the data do.
-The shadows are vector geometry in every backend: the raster and hybrid
-backends draw them with the panel furniture.
+and neither do ray-traced layers. `casters` names the kinds of geometry
+that cast: points, lines (paths, segments, arrows, interval whiskers)
+and filled faces (surfaces, solids, meshes, polygons). A layer's own
+`cast_shadow` overrides it: `geom_point_3d(cast_shadow = FALSE)` casts
+none, `geom_surface_3d(cast_shadow = TRUE)` casts while faces are not
+among the casters.
+
+By default
+[`coord_3d()`](https://gillescolling.com/ggplot3d/reference/coord_3d.md)
+uses `shadow = "auto"`, the shadows of points and lines cast straight
+down onto the floor, in panels drawn with points and lines alone. A
+point or a curve in a 3D view has no depth of its own: two points at
+different heights can land on the same screen position. Its shadow on
+the floor marks its x and y position. Surfaces and solids carry their
+own depth through shading and occlusion; a panel that holds one gets no
+default shadows, since shadows of the lines beside a surface that casts
+none would float on their own. A pane receives shadows only when the
+light reaches it from inside the box, and only while it faces away from
+the camera, as panes drawn behind the data do. The shadows are vector
+geometry in every backend: the raster and hybrid backends draw them with
+the panel furniture.
 
 ## References
 

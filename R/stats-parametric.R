@@ -135,7 +135,7 @@ StatParametric3D <- ggplot2::ggproto("StatParametric3D", StatGeometry3D,
 # by fixed-point iteration; three steps of sizes c1 h, c0 h, c1 h (Yoshida
 # 1990) compose it to order four. Metric derivatives come from central
 # differences of fun with steps 1e-4 times max(1, |q|).
-parametric_geodesics_3d <- function(fun, start, angle, length, n, args) {
+parametric_geodesics_3d <- function(fun, start, angle, length, n, args, lift = NULL) {
   evaluate <- parametric_evaluator_3d(fun, args)
   start <- if (is.null(dim(start))) matrix(start, 1L) else as.matrix(start)
   if (!is.numeric(start) || ncol(start) != 2L || !nrow(start) || any(!is.finite(start))) stop("start must be c(u, v) or a two-column matrix of parameters.", call. = FALSE)
@@ -191,6 +191,16 @@ parametric_geodesics_3d <- function(fun, start, angle, length, n, args) {
   }
   uv <- cbind(as.vector(path[, , 1L]), as.vector(path[, , 2L]))
   xyz <- evaluate(uv)
+  # A curve on the smooth surface runs behind the chords of a triangulated
+  # one wherever the surface curves away from the eye; moving it out along
+  # the normal r_u x r_v by more than the chord error keeps it in front.
+  lift <- lift %or3d% (0.005 * sqrt(sum(apply(xyz, 2L, function(a) diff(range(a)))^2)))
+  lift <- mesh_number_3d(lift, "lift", is.finite, "finite")
+  if (lift != 0) {
+    normal <- parametric_frame_3d(evaluate, uv, 1e-4 * pmax(abs(uv), 1))$normal
+    normal[!is.finite(normal)] <- 0
+    xyz <- xyz + lift * normal
+  }
   data.frame(x = xyz[, 1L], y = xyz[, 2L], z = xyz[, 3L], u = uv[, 1L], v = uv[, 2L],
     s = rep(h * (0:n), k), start = rep(rays$start, each = n + 1L), angle = rep(a, each = n + 1L),
     group = rep(seq_len(k), each = n + 1L))
@@ -199,8 +209,8 @@ parametric_geodesics_3d <- function(fun, start, angle, length, n, args) {
 StatParametricGeodesic3D <- ggplot2::ggproto("StatParametricGeodesic3D", StatGeometry3D,
   required_aes = character(),
   optional_aes = c("x", "y", "z"),
-  compute_group = function(data, scales, fun, start, angle = 0, length = 1, n = 200L, args = list()) {
-    parametric_geodesics_3d(fun, start, angle, length, n, args)
+  compute_group = function(data, scales, fun, start, angle = 0, length = 1, n = 200L, args = list(), lift = NULL) {
+    parametric_geodesics_3d(fun, start, angle, length, n, args, lift)
   }
 )
 
@@ -227,6 +237,12 @@ StatParametricGeodesic3D <- ggplot2::ggproto("StatParametricGeodesic3D", StatGeo
 #' @param angle Starting directions in radians.
 #' @param length Arc length of each geodesic.
 #' @param n Number of integration steps.
+#' @param lift Distance, in the units of `fun`, by which each geodesic is
+#'   moved off the surface along the normal r_u x r_v, so that it stays in
+#'   front of a triangulated drawing of the surface, whose flat faces cut
+#'   inside the smooth surface where it curves. NULL takes 0.5 percent of the
+#'   diagonal of the geodesics' bounding box; 0 draws them on the surface; a
+#'   negative value moves them to the other side.
 #' @param geom Geom drawing the geodesics.
 #' @references Hairer, Lubich and Wanner (2006). Geometric Numerical
 #'   Integration, 2nd edition. Springer. \doi{10.1007/3-540-30666-8}
@@ -244,11 +260,12 @@ StatParametricGeodesic3D <- ggplot2::ggproto("StatParametricGeodesic3D", StatGeo
 #'   coord_3d()
 #' @export
 stat_parametric_geodesic_3d <- function(mapping = NULL, data = NULL, geom = ggplot2::GeomPath, position = "identity", ...,
-                                        fun, start, angle = 0, length = 1, n = 200L, args = list(),
+                                        fun, start, angle = 0, length = 1, n = 200L, args = list(), lift = NULL,
                                         na.rm = FALSE, show.legend = NA, inherit.aes = TRUE) {
   if (!is.function(fun)) stop("fun must be a function of u and v.", call. = FALSE)
   make_layer_3d(geom, mapping, stats_seed_data_3d(data),
     StatParametricGeodesic3D, position,
-    stats_params_3d(list(fun = fun, start = start, angle = angle, length = length, n = n, args = args, na.rm = na.rm),
+    stats_params_3d(list(fun = fun, start = start, angle = angle, length = length, n = n, args = args, lift = lift,
+      na.rm = na.rm),
       list(...)), show.legend, inherit.aes)
 }

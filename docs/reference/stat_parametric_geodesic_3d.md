@@ -25,6 +25,7 @@ stat_parametric_geodesic_3d(
   length = 1,
   n = 200L,
   args = list(),
+  lift = NULL,
   na.rm = FALSE,
   show.legend = NA,
   inherit.aes = TRUE
@@ -65,6 +66,15 @@ stat_parametric_geodesic_3d(
 - args:
 
   Additional named arguments passed to fun.
+
+- lift:
+
+  Distance, in the units of `fun`, by which each geodesic is moved off
+  the surface along the normal r_u x r_v, so that it stays in front of a
+  triangulated drawing of the surface, whose flat faces cut inside the
+  smooth surface where it curves. NULL takes 0.5 percent of the diagonal
+  of the geodesics' bounding box; 0 draws them on the surface; a
+  negative value moves them to the other side.
 
 ## Value
 

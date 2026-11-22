@@ -176,8 +176,10 @@ FrameHyperbolicFinite <- ggplot2::ggproto("FrameHyperbolicFinite",FrameBox,
         data.frame(x=xyz[,1L],y=xyz[,2L],z=xyz[,3L],group=i,colour="grey60",alpha=1,linewidth=.3,linetype=1)
       }))
       xyz <- model_xyz(r,-pi/2)
+      text <- ggplot2::calc_element("axis.text",ggplot2::complete_theme(theme))
+      size <- (text$size %or3d% 8.8)/ggplot2::.pt
       labels <- data.frame(x=xyz[,1L],y=xyz[,2L],z=xyz[,3L],group=seq_along(r),colour="grey30",alpha=1,
-        label=format(breaks,trim=TRUE),size=3,hjust=-.2,vjust=1.1,angle=0,family="",fontface=1,lineheight=1.2)
+        label=format(breaks,trim=TRUE),size=size,hjust=-.2,vjust=1.1,angle=0,family="",fontface=1,lineheight=1.2)
       ranges <- self$space$model_ranges(self$model,panel_params)
       if(!is.null(rings)) packets <- list(emit_model_scene_3d(rings,list(.emitter="GeomPath"),panel_params,ranges))
       packets <- c(packets,list(emit_model_scene_3d(labels,list(.emitter="GeomText"),panel_params,ranges)))

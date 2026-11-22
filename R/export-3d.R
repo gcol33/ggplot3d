@@ -313,6 +313,13 @@ export_nodes_3d <- function(packet, scale, light, mm, key, parent = NULL) {
       parts$triangles <- list(position = model[vertex[corners], , drop = FALSE],
         identity = vertex[corners],
         colour = fill[face, , drop = FALSE], lit = lit[face], key = keys[face])
+      # Corner normals (smooth surfaces, tessellated quadrics) map to model
+      # space by the inverse of the axis scaling.
+      if (all(c("normal_x", "normal_y", "normal_z") %in% names(packet$corners))) {
+        n <- cbind(packet$corners$normal_x[corners] / scale[1L], packet$corners$normal_y[corners] / scale[2L],
+          packet$corners$normal_z[corners] / scale[3L])
+        parts$triangles$normal <- n / sqrt(rowSums(n^2))
+      }
       if (any(textured)) {
         parts$triangles$uv <- cbind(packet$corners$u[corners], packet$corners$v[corners])
         parts$triangles$texture <- ifelse(textured[face], textures$index[face], 0L)
@@ -398,6 +405,7 @@ export_nodes_3d <- function(packet, scale, light, mm, key, parent = NULL) {
       node$triangles <- list(position = tri$position[corner, , drop = FALSE],
         identity = tri$identity[corner],
         colour = tri$colour[i, , drop = FALSE], lit = tri$lit[i])
+      if (!is.null(tri$normal)) node$triangles$normal <- tri$normal[corner, , drop = FALSE]
       if (!is.null(tri$texture)) {
         node$triangles$uv <- tri$uv[corner, , drop = FALSE]
         node$triangles$texture <- tri$texture[i]
@@ -441,7 +449,7 @@ export_mesh_3d <- function(node, options) {
   if (!is.null(node$triangles)) {
     t <- node$triangles
     soups$faces <- export_soup_3d(t$position, matrix(seq_len(nrow(t$position)), 3L),
-      t$colour[rep(seq_len(nrow(t$colour)), each = 3L), , drop = FALSE], t$lit, t$uv, t$texture)
+      t$colour[rep(seq_len(nrow(t$colour)), each = 3L), , drop = FALSE], t$lit, t$uv, t$texture, t$normal)
   }
   if (!is.null(node$paths) && options$lines == "tube") {
     soups$tubes <- export_tubes_3d(node$paths)
@@ -489,11 +497,14 @@ export_compact_3d <- function(mesh, index) {
   out
 }
 
-# Flat-shaded triangle soup: three unshared vertices per triangle carrying the
-# face normal. `index` is a 3 x n matrix of rows of `position`; degenerate
-# triangles are dropped. Optional `uv` rows follow `position` and `texture`
-# numbers the triangles' textures (0 for none).
-export_soup_3d <- function(position, index, colour, lit, uv = NULL, texture = NULL) {
+# Triangle soup: three unshared vertices per triangle, each carrying its
+# corner normal from `normal` (rows following `position`) where that is finite,
+# else the face normal, so smooth surfaces stay smooth and flat ones flat.
+# `index` is a 3 x n matrix of rows of `position`; degenerate triangles are
+# dropped. Optional `uv` rows follow `position` and `texture` numbers the
+# triangles' textures (0 for none).
+export_soup_3d <- function(position, index, colour, lit, uv = NULL, texture = NULL, normal = NULL) {
+  corner_normal <- normal
   a <- position[index[1L, ], , drop = FALSE]; b <- position[index[2L, ], , drop = FALSE]
   c <- position[index[3L, ], , drop = FALSE]
   normal <- cross_rows_3d(b - a, c - a)
@@ -503,7 +514,13 @@ export_soup_3d <- function(position, index, colour, lit, uv = NULL, texture = NU
   normal <- normal[keep, , drop = FALSE] / length[keep]
   rows <- as.vector(index[, keep, drop = FALSE])
   n <- length(keep)
-  out <- list(position = position[rows, , drop = FALSE], normal = normal[rep(seq_len(n), each = 3L), , drop = FALSE],
+  normal <- normal[rep(seq_len(n), each = 3L), , drop = FALSE]
+  if (!is.null(corner_normal)) {
+    smooth <- corner_normal[rows, , drop = FALSE]
+    ok <- is.finite(rowSums(smooth))
+    normal[ok, ] <- smooth[ok, , drop = FALSE]
+  }
+  out <- list(position = position[rows, , drop = FALSE], normal = normal,
     colour = colour[rows, , drop = FALSE], index = matrix(seq_len(3L * n), 3L), lit = rep_len(lit, length(index[1L, ]))[keep])
   if (!is.null(texture)) {
     out$uv <- uv[rows, , drop = FALSE]

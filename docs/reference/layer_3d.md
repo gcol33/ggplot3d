@@ -31,9 +31,10 @@ layer_3d(
   list of
   [`clip_plane_3d()`](https://gillescolling.com/ggplot3d/reference/clip_plane_3d.md)
   planes that replaces the coordinate system's planes for this layer, or
-  `cast_shadow = FALSE`, which keeps the layer out of the shadows of
-  [`shadow_3d()`](https://gillescolling.com/ggplot3d/reference/shadow_3d.md).
-  Aesthetic aliases follow
+  `cast_shadow`, `TRUE` or `FALSE`, which puts the layer into or keeps
+  it out of the shadows of
+  [`shadow_3d()`](https://gillescolling.com/ggplot3d/reference/shadow_3d.md)
+  whatever its `casters`. Aesthetic aliases follow
   [`geom_point_3d()`](https://gillescolling.com/ggplot3d/reference/geom_point_3d.md);
   supplying both spellings is an error. Crossbar
   `middle.color`/`middle.colour` and `box.color`/`box.colour` arguments
@@ -51,7 +52,8 @@ layer_3d(
 - hidden:
 
   Strokes behind faces: `"hide"` (default) removes them, `"dashed"`
-  draws them dashed and `"show"` draws them solid.
+  draws them dashed and `"show"` draws them solid. Text layers take
+  `"hide"` or `"see_through"`, for labels whose anchor is hidden.
 
 ## Value
 

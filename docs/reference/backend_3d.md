@@ -16,6 +16,7 @@ backend_3d(
   aperture = 0,
   focus = NULL,
   light_radius = 5,
+  clamp = 1,
   progressive = FALSE,
   batch_size = 8L,
   geometry = "e3",
@@ -103,6 +104,17 @@ backend_3d(
 - light_radius:
 
   Angular radius of each directional or head light in degrees.
+
+- clamp:
+
+  Largest luminance of the light a path sample gathers after its first
+  bounce, in units of the brightest light of the scene (a directional or
+  point light, the ambient term or the brightest environment pixel).
+  Rare paths, such as light focused through glass onto a matte floor,
+  otherwise bring single bright pixels ("fireflies") that only very many
+  samples average out; clamping trades a little of that light for a
+  clean image, as production renderers' indirect clamps do. `Inf` keeps
+  the estimate unbiased.
 
 - progressive:
 

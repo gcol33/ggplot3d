@@ -49,8 +49,8 @@ gif_encode_cpp <- function(frames, width, height, delays, colours) {
     .Call(`_ggplot3d_gif_encode_cpp`, frames, width, height, delays, colours)
 }
 
-grid_clip_paths_cpp <- function(x, y, id, mask_x, mask_y, mask_id, width, cap, join, mitre, tolerance, outline = NULL, radii = NULL, simplify = 0, mask_rule = 0L) {
-    .Call(`_ggplot3d_grid_clip_paths_cpp`, x, y, id, mask_x, mask_y, mask_id, width, cap, join, mitre, tolerance, outline, radii, simplify, mask_rule)
+grid_clip_paths_cpp <- function(x, y, id, mask_x, mask_y, mask_id, width, cap, join, mitre, tolerance, outline = NULL, radii = NULL, simplify = 0, mask_rule = 0L, cuts = NULL) {
+    .Call(`_ggplot3d_grid_clip_paths_cpp`, x, y, id, mask_x, mask_y, mask_id, width, cap, join, mitre, tolerance, outline, radii, simplify, mask_rule, cuts)
 }
 
 grid_union_paths_cpp <- function(x, y, id) {
@@ -81,8 +81,8 @@ mesh_geodesic_path_cpp <- function(xyz, tri, from, to, max_iterations) {
     .Call(`_ggplot3d_mesh_geodesic_path_cpp`, xyz, tri, from, to, max_iterations)
 }
 
-outline_lines_cpp <- function(xyz, view, normals, tri, eye, perspective, silhouette, crease, boundary) {
-    .Call(`_ggplot3d_outline_lines_cpp`, xyz, view, normals, tri, eye, perspective, silhouette, crease, boundary)
+outline_lines_cpp <- function(xyz, view, normals, tri, eye, perspective, silhouette, crease, boundary, corner) {
+    .Call(`_ggplot3d_outline_lines_cpp`, xyz, view, normals, tri, eye, perspective, silhouette, crease, boundary, corner)
 }
 
 parametric_grid_cpp <- function(n, closed, twist, xyz, u, v) {
@@ -201,8 +201,8 @@ raymarch_path_cpp <- function(pointer, width, height, extent, settings, illumina
     invisible(.Call(`_ggplot3d_raymarch_path_cpp`, pointer, width, height, extent, settings, illumination, start, samples, threads))
 }
 
-raymarch_path_finish_cpp <- function(pointer, denoise) {
-    .Call(`_ggplot3d_raymarch_path_finish_cpp`, pointer, denoise)
+raymarch_path_finish_cpp <- function(pointer, denoise, threads) {
+    .Call(`_ggplot3d_raymarch_path_finish_cpp`, pointer, denoise, threads)
 }
 
 raymarch_hdr_cpp <- function(path) {

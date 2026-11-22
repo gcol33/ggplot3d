@@ -9,7 +9,9 @@ deterministic for a given seed and independent of worker count.
 formats](https://gillescolling.com/ggplot3d/articles/backends.md)
 introduces output choices; [Rendering volumes and traced
 surfaces](https://gillescolling.com/ggplot3d/articles/ray-marching.md)
-covers scalar fields and ray-marched surfaces.
+covers scalar fields and ray-marched surfaces. The surface figures below
+are filtered with `denoise = TRUE`, described under [Noise and
+display](#noise-and-display).
 
 ``` r
 
@@ -43,7 +45,7 @@ objects <- ggplot() +
   xlim(-1.4, 1.4) + ylim(-.6, .6) + scale_z_continuous(limits = c(-.6, .6))
 objects + coord_3d(azimuth = -70, elevation = 20, zoom = 1.5, clip = "off", aspect = c(2.8, 1.2, 1.2),
   light = light_3d(light_directional_3d(intensity = 1), ambient = .3),
-  backend = backend_3d("pathtrace", dpi = 96, samples = 64, bounces = 8))
+  backend = backend_3d("pathtrace", dpi = 192, samples = 64, bounces = 8, denoise = TRUE))
 ```
 
 ![Three spheres with diffuse, rough metal and glass
@@ -70,8 +72,8 @@ environment[2:4, 4:6, 2] <- 3
 environment[2:4, 4:6, 3] <- 2
 lighting <- light_3d(light_environment_3d(environment, rotation = 30), ambient = 0)
 objects + coord_3d(azimuth = -70, elevation = 20, zoom = 1.5, clip = "off", aspect = c(2.8, 1.2, 1.2), light = lighting,
-  backend = backend_3d("pathtrace", dpi = 96, samples = 64, bounces = 8,
-    exposure = .5, tone = "agx"))
+  backend = backend_3d("pathtrace", dpi = 192, samples = 64, bounces = 8,
+    denoise = TRUE, exposure = .5, tone = "agx"))
 ```
 
 ![Material spheres lit by a warm rectangular region in an environment
@@ -85,27 +87,36 @@ environment’s solid-angle-weighted mean as ambient light.
 
 ## Noise and display
 
-`samples` sets the sample budget per render. Positive `noise_threshold`
-enables adaptive stopping after `min_samples`. A progressive backend
-retains pixel statistics across redraws; pixels that meet the threshold
-remain stopped. Changing geometry, lights, the camera or sampling
-settings resets accumulation.
+`samples` sets the sample budget per render. Rare paths, such as light
+focused through the glass sphere onto the floor, carry so much light
+that each lands as one bright pixel until very many samples average it
+out. `clamp` (default 1) caps the light a sample gathers after its first
+bounce at that many times the brightest light of the scene, which
+removes these pixels at the cost of a little light; `clamp = Inf` keeps
+the estimate unbiased. Positive `noise_threshold` enables adaptive
+stopping after `min_samples`. A progressive backend retains pixel
+statistics across redraws; pixels that meet the threshold remain
+stopped. Changing geometry, lights, the camera or sampling settings
+resets accumulation.
 
 ``` r
 
 objects + coord_3d(azimuth = -70, elevation = 20, zoom = 1.5, clip = "off", aspect = c(2.8, 1.2, 1.2), light = lighting,
-  backend = backend_3d("pathtrace", dpi = 96, samples = 16,
-    min_samples = 8, noise_threshold = .03, denoise = TRUE, tone = "agx"))
+  backend = backend_3d("pathtrace", dpi = 192, samples = 32,
+    min_samples = 16, noise_threshold = .03, denoise = TRUE, tone = "agx"))
 ```
 
 ![Environment-lit spheres filtered with first-hit surface
 features.](path-tracing_files/figure-html/denoise-1.svg)
 
-The native denoiser uses colour, albedo, normal and depth half buffers
-in [nonlinearly weighted first-order
-regression](https://doi.org/10.1111/cgf.12954). Exposure scales linear
-radiance by powers of two. `tone = "clip"` clips it for display;
-`"aces"` and `"agx"` compress highlights before sRGB encoding.
+The native denoiser uses colour, albedo, normal and path-length half
+buffers in [nonlinearly weighted first-order
+regression](https://doi.org/10.1111/cgf.12954). The albedo, normal and
+path length come from the first surface a path reaches through perfect
+reflection or refraction, so the filter also follows what glass and
+mirrors show. Exposure scales linear radiance by powers of two.
+`tone = "clip"` clips it for display; `"aces"` and `"agx"` compress
+highlights before sRGB encoding.
 
 ## Participating media
 

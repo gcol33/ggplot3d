@@ -60,3 +60,33 @@ test_that("the halo cube vector SVG has compact compound stroke outlines", {
   expect_lt(file.size(path), 40000)
   expect_lt(length(xml2::xml_find_all(xml, "//*[local-name()='path']")), 50L)
 })
+
+test_that("the raster backend ends a cut stroke along its cut line", {
+  packet <- new_scene_packet(
+    vertices = list(x = c(0.2, 0.8, 0.3, 0.7), y = c(0.5, 0.5, 0.7, 0.7), z = c(0.5, 0.5, 0.5, 0.5)),
+    corners = list(vertex = 1:2),
+    polylines = list(offset = 1L, count = 2L, width_mm = 6, style_id = 1L, layer_id = 1L,
+                     cut_start = 3L, cut_end = 4L),
+    styles = data.frame(style_id = 1L, colour = "black"))
+  camera <- new_camera_3d(elevation = 90, azimuth = -90)
+  viewport <- new_scene_viewport(60, 60, dpi = 254)
+  result <- raster_scene_3d(packet, camera, viewport, 1L)
+  n <- dim(result$image)
+  alpha <- matrix(unpack_rgba(result$image)[, 4L], n[1L], n[2L], byrow = TRUE)
+  p <- screen_positions_homogeneous_3d(cbind(packet$vertices$x, packet$vertices$y, packet$vertices$z, 1),
+    camera, frame_basis_3d(camera, viewport))
+  painted <- which(alpha > 0.5, arr.ind = TRUE)
+  px <- result$extent[1L] + (painted[, 2L] - 0.5) / n[2L] * diff(result$extent[c(1L, 3L)])
+  py <- result$extent[2L] + (painted[, 1L] - 0.5) / n[1L] * diff(result$extent[c(2L, 4L)])
+  side <- function(a, b) ((b[1] - a[1]) * (py - a[2]) - (b[2] - a[2]) * (px - a[1])) /
+    sqrt(sum((b - a)^2)) * viewport$width_mm
+  # Cut along (0.1, 0.2) at the start and (-0.1, 0.2) at the end: painted
+  # samples stay inside both lines, and on one side of the stroke the cut
+  # reaches 1.5 mm past each end.
+  start <- side(p[1, ], p[3, ]); start <- start * sign(start[which.max(px)])
+  end <- side(p[2, ], p[4, ]); end <- end * sign(end[which.min(px)])
+  pixel <- 2 * 25.4 / viewport$dpi
+  expect_true(all(start > -pixel) && all(end > -pixel))
+  expect_lt(min(px), p[1, 1] - 1 / viewport$width_mm)
+  expect_gt(max(px), p[2, 1] + 1 / viewport$width_mm)
+})

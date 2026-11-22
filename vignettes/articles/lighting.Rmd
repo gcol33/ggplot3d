@@ -77,7 +77,7 @@ light fills. Apart from the default, each reproduces the surface lighting of
 a widely used 3D package, named on the `light_3d()` help page. Any argument
 given with a preset replaces the preset's value.
 
-```{r presets, fig.width = 7.5, fig.height = 5, fig.alt="Six copies of a blue surface with two peaks under the default, contrast, shade, headlight and soft lighting and, on a light grey fill, the studio lighting."}
+```{r presets, fig.width = 7.5, fig.height = 4.8, fig.alt="Six copies of a blue surface with two peaks under the default, contrast, shade, headlight and soft lighting and, on a light grey fill, the studio lighting."}
 presets <- c("default", "contrast", "shade", "headlight", "soft", "studio")
 panels <- lapply(presets, function(preset) {
   ggplot(d, aes(x, y, z = z)) +
@@ -87,7 +87,8 @@ panels <- lapply(presets, function(preset) {
              axes = character(), box = "none") +
     ggtitle(preset)
 })
-patchwork::wrap_plots(panels, ncol = 3)
+patchwork::wrap_plots(panels, ncol = 3) &
+  theme(plot.title = element_text(hjust = 0.5))
 ```
 
 A highlight mixes white into the fill to indicate surface orientation.
@@ -112,7 +113,7 @@ Dark lines every few cells with a black boundary give a light fill the look
 of a printed figure. A translucent fill (`alpha`) lets the far side of the
 surface show through, and the lines on it show which part is in front.
 
-```{r lines, fig.width = 7.5, fig.height = 3.2, fig.alt="Three copies of the two-peaked surface: blue with a thin white grid, light grey under tinted lights with a dark grid every third line and a black boundary, and translucent blue with a white grid and a dark boundary."}
+```{r lines, fig.width = 7.5, fig.height = 2.5, fig.alt="Three copies of the two-peaked surface: blue with a thin white grid, light grey under tinted lights with a dark grid every third line and a black boundary, and translucent blue with a white grid and a dark boundary."}
 boundary <- outline_3d(silhouette = FALSE, crease = NULL)
 lines <- function(title, fill, ...) {
   ggplot(d, aes(x, y, z = z)) +
@@ -127,7 +128,8 @@ patchwork::wrap_plots(
           edges = edges_3d(every = 3, colour = "grey15", alpha = 1, linewidth = 0.15)),
   lines("translucent", "#2E6F9E", alpha = 0.6) +
     plain(edges = edges_3d(), outline = outline_3d(silhouette = FALSE, crease = NULL, colour = "#16384f")),
-  nrow = 1)
+  nrow = 1) &
+  theme(plot.title = element_text(hjust = 0.5))
 ```
 
 ## Illustrative styles
@@ -138,7 +140,7 @@ shading quantises the response into bands, Gooch shading (Gooch et al.
 regions readable, and normal colouring encodes the orientation of each face
 as a colour.
 
-```{r styles, fig.width = 7.5, fig.height = 3.2, fig.alt="Three copies of the surface with toon bands, cool-to-warm Gooch shading and colours encoding face normals."}
+```{r styles, fig.width = 7.5, fig.height = 2.5, fig.alt="Three copies of the surface with toon bands, cool-to-warm Gooch shading and colours encoding face normals."}
 plain <- ggplot(d, aes(x, y, z = z)) +
   coord_3d(panes = character(), axes = character(), box = "none")
 toon <- plain + geom_surface_3d(fill = "tomato", colour = NA,
@@ -147,7 +149,8 @@ gooch <- plain + geom_surface_3d(fill = "grey60", colour = NA, shading = "smooth
   material = material_3d(style = "gooch")) + ggtitle("gooch")
 normals <- plain + geom_surface_3d(colour = NA, shading = "smooth",
   material = material_3d(style = "normals")) + ggtitle("normals")
-patchwork::wrap_plots(toon, gooch, normals, nrow = 1)
+patchwork::wrap_plots(toon, gooch, normals, nrow = 1) &
+  theme(plot.title = element_text(hjust = 0.5))
 ```
 
 ## Line drawings
@@ -157,13 +160,18 @@ surface by parallel planes, so they follow it in depth and are hidden by
 nearer parts like any other line; darker faces keep more of them. With a
 white fill, feature lines from `outline_3d()` and the plotter backend, which
 draws strokes only, the figure is a line drawing that an SVG device writes
-for a pen plotter.
+for a pen plotter. The tone comes from the light, so a fully lit white face
+gets no strokes at all; a low light from one side, as below, leaves the flat
+ground in a middle tone and the far slopes dark. The outline of the hill
+ends where it passes behind the surface, as an occluding contour does.
 
 ```{r hatch, fig.alt="The two-peaked surface drawn with outlines and hatching whose density varies with the light."}
 ggplot(d, aes(x, y, z = z)) +
-  geom_surface_3d(fill = "white", colour = NA, hatch = hatch_3d(angle = 0, spacing = 0.02),
+  geom_surface_3d(shading = "smooth", fill = "white", colour = NA, hatch = hatch_3d(angle = 0, spacing = 0.012),
     outline = outline_3d(linewidth = 0.4)) +
-  coord_3d(backend = backend_3d("plotter"), panes = character(), box = "none")
+  coord_3d(backend = backend_3d("plotter"), panes = character(), box = "none",
+    light = light_3d(light_directional_3d(c(-1, 1, 0.35), space = "data", intensity = 0.7),
+      ambient = 0.1))
 ```
 
 ## Light sources, shadows and depth

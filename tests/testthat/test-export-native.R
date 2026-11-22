@@ -152,3 +152,15 @@ test_that("generated Asymptote compiles with its renderer", {
   expect_equal(status, 0L, info = paste(tail(readLines("compile.log", warn = FALSE), 12L), collapse = "\n"))
   expect_true(file.exists("plot.pdf"))
 })
+
+test_that("native SVG draws a text halo as a stroke painted under the fill", {
+  skip_if_not_installed("xml2");skip_if_not_installed("svglite")
+  d <- data.frame(x = 1:2, y = 1:2, z = 1:2, label = c("a", "b"))
+  p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, label = label)) +
+    geom_text_3d(bg.colour = "white") + coord_3d(axes = character(), panes = character())
+  text <- xml2::xml_find_all(xml2::read_xml(native_svg_3d(p, 400, 400, FALSE)), ".//*[local-name()='text']")
+  haloed <- text[!is.na(xml2::xml_attr(text, "paint-order"))]
+  expect_length(haloed, 2L)
+  expect_equal(xml2::xml_attr(haloed, "stroke"), c("#FFFFFF", "#FFFFFF"))
+  expect_true(all(as.numeric(xml2::xml_attr(haloed, "stroke-width")) > 0))
+})

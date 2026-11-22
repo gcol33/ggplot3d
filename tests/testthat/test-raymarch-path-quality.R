@@ -96,6 +96,11 @@ test_that("NFOR reduces error on a lit surface against a reference", {
   expect_lt(mean((clean$linear[take, ] - reference$linear[take, ])^2), mean((raw$linear[take, ] - reference$linear[take, ])^2))
   expect_identical(raw$sum, clean$sum)
   expect_true(all(is.finite(clean$features)))
+  old <- options(ggplot3d.threads = 1L); on.exit(options(old))
+  serial <- pathtrace_test_scene(backend_3d("pathtrace", samples = 16, bounces = 1, seed = 37, denoise = TRUE), light = light)
+  options(ggplot3d.threads = 3L)
+  parallel <- pathtrace_test_scene(backend_3d("pathtrace", samples = 16, bounces = 1, seed = 37, denoise = TRUE), light = light)
+  expect_identical(serial$linear, parallel$linear)
 })
 
 test_that("homogeneous ratio and delta tracking reproduce Beer transmittance", {

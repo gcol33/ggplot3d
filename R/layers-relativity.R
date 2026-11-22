@@ -130,10 +130,14 @@ schwarzschild_proper_3d <- function(r,rs) {
   sqrt(r*(r-rs))+rs*log((sqrt(r)+sqrt(r-rs))/sqrt(rs))
 }
 
-# Cubic lattice lines in [-extent,extent]^3, each node moved along its ray
-# from the mass so that its drawn distance from the outer sphere through the
-# corners equals the proper radial distance to that sphere.
-gravity_lattice_3d <- function(rs,extent,breaks,n,what) {
+# Cubic lattice lines in [-extent,extent]^3. Each mass (a row of `masses`:
+# centre x, y, z and Schwarzschild radius rs) moves every node along its ray
+# from that mass so that the node's drawn distance from the sphere about the
+# mass through the farthest lattice corner equals the proper radial distance
+# to that sphere. Several masses add their displacements and their potentials
+# (lapse sqrt(1 - sum rs_i / r_i)), the weak-field limit in which their fields
+# superpose; one mass at the origin is the exact Schwarzschild slice.
+gravity_lattice_3d <- function(masses,extent,breaks,n,what) {
   ticks <- seq(-extent,extent,length.out=breaks)
   along <- seq(-extent,extent,length.out=(breaks-1L)*n+1L)
   pairs <- expand.grid(a=ticks,b=ticks)
@@ -142,12 +146,23 @@ gravity_lattice_3d <- function(rs,extent,breaks,n,what) {
     data.frame(X1=X[,1L],X2=X[,2L],X3=X[,3L],line=(axis-1L)*nrow(pairs)+i,node=(seq_along(along)-1L)%%n==0L)
   }))))
   if(what=="nodes") lines <- unique(lines[lines$node,c("X1","X2","X3","node")])
-  R <- sqrt(lines$X1^2+lines$X2^2+lines$X3^2); Rref <- extent*sqrt(3)
-  drawn <- rep(NA_real_,length(R)); outside <- R>rs
-  drawn[outside] <- Rref-(schwarzschild_proper_3d(Rref,rs)-schwarzschild_proper_3d(R[outside],rs))
-  keep <- !is.na(drawn)&drawn>0
-  scale <- drawn/R
-  out <- data.frame(x=lines$X1*scale,y=lines$X2*scale,z=lines$X3*scale,r=R,lapse=sqrt(pmax(0,1-rs/R)),rs=rs)
+  X <- cbind(lines$X1,lines$X2,lines$X3)
+  corners <- as.matrix(expand.grid(c(-extent,extent),c(-extent,extent),c(-extent,extent)))
+  moved <- X; potential <- numeric(nrow(X)); R <- rep(Inf,nrow(X)); keep <- rep(TRUE,nrow(X))
+  for(k in seq_len(nrow(masses))) {
+    centre <- c(masses$x[k],masses$y[k],masses$z[k]); rs <- masses$rs[k]
+    offset <- sweep(X,2L,centre); Rk <- sqrt(rowSums(offset^2))
+    R <- pmin(R,Rk)
+    if(rs<=0) next
+    Rref <- max(sqrt(rowSums(sweep(corners,2L,centre)^2)))
+    outside <- Rk>rs
+    drawn <- rep(NA_real_,length(Rk))
+    drawn[outside] <- Rref-(schwarzschild_proper_3d(Rref,rs)-schwarzschild_proper_3d(Rk[outside],rs))
+    keep <- keep&!is.na(drawn)&drawn>0
+    moved <- moved+offset*ifelse(keep,drawn/Rk-1,0)
+    potential <- potential+ifelse(outside,rs/Rk,Inf)
+  }
+  out <- data.frame(x=moved[,1L],y=moved[,2L],z=moved[,3L],r=R,lapse=sqrt(pmax(0,1-potential)),rs=sum(masses$rs))
   if(what=="nodes") return(out[keep,,drop=FALSE])
   run <- cumsum(c(TRUE,diff(keep)!=0|diff(lines$line)!=0))
   out$piece <- run; out <- out[keep,,drop=FALSE]
@@ -160,11 +175,15 @@ StatGravityLattice3D <- ggplot2::ggproto("StatGravityLattice3D",StatGeometry3D,
   required_aes=character(),optional_aes=c("x","y","z","rs"),
   dropped_aes=c(StatGeometry3D$dropped_aes,"rs"),
   compute_group=function(data,scales,rs=.3,extent=1,breaks=5L,n=16L,what="lines") {
-    if("rs"%in%names(data)) {
-      rs <- unique(data$rs)
-      if(length(rs)!=1L||!is.finite(rs)||rs<0) stop("Mapped rs must be one finite nonnegative value per group.",call.=FALSE)
+    k <- max(1L,nrow(data))
+    column <- function(name,default) {
+      value <- data[[name]] %or3d% rep(default,k)
+      if(length(value)!=k||any(!is.finite(value))) stop("Mapped ",name," must be finite.",call.=FALSE)
+      as.double(value)
     }
-    out <- gravity_lattice_3d(rs,extent,breaks,n,what)
+    masses <- data.frame(x=column("x",0),y=column("y",0),z=column("z",0),rs=column("rs",rs))
+    if(any(masses$rs<0)) stop("Mapped rs must be nonnegative.",call.=FALSE)
+    out <- gravity_lattice_3d(masses,extent,breaks,n,what)
     if(what=="lines"&&"group"%in%names(data)) out$group <- out$group+1000L*data$group[1L]
     out
   }
@@ -183,6 +202,15 @@ StatGravityLattice3D <- ggplot2::ggproto("StatGravityLattice3D",StatGeometry3D,
 #' distance-preserving map into flat space. Points inside rs, or whose drawn
 #' radius would be negative, are dropped. rs=0 gives the flat lattice; map rs
 #' and facet on it to compare.
+#'
+#' Several masses are the rows of one group, with their centres mapped to x,
+#' y and z and their radii to rs. Each moves the lattice as above about its
+#' own centre, measured from the sphere about it through the farthest corner;
+#' their displacements add, and so do their potentials in the lapse
+#' sqrt(1 - sum rs_i/r_i). This superposition is the weak-field limit, close
+#' where each mass is small against its distance from the others: no exact
+#' static solution holds two free masses. Mapping a time to frames of
+#' [animate_3d()] moves the masses.
 #' @inheritParams stat_parametric_3d
 #' @param geom Geom for the layer; NULL uses paths for lines and points for
 #'   nodes.
@@ -192,7 +220,8 @@ StatGravityLattice3D <- ggplot2::ggproto("StatGravityLattice3D",StatGeometry3D,
 #' @param n Samples per lattice cell along each line.
 #' @param what "lines" for the lattice lines, "nodes" for the lattice points.
 #' @return A path layer, or a point layer for nodes, with computed variables
-#'   r (coordinate radius) and lapse sqrt(1-rs/r), the rate of a static clock
+#'   r (coordinate distance from the nearest mass) and lapse sqrt(1-rs/r)
+#'   (sqrt(1-sum rs_i/r_i) for several masses), the rate of a static clock
 #'   relative to one far from the mass.
 #' @examples
 #' ggplot2::ggplot()+stat_gravity_lattice_3d(rs=.3,breaks=4,n=8)+coord_3d()

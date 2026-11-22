@@ -46,7 +46,7 @@ coord_3d(
   isometry = NULL,
   munch_tolerance = 0.001,
   munch_max_depth = 9L,
-  shadow = NULL,
+  shadow = "auto",
   depth_cue = NULL,
   edges = NULL,
   outline = NULL
@@ -228,7 +228,9 @@ coord_3d(
 
   Planar cast shadows from
   [`shadow_3d()`](https://gillescolling.com/ggplot3d/reference/shadow_3d.md),
-  or NULL for none.
+  NULL for none, or `"auto"`: the shadows of points and lines cast
+  straight down onto the drawn floor, in panels of points and lines
+  alone whose box frame supports them.
 
 - depth_cue:
 

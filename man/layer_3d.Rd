@@ -20,8 +20,9 @@ layer_3d(
 
 \item{...}{Fixed aesthetics and rendering parameters, such as
 \code{clip_planes}, a list of \code{\link[=clip_plane_3d]{clip_plane_3d()}} planes that replaces the
-coordinate system's planes for this layer, or \code{cast_shadow = FALSE},
-which keeps the layer out of the shadows of \code{\link[=shadow_3d]{shadow_3d()}}.
+coordinate system's planes for this layer, or \code{cast_shadow}, \code{TRUE} or
+\code{FALSE}, which puts the layer into or keeps it out of the shadows of
+\code{\link[=shadow_3d]{shadow_3d()}} whatever its \code{casters}.
 Aesthetic aliases follow \code{\link[=geom_point_3d]{geom_point_3d()}}; supplying both spellings is
 an error. Crossbar \code{middle.color}/\code{middle.colour} and
 \code{box.color}/\code{box.colour} arguments retain their explicit pairs.}
@@ -32,7 +33,8 @@ depth; \code{"overlay"} draws it over the scene.}
 \item{shade}{Whether to shade faces.}
 
 \item{hidden}{Strokes behind faces: \code{"hide"} (default) removes them,
-\code{"dashed"} draws them dashed and \code{"show"} draws them solid.}
+\code{"dashed"} draws them dashed and \code{"show"} draws them solid. Text layers
+take \code{"hide"} or \code{"see_through"}, for labels whose anchor is hidden.}
 }
 \value{
 A ggplot2 layer adapted to the 3D scene.

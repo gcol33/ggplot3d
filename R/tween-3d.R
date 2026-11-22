@@ -97,7 +97,7 @@ tween_rows_3d <- function(a, b, t) {
   if (!nrow(a)) return(a)
   out <- a
   discrete <- c("PANEL", "group", ".source", ".layer", ".tween_group", ".face", ".corner", ".vertex", ".mesh", "subgroup", "shape", "fontface", "linetype")
-  colours <- c("colour", "fill", "border.colour", "border_colour", "segment.colour")
+  colours <- c("colour", "fill", "border.colour", "border_colour", "segment.colour", "bg.colour")
   for (name in intersect(names(a), names(b))) {
     x <- a[[name]]; y <- b[[name]]
     if (name %in% discrete) next

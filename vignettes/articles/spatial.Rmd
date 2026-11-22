@@ -118,9 +118,9 @@ See [geom_sf_3d()](../reference/geom_sf_3d.html) for geometry and height mapping
 
 ## Flows over a map
 
-`geom_arc_3d()` joins two places by a raised arc, as in flow maps. Each arc rises by `height` times its horizontal length, so long flows arch higher. Without z, arcs start on the floor of the box, where a map lies.
+`geom_arc_3d()` joins two places by a raised arc, as in flow maps. Each arc rises by `height` times its horizontal length, so long flows arch higher. Without z, arcs start on the floor of the box, where a map lies. The map below draws flows from Wake County, which holds Raleigh, to six other counties of North Carolina; the line width shows an illustrative volume for each flow, and the labels name the counties at both ends. `bg.colour` draws a white halo around each label, so the arcs that run under it leave the letters legible.
 
-```{r arcs, eval=has_sf, fig.alt="Arcs rising from one county to six others over a flat map of North Carolina."}
+```{r arcs, eval=has_sf, fig.alt="Red arcs rising from Wake County to six labelled counties over a flat map of North Carolina, wider arcs for larger flows."}
 nc_m <- sf::st_transform(nc, 32119)
 centres <- unname(sf::st_coordinates(sf::st_point_on_surface(sf::st_geometry(nc_m))))
 hub <- which(nc$NAME == "Wake")
@@ -128,10 +128,15 @@ targets <- match(c("Buncombe", "Mecklenburg", "New Hanover", "Pitt", "Guilford",
 flows <- data.frame(x = centres[hub, 1], y = centres[hub, 2],
                     xend = centres[targets, 1], yend = centres[targets, 2],
                     volume = c(2, 6, 3, 2, 4, 1))
+places <- data.frame(x = centres[c(hub, targets), 1], y = centres[c(hub, targets), 2],
+                     name = nc$NAME[c(hub, targets)])
 ggplot() +
   geom_sf_3d(data = nc_m, fill = "grey88", colour = "grey40", linewidth = 0.25) +
   geom_arc_3d(aes(x, y, xend = xend, yend = yend, linewidth = volume),
               data = flows, colour = "#B5342B", height = 0.25) +
+  geom_point_3d(aes(x, y, z = -Inf), data = places, colour = "#B5342B", size = 1.5) +
+  geom_text_3d(aes(x, y, z = -Inf, label = name), data = places, size = 3, vjust = -0.6,
+               bg.colour = "white") +
   scale_linewidth(range = c(0.4, 1.6)) +
   labs(x = NULL, y = NULL) +
   coord_3d(aspect = c(4, 1.6, 0.8), elevation = 35, axes = character(), panes = "floor")

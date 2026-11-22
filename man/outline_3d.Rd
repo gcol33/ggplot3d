@@ -48,6 +48,12 @@ chooses whether their hidden parts are left out, dashed or drawn.
 \details{
 An edge is a boundary when it belongs to one triangle and a crease when
 the normals of its two triangles differ by more than \code{crease} degrees.
+A layer drawn with \code{shading = "smooth"} and vertex normals interpolates
+its normals across the edges, so its creases are where the two triangles'
+normals at an end of the edge differ by more than \code{crease} degrees: a
+sampled smooth surface, whose triangles share their vertex normals, has
+none however steeply its facets fold, and a surface whose normals are split
+along an edge is creased there.
 Silhouettes depend on the view and are recomputed from the panel's camera
 when the plot is built. On a mesh (\code{silhouette = "mesh"}) they are the
 edges between a triangle facing the camera and one facing away; they

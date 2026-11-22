@@ -44,9 +44,10 @@ ordination_groups_3d <- function(sites, groups) {
 #' ellipsoid or convex-hull statistic. For prcomp, the coordinates are `x`
 #' and `rotation`. For vegan fits, extraction and scaling use [vegan::scores()].
 #' A named list returned by that function can also be supplied directly.
-#' Each arrow-tip label touches its tip on the side the arrow points to on the
-#' page, as [vegan::ordiArrowTextXY()] places biplot labels, and like all text
-#' it is drawn over the scene.
+#' Each arrow-tip label sits beyond its tip on the side the arrow points to on
+#' the page, as [vegan::ordiArrowTextXY()] places biplot labels, a millimetre
+#' clear of every arrowhead and of the other labels, and like all text it is
+#' drawn over the scene.
 #' @param model A prcomp fit, a vegan ordination fit, or a list with sites and
 #'   optional species score matrices.
 #' @param choices Three ordination axes.
@@ -87,40 +88,77 @@ biplot_3d <- function(model, choices = 1:3, groups = NULL, region = c("none", "e
   if (nrow(arrows)) {
     arrows[c("u", "v", "w")] <- arrows[c("x", "y", "z")] * loading_scale
     arrows[c("x", "y", "z")] <- 0
-    layers <- c(layers, list(geom_quiver_3d(ggplot2::aes(x, y, z = z, u = u, v = v, w = w),
+    head <- list(head_length = 0.15, head_width = 0.05)
+    layers <- c(layers, list(do.call(geom_quiver_3d, c(list(ggplot2::aes(x, y, z = z, u = u, v = v, w = w),
       data = arrows, inherit.aes = FALSE, colour = arrow_colour, fill = arrow_colour, linewidth = 0.6,
-      head_length = 0.15, head_width = 0.05, shade = FALSE)))
+      shade = FALSE), head))))
     if (label_loadings) layers <- c(layers, list(make_layer_3d(GeomArrowLabel3D,
       ggplot2::aes(x = u, y = v, z = w, xend = x, yend = y, zend = z, label = id), arrows, "identity", "identity",
-      list(size = label_size, na.rm = FALSE), NA, FALSE)))
+      c(list(size = label_size, na.rm = FALSE), head), NA, FALSE)))
   }
   layers
 }
 
-# Arrow-tip labels justified away from their arrow on the page: the projected
-# direction from the arrow tail (xend, yend, zend) to its tip sets hjust and
-# vjust, so the text box touches the tip on the side the arrow points to, as
-# ordiArrowTextXY() places biplot labels in vegan. The packet is emitted again
-# for the drawing camera.
+# Arrow-tip labels set beyond their arrow on the page, as ordiArrowTextXY()
+# places biplot labels in vegan: the projected direction from the arrow tail
+# (xend, yend, zend) to its tip sets hjust and vjust, so the text box lies on
+# the side the arrow points to. With the panel size known at draw time, each
+# box then slides along that direction until it stands `gap` millimetres clear
+# of every projected cone head (head_length and head_width as in
+# geom_quiver_3d()) and of the labels placed before it; the anchor stays at the
+# tip and the move is carried by the justification.
 GeomArrowLabel3D <- ggplot2::ggproto("GeomArrowLabel3D", ggplot2::GeomText,
   required_aes = c("x", "y", "z", "xend", "yend", "zend", "label"))
 
 emit_arrow_labels_3d <- function(data, params, panel_params) {
   frame <- frame_of_3d(panel_params)
   camera <- panel_params$camera
-  basis <- frame_basis_3d(camera, panel_params$viewport %or3d% new_scene_viewport(100, 100))
-  page <- function(columns) frame_coordinates_3d(frame$map(as.matrix(data[columns])), camera, basis)[, 1:2, drop = FALSE]
-  direction <- page(c("x", "y", "z")) - page(c("xend", "yend", "zend"))
-  length <- sqrt(rowSums(direction^2))
-  unit <- direction / ifelse(length > 0, length, 1)
-  data$hjust <- (1 - unit[, 1L]) / 2
-  data$vjust <- (1 - unit[, 2L]) / 2
+  viewport <- panel_params$viewport %or3d% new_scene_viewport(100, 100)
+  basis <- frame_basis_3d(camera, viewport)
+  mm <- function(xyz) {
+    p <- frame_positions_3d(xyz, camera, basis, behind = "na")
+    cbind(p[, 1L] * viewport$width_mm, p[, 2L] * viewport$height_mm)
+  }
+  data <- data[valid_rows_3d(data, params) & !is.na(data$label), , drop = FALSE]
+  tip <- frame$map(as.matrix(data[c("x", "y", "z")]))
+  tail <- frame$map(as.matrix(data[c("xend", "yend", "zend")]))
+  anchor <- mm(tip)
+  direction <- anchor - mm(tail)
+  direction[!is.finite(direction)] <- 0
+  just <- text_just_away_3d(direction)
+  data$hjust <- just[, 1L]
+  data$vjust <- just[, 2L]
   packet <- emit_text_3d(data, params, panel_params)
   attr(packet, "draw_time") <- TRUE
+  if (is.null(panel_params$viewport) || !length(packet$text$offset)) return(packet)
+  outlines <- vector_head_outline_3d(tail, tip, model_scale_3d(panel_params), params$head_length, params$head_width)
+  boxes <- do.call(rbind, lapply(outlines, function(points) {
+    xy <- mm(points)
+    if (!all(is.finite(xy))) return(NULL)
+    c(apply(xy, 2L, min), apply(xy, 2L, max))
+  }))
+  boxes <- boxes %or3d% matrix(numeric(), 0L, 4L)
+  tab <- packet$text
+  styles <- packet$styles[match(tab$style_id, packet$styles$style_id), , drop = FALSE]
+  extent <- text_room_3d(text_extent_mm_3d(styles))
+  for (i in seq_along(tab$offset)) {
+    if (!all(is.finite(anchor[i, ]))) next
+    a <- tab$angle[i] * pi / 180
+    rotation <- matrix(c(cos(a), sin(a), -sin(a), cos(a)), 2L)
+    centre <- anchor[i, ] + drop(rotation %*% ((0.5 - c(tab$hjust[i], tab$vjust[i])) * extent[i, ]))
+    away <- if (sqrt(sum(direction[i, ]^2)) > 1e-9) direction[i, ] else c(0, 1)
+    size <- rotated_extent_3d(extent[i, , drop = FALSE], tab$angle[i])[1L, ]
+    moved <- slide_clear_3d(centre, extent[i, ], tab$angle[i], away, boxes, params$gap)
+    boxes <- rbind(boxes, c(moved - size / 2, moved + size / 2))
+    local <- drop(t(rotation) %*% (moved - anchor[i, ])) / pmax(extent[i, ], 1e-6)
+    packet$text$hjust[i] <- 0.5 - local[1L]
+    packet$text$vjust[i] <- 0.5 - local[2L]
+  }
   packet
 }
 
 register_geom_3d(GeomArrowLabel3D, emit_arrow_labels_3d, positions = "nudge", tween = "row",
+  parameters = list(head_length = 0, head_width = 0, gap = 1),
   extents = list(x = extent_3d("x", "xend"), y = extent_3d("y", "yend"), z = extent_3d("z", "zend")))
 
 utils::globalVariables(c(".biplot_group", "u", "v", "w", "id"))

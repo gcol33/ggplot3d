@@ -2,7 +2,7 @@ utils::globalVariables(c("raymarch_path_prepare_cpp", "raymarch_path_cpp", "raym
 utils::globalVariables(c("raymarch_sampler_cpp", "raymarch_bsdf_cpp", "raymarch_medium_cpp"))
 
 pathtrace_settings_3d <- function(samples, bounces, seed, aperture, focus, light_radius, progressive, batch_size,
-                                  noise_threshold, min_samples, denoise, exposure, tone) {
+                                  noise_threshold, min_samples, denoise, exposure, tone, clamp = 1) {
   for (name in c("samples", "bounces", "seed", "batch_size", "min_samples")) {
     check_integer_3d(get(name), name, min = if (name == "seed") 0 else 1)
   }
@@ -10,6 +10,8 @@ pathtrace_settings_3d <- function(samples, bounces, seed, aperture, focus, light
   if (!is.null(focus)) focus <- check_positive_3d(focus, "focus")
   light_radius <- check_positive_3d(light_radius, "light_radius", zero = TRUE)
   if (light_radius >= 90) stop("light_radius must be below 90 degrees.", call. = FALSE)
+  if (!is.numeric(clamp) || length(clamp) != 1L || is.na(clamp) || clamp <= 0)
+    stop("clamp must be a positive number or Inf.", call. = FALSE)
   if (!is.logical(progressive) || length(progressive) != 1L || is.na(progressive)) stop("progressive must be TRUE or FALSE.", call. = FALSE)
   noise_threshold <- check_light_number_3d(noise_threshold, "noise_threshold")
   if (!is.logical(denoise) || length(denoise) != 1L || is.na(denoise)) stop("denoise must be TRUE or FALSE.", call. = FALSE)
@@ -18,7 +20,8 @@ pathtrace_settings_3d <- function(samples, bounces, seed, aperture, focus, light
   list(samples = as.integer(samples), bounces = as.integer(bounces), seed = as.integer(seed),
     aperture = aperture, focus = focus, light_radius = light_radius, progressive = progressive,
     batch_size = as.integer(batch_size), noise_threshold = noise_threshold, min_samples = as.integer(min_samples),
-    denoise = denoise, exposure = exposure, tone = match.arg(tone, c("clip", "aces", "agx")), state = new.env(parent = emptyenv()))
+    denoise = denoise, exposure = exposure, tone = match.arg(tone, c("clip", "aces", "agx")), clamp = as.double(clamp),
+    state = new.env(parent = emptyenv()))
 }
 
 pathtrace_scene_3d <- function(packet, specs, camera, viewport, backend, light) {
@@ -48,7 +51,7 @@ pathtrace_scene_3d <- function(packet, specs, camera, viewport, backend, light) 
   result[c("width", "height", "extent")] <- canvas[c("width", "height", "extent")]
   result$image <- matrix(0L, result$height, result$width)
   class(result$image) <- "nativeRaster"
-  settings <- backend[intersect(c("bounces", "seed", "aperture", "light_radius", "noise_threshold", "min_samples", "estimator"), names(backend))]
+  settings <- backend[intersect(c("bounces", "seed", "aperture", "light_radius", "noise_threshold", "min_samples", "estimator", "clamp"), names(backend))]
   settings$focus <- backend$focus %or3d% resolved$distance
   settings$epsilon <- 1e-6 * max(scale)
   sdf <- Filter(function(s) identical(s$kind, "sdf"), fields)
@@ -56,6 +59,7 @@ pathtrace_scene_3d <- function(packet, specs, camera, viewport, backend, light) 
     4 * s$tolerance * max(scale / vapply(s$ranges, diff, numeric(1))), numeric(1)))
   light <- light %or3d% light_3d(light_directional_3d(intensity = 0), ambient = 1)
   illumination <- resolved_light_3d(light, resolved, pathtrace = TRUE)
+  settings$clamp <- backend$clamp * pathtrace_light_peak_3d(illumination)
   key <- serialize(list(mesh, fields, camera, viewport, settings, illumination, result$extent), NULL, version = 2L)
   panel <- as.character(packet$panel_id)
   if (is.null(backend$state[[panel]])) backend$state[[panel]] <- new.env(parent = emptyenv())
@@ -72,7 +76,7 @@ pathtrace_scene_3d <- function(packet, specs, camera, viewport, backend, light) 
     state$samples <- state$samples + count
     remaining <- remaining - count
   }
-  film <- raymarch_path_finish_cpp(state$pointer, backend$denoise)
+  film <- raymarch_path_finish_cpp(state$pointer, backend$denoise, raster_threads_3d())
   rgba <- film$rgba
   colour <- pathtrace_tone_3d(film$colour / pmax(rgba[, 4L], .Machine$double.eps), backend$exposure, backend$tone) * rgba[, 4L]
   result <- raymarch_paint_3d(result, colour, rgba[, 4L], seq_len(nrow(rgba)))
@@ -81,6 +85,19 @@ pathtrace_scene_3d <- function(packet, specs, camera, viewport, backend, light) 
   result$counts <- film$counts; result$variance <- film$variance; result$features <- film$features
   result$linear <- film$colour
   result
+}
+
+# Luminance of the brightest light of a resolved illumination: a light's
+# colour (intensity included), the ambient term or an environment pixel; 1
+# when the scene has none.
+pathtrace_light_peak_3d <- function(illumination) {
+  weights <- c(0.2126, 0.7152, 0.0722)
+  peak <- c(if (length(illumination$colour)) drop(matrix(illumination$colour, ncol = 3L) %*% weights),
+    sum(illumination$ambient %or3d% 0 * weights))
+  image <- illumination$environment$image
+  if (length(image)) peak <- c(peak, max(apply(image, 1:2, function(rgb) sum(rgb * weights))))
+  peak <- max(peak, 0)
+  if (peak > 0) peak else 1
 }
 
 # Illustrative surfaces terminate transport with the shared kernel's colour.

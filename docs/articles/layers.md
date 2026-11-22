@@ -114,8 +114,10 @@ crowd each other,
 and
 [`geom_label_repel_3d()`](https://gillescolling.com/ggplot3d/reference/geom_label_3d.md)
 push them apart on the page and join each label to its point with a
-segment, following ggrepel. Two of the five points below nearly
-coincide.
+segment, following ggrepel. As in ggrepel, a label that stays close to
+its point gets no segment unless `min.segment.length` is lowered;
+`min.segment.length = 0` below joins every label. Two of the five points
+below nearly coincide.
 
 ``` r
 
@@ -123,7 +125,7 @@ named <- data.frame(x = c(1, 1.1, 1.2, 2, 3), y = c(1, 1.1, 1, 2, 1),
                     z = c(1, 1.2, 1.1, 2, 3),
                     name = c("alpha", "beta", "gamma", "delta", "epsilon"))
 ggplot(named, aes(x, y, z = z, label = name)) + geom_point_3d(size = 2) +
-  geom_label_repel_3d(seed = 1, segment.colour = "grey40") + coord_3d()
+  geom_label_repel_3d(seed = 1, segment.colour = "grey40", min.segment.length = 0) + coord_3d()
 ```
 
 ![Five points with repelled labels joined to them by grey segments, two
@@ -473,19 +475,24 @@ continuous z scale and a common zero baseline.
 ## Intervals and summaries
 
 An interval layer accepts lower and upper bounds on any combination of
-x, y and z. Summarise iris petal length in a panel for each species with
-a mean and an interval extending one standard error on either side. Each
-panel has its own height scale.
+x, y and z. Below, the four iris measurements are stacked into one
+column, and each species and measurement is summarised by its mean and
+an interval of one standard deviation on either side, so all twelve
+summaries share one height scale.
 
 ``` r
 
-ggplot(iris, aes(x = 0, y = 0, z = Petal.Length)) +
-  stat_summary_3d(fun.data = mean_se, colour = "#2E6F9E", linewidth = 0.6, size = 0.8) +
-  facet_wrap(~Species) + coord_3d(z_scales = "free", axes = "z")
+measures <- stack(iris[1:4])
+measures$Species <- rep(iris$Species, 4)
+mean_sd <- function(v) data.frame(y = mean(v), ymin = mean(v) - sd(v), ymax = mean(v) + sd(v))
+ggplot(measures, aes(x = Species, y = ind, z = values)) +
+  stat_summary_3d(fun.data = mean_sd, colour = "#2E6F9E", linewidth = 0.8, size = 0.8) +
+  labs(y = NULL, z = "cm") + coord_3d()
 ```
 
-![Mean petal length with one-standard-error point ranges for each iris
-species.](layers_files/figure-html/summary-intervals-1.svg)
+![Mean and one-standard-deviation interval of each iris measurement for
+each species, measurements along one axis and species along the
+other.](layers_files/figure-html/summary-intervals-1.svg)
 
 A cell with a single observation contributes its mean as a point with no
 standard-error bounds. Compute a summary table first when its bounds
@@ -556,7 +563,7 @@ p + geom_point_3d(size = 3) +
   geom_refline_3d(xintercept = 1, yintercept = 1, colour = "#B5342B") +
   geom_abline_3d(point = c(0, 0, 1), direction = c(1, 1, 1),
                  colour = "#2E6F9E", linetype = 2) +
-  annotate_3d("text", x = 1, y = 1, z = 3, label = "reference", size = 5) +
+  annotate_3d("text", x = 1, y = 1, z = 3, label = "reference", size = 5, hjust = -0.1) +
   coord_3d()
 ```
 
@@ -565,20 +572,25 @@ through the box.](layers_files/figure-html/reference-lines-1.svg)
 
 Fixed segments can be added with
 [annotate_3d()](https://gillescolling.com/ggplot3d/reference/annotate_3d.md).
-Supply all three coordinates at each end. This arrow joins the first and
-last positions in the point table.
+Supply all three coordinates at each end. This arrow runs from the first
+position in the point table to the last. `start_gap` and `end_gap`
+shorten it on the page by about the radius of a size 3 point, so it
+leaves the edge of the first point and its head touches the edge of the
+last; `type = "closed"` fills the head.
 
 ``` r
 
 p + geom_point_3d(size = 3) +
   annotate_3d("segment", x = 0, y = 0, z = 1,
     xend = 2, yend = 1, zend = 2, colour = "#2E6F9E", linewidth = 0.8,
-    arrow = grid::arrow(length = grid::unit(3, "mm"))) + coord_3d()
+    start_gap = 1.6, end_gap = 1.6,
+    arrow = grid::arrow(angle = 20, length = grid::unit(3, "mm"), type = "closed")) +
+  coord_3d()
 ```
 
-![Three points with a blue arrow joining the first position at zero,
-zero, one to the last at two, one,
-two.](layers_files/figure-html/annotation-segment-1.svg)
+![Three points with a blue arrow from the first position at zero, zero,
+one to the last at two, one, two, its head touching the last
+point.](layers_files/figure-html/annotation-segment-1.svg)
 
 Annotate a fixed span with `annotate_3d("bracket", ...)`. The two
 endpoints use data coordinates; the offset uses fractions of the box
@@ -592,7 +604,7 @@ to map spans from a data table.
 span <- ggplot(data.frame(x = c(0, 2), y = 0, z = 1), aes(x, y, z = z)) +
   geom_point_3d(size = 3)
 span + annotate_3d("bracket", x = 0, y = 0, z = 1, xend = 2, yend = 0, zend = 1,
-  label = "span", size = 5, offset = c(0, 0, 0.12)) +
+  label = "span", size = 5, offset = c(0, 0, 0.06), tip_length = 0.05) +
   coord_3d(clip_data = FALSE)
 ```
 

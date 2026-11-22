@@ -15,7 +15,7 @@ struct PathPixel {
       double scale=k==3 ? 1:std::max(1e-3,std::abs(mean[k]));if(error>threshold*scale)return false;}return true;
   }
 };
-inline Rcpp::List finish_film(const std::vector<PathPixel>& film,int width,int height,bool denoise) {
+inline Rcpp::List finish_film(const std::vector<PathPixel>& film,int width,int height,bool denoise,int threads) {
   int n=film.size();Rcpp::NumericMatrix rgba(n,4),sum(n,4),variance(n,4),features(n,7);Rcpp::IntegerVector count(n);
   FilterImage a(width,height,3),b=a,fa(width,height,7),fb=fa;
   for(int p=0;p<n;++p){const auto& f=film[p];count[p]=f.count;
@@ -24,7 +24,7 @@ inline Rcpp::List finish_film(const std::vector<PathPixel>& film,int width,int h
     for(int k=0;k<3;++k){a.at(p,k)=f.halves[0][k]/std::max(1,na);b.at(p,k)=nb ? f.halves[1][k]/nb:a.at(p,k);}
     for(int k=0;k<7;++k){fa.at(p,k)=f.halves[0][k+4]/std::max(1,na);fb.at(p,k)=nb ? f.halves[1][k+4]/nb:fa.at(p,k);
       features(p,k)=(f.halves[0][k+4]+f.halves[1][k+4])/std::max(1,f.count);}}
-  Rcpp::NumericMatrix filtered(n,3);auto output=denoise ? nfor(a,b,fa,fb):image_mean(a,b);
+  Rcpp::NumericMatrix filtered(n,3);auto output=denoise ? nfor(a,b,fa,fb,threads):image_mean(a,b);
   for(int p=0;p<n;++p)for(int k=0;k<3;++k)filtered(p,k)=denoise ? std::max(0.0,output.at(p,k)):rgba(p,k);
   return Rcpp::List::create(Rcpp::Named("rgba")=rgba,Rcpp::Named("sum")=sum,Rcpp::Named("variance")=variance,Rcpp::Named("features")=features,
     Rcpp::Named("counts")=count,Rcpp::Named("colour")=filtered);

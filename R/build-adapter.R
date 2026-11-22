@@ -47,13 +47,16 @@ scales_3d <- function(parent, context) {
   ggplot2::ggproto("Scales3D", parent,
     context = context,
     clone = function(self) {
-      result <- ggplot2::ggproto(NULL, self, scales = lapply(self$scales, function(s) s$clone()))
+      result <- ggplot2::ggproto(NULL, self, scales = lapply(self$scales, function(s) colourbar_default_3d(s$clone())))
       self$context$scales <- result
       result
     },
     add_defaults = function(self, data, env) {
       if (!self$has_scale("z")) self$add(infer_z_scale(data))
       ggplot2::ggproto_parent(parent, self)$add_defaults(data[setdiff(names(data), z_aesthetics)], env)
+      # Default scales added here draw the ggplot3d colourbar as well.
+      self$scales <- lapply(self$scales, colourbar_default_3d)
+      invisible()
     },
     non_position_scales = function(self) {
       keep <- !vapply(self$scales, function(s) any(s$aesthetics %in% c("x", "y", z_aesthetics)), logical(1))
@@ -91,6 +94,16 @@ scales_3d <- function(parent, context) {
       result
     }
   )
+}
+
+# A scale left with ggplot2's default colourbar or colour steps guide draws the
+# ggplot3d guide of the same kind, which centres its title on the bar.
+colourbar_default_3d <- function(scale) {
+  guide <- scale$guide
+  if (!is.character(guide) || length(guide) != 1L) return(scale)
+  if (guide %in% c("colourbar", "colorbar")) scale$guide <- guide_colourbar_3d(along = NULL)
+  else if (guide %in% c("coloursteps", "colorsteps")) scale$guide <- guide_coloursteps_3d(shading_range = FALSE)
+  scale
 }
 
 adapt_layer_3d <- function(layer, layer_id, frame = FrameBox, key_context = NULL, tweening = FALSE) {

@@ -232,14 +232,20 @@ animate_3d <- function(plot, azimuth = NULL, elevation = NULL, zoom = NULL,
     width, height, dpi, background)
   on.exit(if (device %in% grDevices::dev.list()) grDevices::dev.off(device), add = TRUE, after = FALSE)
   limits <- if (is.null(time)) NULL else motion_frame_limits_3d(plot, time, states)
-  keyframes <- if (is.null(tween) && is.null(trail)) NULL else lapply(states, function(value) {
-    ggplot2::ggplot_build(motion_frame_plot_3d(plot, time, value, limits))
-  })
-  built <- if (!is.null(keyframes)) ggplot2::ggplot_gtable(keyframes[[1L]]) else
-    ggplot2::ggplotGrob(if (is.null(time)) plot else motion_frame_plot_3d(plot, time, values[[1L]], limits))
+  # The plot table is laid out for the framing the frames are drawn with, so
+  # its panels hold the guides of every camera of the animation.
+  build <- function(plot) {
+    keyframes <<- if (is.null(tween) && is.null(trail)) NULL else lapply(states, function(value) {
+      ggplot2::ggplot_build(motion_frame_plot_3d(plot, time, value, limits))
+    })
+    built <<- if (!is.null(keyframes)) ggplot2::ggplot_gtable(keyframes[[1L]]) else
+      ggplot2::ggplotGrob(if (is.null(time)) plot else motion_frame_plot_3d(plot, time, values[[1L]], limits))
+  }
+  keyframes <- built <- NULL
+  if (is.null(path)) plot <- motion_framed_plot_3d(plot, motion_frame_mode_3d(steps, coord$config$frame))
+  build(plot)
   panels <- motion_panels_3d(built)
   scene_assert(length(panels) > 0L, "plot has no 3D scene panels")
-  build_seconds <- proc.time()[["elapsed"]] - start
   if (!is.null(path)) {
     context <- motion_path_context_3d(coord$camera, panels[[1L]]$panel_params,
       motion_ratio_3d(built, coord$camera, backend))
@@ -247,7 +253,13 @@ animate_3d <- function(plot, azimuth = NULL, elevation = NULL, zoom = NULL,
     frames <- length(sampled$times)
     times <- sampled$times
     steps <- sampled$steps
+    framed <- motion_framed_plot_3d(plot, motion_frame_mode_3d(steps, coord$config$frame))
+    if (!identical(framed@coordinates$config$frame, plot@coordinates$config$frame)) {
+      plot <- framed
+      build(plot)
+    }
   }
+  build_seconds <- proc.time()[["elapsed"]] - start
   cameras <- lapply(steps, motion_camera_3d, base = coord$camera, transform = coord$config$camera_transform)
   tour_state <- NULL
   if (!is.null(tour)) {
@@ -561,6 +573,14 @@ motion_dimensions_3d <- function(width, height, dpi) {
     "dpi must be a positive finite number")
 }
 
+# The plot drawn with the given framing of its box.
+motion_framed_plot_3d <- function(plot, frame) {
+  coord <- plot@coordinates
+  if (identical(coord$config$frame, frame)) return(plot)
+  plot@coordinates <- ggplot2::ggproto(NULL, coord, config = utils::modifyList(coord$config, list(frame = frame)))
+  plot
+}
+
 motion_plot_coord_3d <- function(plot) {
   scene_assert(inherits(plot, "ggplot") && inherits(plot$coordinates, "Coord3D"),
     "plot must be a ggplot with coord_3d()")
@@ -601,7 +621,7 @@ motion_panel_camera_3d <- function(camera, panel, base, transform = NULL) {
 motion_panels_3d <- function(grob) {
   if (inherits(grob, "scene_panel_grob")) return(list(grob))
   children <- if (length(grob$children)) as.list(grob$children) else grob$grobs
-  unlist(lapply(children, motion_panels_3d), recursive = FALSE)
+  unname(unlist(lapply(children, motion_panels_3d), recursive = FALSE))
 }
 
 motion_map_panels_3d <- function(grob, f) {

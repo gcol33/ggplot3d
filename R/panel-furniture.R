@@ -7,13 +7,21 @@ cube_edges_3d <- function() {
   list(corners = corners, edges = edges)
 }
 
-text_metrics_3d <- function(labels, element, angle = 0) {
+# Width and height in millimetres of each label set in `element`. grid
+# measures text height from the baseline up; with `descent` the height takes
+# in the descenders too, and attribute "descent" holds their depth, by which
+# a label drawn centred on its box is raised.
+text_metrics_3d <- function(labels, element, angle = 0, descent = FALSE) {
   if (!visible_element_3d(element) || !length(labels)) return(matrix(0, length(labels), 2L))
   metrics <- t(vapply(seq_along(labels), function(i) {
     g <- grid::textGrob(labels[i], gp = text_gp_3d(element))
-    c(grid::convertWidth(grid::grobWidth(g), "mm", TRUE), grid::convertHeight(grid::grobHeight(g), "mm", TRUE))
-  }, numeric(2)))
-  rotated_extent_3d(text_room_3d(metrics), angle)
+    c(grid::convertWidth(grid::grobWidth(g), "mm", TRUE), grid::convertHeight(grid::grobHeight(g), "mm", TRUE),
+      if (descent) grid::convertHeight(grid::grobDescent(g), "mm", TRUE) else 0)
+  }, numeric(3)))
+  room <- text_room_3d(metrics[, 1:2, drop = FALSE] + cbind(0, metrics[, 3L]))
+  out <- rotated_extent_3d(room, angle)
+  if (descent) attr(out, "descent") <- metrics[, 3L] * room[, 2L] / pmax(metrics[, 2L] + metrics[, 3L], 1e-12)
+  out
 }
 
 # Width and height of the bounding rectangle of each n x 2 text box turned
@@ -23,6 +31,19 @@ rotated_extent_3d <- function(size, angle) {
   a <- rep_len(angle, nrow(size)) * pi / 180
   cbind(abs(cos(a)) * size[, 1L] + abs(sin(a)) * size[, 2L],
         abs(sin(a)) * size[, 1L] + abs(cos(a)) * size[, 2L])
+}
+
+# Position along an axis, 0 to 1, of its title: 0.5 for a title beside the
+# middle of the axis; with title_position "near", the end nearer the camera
+# (`depths()` gives the depths of the two ends); for the radius of a polar
+# frame, its outer end, so the title reads outward along the radius.
+axis_title_end_3d <- function(frame, guide, params, depths) {
+  radial <- frame$radial_role %or3d% 0L
+  if (radial > 0L && identical(match(match(guide$axis, c("x", "y", "z")), frame$roles), radial) &&
+    !identical(params$title_position, "near")) return(1)
+  if (!identical(params$title_position, "near")) return(0.5)
+  d <- depths()
+  if (d[1L] < d[2L]) 0 else 1
 }
 
 # Angle in degrees of a page direction, turned by a half turn where needed so
@@ -49,7 +70,7 @@ measure_guides_3d <- function(params, theme, viewport) {
     title <- element_3d(paste0("axis.title.", axis), local)
     angle <- if (inherits(guide$params$angle, "waiver")) 0 else guide$params$angle
     label <- text_metrics_3d(guide$labels, text)
-    title_size <- text_metrics_3d(guide$title, title)
+    title_size <- text_metrics_3d(guide$title, title, descent = TRUE)
     tick <- element_3d(paste0("axis.ticks.", axis), local)
     tick_length <- if (visible_element_3d(tick)) abs(grid::convertUnit(element_3d(paste0("axis.ticks.length.", axis), local), "mm", valueOnly = TRUE)) else 0
     for (panel_guide in params$panel_guides) {
@@ -72,12 +93,14 @@ measure_guides_3d <- function(params, theme, viewport) {
   extent <- if (length(active)) max(vapply(metrics[active], `[[`, numeric(1), "extent")) else 0
   margin <- element_3d("panel.margin.3d", theme) %or3d% ggplot2::margin(8, 8, 8, 8, unit = "pt")
   margin <- grid::convertUnit(margin, "mm", valueOnly = TRUE)
-  # A common reserve on all sides keeps magnification independent of edge selection.
-  reserve <- if (identical(params$coord_params$frame, "view")) margin else extent + margin
+  # Sphere framing keeps magnification independent of edge selection with
+  # a common reserve on all sides; view and azimuth framing measure each side.
+  reserve <- if (params$coord_params$frame %in% c("view", "azimuth")) margin else extent + margin
   width <- viewport$width_mm - reserve[2L] - reserve[4L]
   height <- viewport$height_mm - reserve[1L] - reserve[3L]
   if (!is.finite(width) || !is.finite(height) || min(width, height) <= 0) stop("3D panel too small for measured axis labels and titles; enlarge the device or reduce text size.", call. = FALSE)
-  list(metrics = metrics, reserve = reserve,
+  corners <- Filter(Negate(is.null), lapply(params$panel_guides, function(guide) if (is.function(guide$corner_3d)) guide$corner_3d(theme)))
+  list(metrics = metrics, reserve = reserve, corners = unname(corners),
     viewport = new_scene_viewport(width, height, viewport$dpi),
     origin = c(reserve[4L], reserve[3L]))
 }
@@ -179,6 +202,15 @@ screen_positions_homogeneous_3d <- function(xyzw, camera, basis) {
 
 frame_camera_3d <- function(camera, viewport, frame, bounds = cube_edges_3d()$corners) {
   if (frame == "sphere") return(camera)
+  fit <- frame_support_3d(camera, viewport, frame, bounds)
+  camera$zoom <- camera$zoom / (fit$base * max(fit$support[1L] / fit$ratio, fit$support[2L]))
+  camera$zoom <- camera$zoom * (1 - 1 / min(viewport$width_mm, viewport$height_mm) * 25.4 / viewport$dpi)
+  camera
+}
+
+# Half extents, across and up the image plane, of the projected frame about the
+# camera target: the support the projection is fitted to.
+frame_support_3d <- function(camera, viewport, frame, bounds = cube_edges_3d()$corners) {
   geometry <- frame_basis_3d(camera, viewport)
   scale <- geometry$scale; extent <- geometry$extent; radius <- geometry$radius
   ratio <- geometry$ratio; basis <- geometry$basis; forward <- geometry$forward
@@ -205,10 +237,20 @@ frame_camera_3d <- function(camera, viewport, frame, bounds = cube_edges_3d()$co
       }, numeric(1))
     }
   }
-  base <- geometry$base
-  camera$zoom <- camera$zoom / (base * max(support[1L] / ratio, support[2L]))
-  camera$zoom <- camera$zoom * (1 - 1 / min(viewport$width_mm, viewport$height_mm) * 25.4 / viewport$dpi)
-  camera
+  list(support = support, base = geometry$base, ratio = ratio)
+}
+
+# The panes a panel draws from its `panes` setting: those named explicitly,
+# the panes behind the data ("back"), the floor, and with "front" the panes in
+# front of the data.
+drawn_panes_3d <- function(frame, setting, partitions) {
+  pane_names <- vapply(frame$panes(), `[[`, character(1), "name")
+  explicit <- intersect(setdiff(setting, c("back", "floor", "front")), pane_names)
+  back <- if ("back" %in% setting) frame$back_panes(partitions) else character()
+  panes <- unique(c(explicit, back, if ("floor" %in% setting) frame$floor_panes()))
+  front <- if ("front" %in% setting) setdiff(pane_names, panes) else character()
+  if (frame$linear) front <- front[partitions[front] == 2L]
+  list(explicit = explicit, panes = panes, front = front)
 }
 
 furniture_partitions_3d <- function(camera, viewport, frame = FrameBox) {
@@ -249,9 +291,10 @@ guide_reserve_fixed_point_3d <- function(needed, reserve, tol = 0.01, evaluation
 }
 
 # Shared guide reserve and magnification for panels drawn at one physical size.
-panel_group_fit_3d <- function(groups, viewport, mode) {
+panel_group_fit_3d <- function(groups, viewport, mode, start = NULL) {
   fits <- lapply(groups, function(panel) measure_guides_3d(panel$params, panel$theme, viewport))
   reserve <- Reduce(pmax, lapply(fits, `[[`, "reserve"))
+  if (!is.null(start)) reserve <- pmax(reserve, start)
   inner <- function(reserve) {
     width <- viewport$width_mm - sum(reserve[c(2L, 4L)])
     height <- viewport$height_mm - sum(reserve[c(1L, 3L)])
@@ -259,12 +302,44 @@ panel_group_fit_3d <- function(groups, viewport, mode) {
     new_scene_viewport(width, height, viewport$dpi)
   }
   fitted <- inner(reserve)
-  if (mode == "view") {
-    needed <- function(reserve) {
-      fitted <- inner(reserve)
-      Reduce(pmax, Map(function(panel, measured) view_guide_reserve_3d(panel$params, measured, fitted), groups, fits))
+  # A trial reserve of the search can leave no room for the box; it is
+  # measured with each opposite pair scaled to leave a tenth of the side, and
+  # only the reserve the search settles on must fit as it is.
+  feasible <- function(reserve) {
+    for (pair in list(c(2L, 4L), c(1L, 3L))) {
+      side <- if (pair[1L] == 2L) viewport$width_mm else viewport$height_mm
+      total <- sum(reserve[pair])
+      if (total > 0.9 * side) reserve[pair] <- reserve[pair] * 0.9 * side / total
     }
-    reserve <- guide_reserve_fixed_point_3d(needed, reserve)
+    reserve
+  }
+  if (mode %in% c("view", "azimuth")) {
+    needed <- function(reserve) {
+      fitted <- inner(feasible(reserve))
+      Reduce(pmax, Map(function(panel, measured) guide_reserve_3d(panel$params, measured, fitted, mode), groups, fits))
+    }
+    reserve <- if (is.null(start)) guide_reserve_fixed_point_3d(needed, reserve) else {
+      # From the reserve the layout sized its tracks for, a side grows only
+      # where its guides need more, so a panel whose guides fit keeps it. In a
+      # panel too small for its guides, each pair of opposite sides grows to
+      # at most half the panel or its planned reserve; guides past the page
+      # edge are then thinned as labels off the page are.
+      start <- reserve
+      capped <- function(r) {
+        for (pair in list(c(2L, 4L), c(1L, 3L))) {
+          side <- if (pair[1L] == 2L) viewport$width_mm else viewport$height_mm
+          limit <- max(sum(start[pair]), 0.5 * side); extra <- sum(r[pair]) - sum(start[pair])
+          if (sum(r[pair]) > limit) r[pair] <- start[pair] + (r[pair] - start[pair]) * (limit - sum(start[pair])) / extra
+        }
+        r
+      }
+      for (i in seq_len(12L)) {
+        grown <- capped(pmax(reserve, needed(reserve)))
+        if (max(grown - reserve) < 0.01) break
+        reserve <- grown
+      }
+      reserve
+    }
     fitted <- inner(reserve)
   }
   magnification <- min(vapply(groups, function(panel) {
@@ -282,7 +357,7 @@ panel_furniture_3d <- function(panel_params, theme, viewport, frame_group = list
     device = grDevices::dev.cur(), size = grDevices::dev.size("in"), gp = grid::get.gpar())
   shared <- if (!is.null(fit_cache) && identical(fit_cache$key, key)) fit_cache$value else NULL
   if (is.null(shared)) {
-    shared <- panel_group_fit_3d(groups, viewport, mode)
+    shared <- panel_group_fit_3d(groups, viewport, mode, panel_params$layout_reserve)
     if (!is.null(fit_cache)) { fit_cache$key <- key; fit_cache$value <- shared }
   }
   own <- which(vapply(groups, function(panel) identical(panel$params, panel_params) && identical(panel$theme, theme), logical(1)))
@@ -325,11 +400,8 @@ panel_furniture_3d <- function(panel_params, theme, viewport, frame_group = list
   all_panes <- frame$panes()
   pane_names <- vapply(all_panes, `[[`, character(1), "name")
   partitions <- furniture_partitions_3d(camera, fit$viewport, frame)
-  explicit <- intersect(setdiff(cfg$panes, c("back", "floor", "front")), pane_names)
-  back <- if ("back" %in% cfg$panes) frame$back_panes(partitions) else character()
-  panes <- unique(c(explicit, back, if ("floor" %in% cfg$panes) frame$floor_panes()))
-  front <- if ("front" %in% cfg$panes) setdiff(pane_names, panes) else character()
-  if (frame$linear) front <- front[partitions[front] == 2L]
+  drawn <- drawn_panes_3d(frame, cfg$panes, partitions)
+  explicit <- drawn$explicit; panes <- drawn$panes; front <- drawn$front
   rear_only <- stats::setNames(!(panes %in% explicit) & vapply(panes, frame$rear_only, logical(1)), panes)
   pane_facing <- function(pane, points) facing_3d(pane_normals_3d(frame, pane, points, camera), frame$map(points), camera, basis)
   # A stroke on a curved pane splits into runs of constant visibility class.
@@ -439,13 +511,19 @@ panel_furniture_3d <- function(panel_params, theme, viewport, frame_group = list
   ctx <- typography_context_3d(frame, camera, fit$viewport, project)
   occupied <- matrix(numeric(), 0L, 4L)
   box_guides <- if (frame_in_front_3d(frame, camera, basis)) names(panel_params$axis_guides) else character()
-  for (name in box_guides) {
+  laid <- lapply(stats::setNames(nm = box_guides), function(name) {
     guide <- panel_params$axis_guides[[name]]
-    if (!guide_on_box_3d(guide, panel_params)) next
+    if (!guide_on_box_3d(guide, panel_params)) return(NULL)
     layout <- axis_layout_3d(frame, guide, project, project(frame$bounds()))
-    if (is.null(layout)) next
+    if (is.null(layout)) return(NULL)
+    list(layout = layout, typography = guide_typography_3d(ctx, guide, fit$metrics[[name]], layout))
+  })
+  for (name in axis_guide_order_3d(panel_params$axis_guides[box_guides], laid, fit$viewport)) {
+    if (is.null(laid[[name]])) next
+    guide <- panel_params$axis_guides[[name]]
+    layout <- laid[[name]]$layout
     m <- fit$metrics[[name]]
-    typography <- guide_typography_3d(ctx, guide, m, layout)
+    typography <- laid[[name]]$typography
     if (identical(guide$params$ticks, "in_plane")) {
       for (kind in c("major", "minor")) {
         ticks <- typography[[kind]]
@@ -836,12 +914,8 @@ origin_axis_primitives_3d <- function(ctx, guide, metrics, origin, line = TRUE, 
     }
   }
   if (length(guide$title) && visible_element_3d(metrics$title)) {
-    near <- identical(params$title_position, "near")
-    end <- 0.5
-    if (near) {
-      depths <- project(frame$map(axis_candidate_points_3d(path, c(0, 1))))[, 3L]
-      end <- if (depths[1L] < depths[2L]) 0 else 1
-    }
+    end <- axis_title_end_3d(frame, guide, params, function() project(frame$map(axis_candidate_points_3d(path, c(0, 1))))[, 3L])
+    near <- end != 0.5
     toward <- if (!near) direction else if (end == 1) along else -along
     o <- outward(end, toward)
     if (orientation == "plane") {
@@ -910,7 +984,9 @@ select_axis_path_3d <- function(points, paths, position = "auto", secondary = FA
         distance = centre[2L] - min(path[, 2L]), x = midpoint[1L], y = min(path[, 2L]), depth = mean(path[, 3L])))
     }
     normal <- c(-d[2L], d[1L]) / length
-    midpoint <- (a + b) / 2
+    # A curve is placed by its points, not its chord: meridians share their
+    # end points at the poles and differ only in how far they bow.
+    midpoint <- if (n > 2L) colMeans(path[, 1:2, drop = FALSE]) else (a + b) / 2
     if (sum(normal * (midpoint - centre)) < 0) normal <- -normal
     interior <- drop(sweep(points[, 1:2, drop = FALSE], 2L, a) %*% normal)
     exterior <- max(interior) <= 1e-6
@@ -968,12 +1044,24 @@ axis_label_positions_3d <- function(major, normal, metrics, dodge, label = metri
 }
 
 # The title beside the edge from a to b, beyond `reach` millimetres along
-# the normal (by default the tick, gap and label band), turned along the edge.
-axis_title_geometry_3d <- function(a, b, normal, metrics, band, reach = metrics$tick_length + metrics$gap + band) {
+# the normal (by default the tick, gap and label band), turned along the edge,
+# or level on the page when `upright`.
+axis_title_geometry_3d <- function(a, b, normal, metrics, band, reach = metrics$tick_length + metrics$gap + band,
+                                   upright = FALSE) {
   size <- metrics$title_size[1L, ]
-  location <- (a + b) / 2 + normal * (reach + metrics$title_gap + size[2L] / 2)
-  angle <- upright_angle_3d(b[1L] - a[1L], b[2L] - a[2L])
+  angle <- if (upright) 0 else upright_angle_3d(b[1L] - a[1L], b[2L] - a[2L])
+  depth <- if (upright) label_depths_3d(matrix(size, 1L), normal) else size[2L]
+  location <- (a + b) / 2 + normal * (reach + metrics$title_gap + depth / 2)
   text_box_3d(location, size, angle)
+}
+
+# A title moved out along its page normal until its rectangle clears every
+# rectangle in `occupied` by the title gap.
+cleared_title_3d <- function(title, m, normal, occupied) {
+  location <- slide_clear_3d(title$location, m$title_size[1L, ], title$angle, normal, occupied, m$title_gap)
+  title$bounds <- title$bounds + rep(location - title$location, 2L)
+  title$location <- location
+  title
 }
 
 text_box_3d <- function(location, size, angle) {
@@ -1003,8 +1091,20 @@ axis_layout_3d <- function(frame, guide, project, centre) {
   normal <- unname(chosen[c("nx", "ny")])
   a <- path[1L, 1:2]; b <- path[nrow(path), 1:2]
   closed <- !straight && sqrt(sum((b - a)^2)) < 1e-7
-  middle <- colMeans(centre[, 1:2, drop = FALSE])
+  # A closed ring has an outside of its own; labels of a ring below or above
+  # the middle of the frame would otherwise turn inward at its far side.
+  middle <- colMeans((if (closed) path else centre)[, 1:2, drop = FALSE])
   tangent <- if (straight) (b - a) / sqrt(sum((b - a)^2)) else NULL
+  # An edge inside the outline of the frame on the page has no outer side;
+  # a candidate that names the scale-space side its pane lies away from sets
+  # the labels there.
+  if (straight && !is.null(candidate$outward)) {
+    mid <- (candidate$start + candidate$end) / 2
+    ends <- project(frame$map(rbind(mid, mid + 1e-3 * candidate$outward)))[, 1:2, drop = FALSE]
+    step <- ends[2L, ] - ends[1L, ]
+    away <- step - sum(step * tangent) * tangent
+    if (sqrt(sum(away^2)) > 1e-3 * sqrt(sum(step^2))) normal <- away / sqrt(sum(away^2))
+  }
   # Unit page tangents in the direction of increasing values.
   tangents_at <- function(values) {
     if (straight) return(matrix(tangent, length(values), 2L, byrow = TRUE))
@@ -1036,7 +1136,7 @@ axis_layout_3d <- function(frame, guide, project, centre) {
     bulge <- max(0, side * offsets)
     list(a = a + side * normal * bulge, b = b + side * normal * bulge, normal = side * normal)
   } else list(a = a, b = b, normal = normal)
-  list(candidate = candidate, index = chosen[["edge"]], path = path, straight = straight,
+  list(candidate = candidate, index = chosen[["edge"]], path = path, straight = straight, closed = closed,
     a = a, b = b, normal = normal, at = at, normals_at = normals_at, tangents_at = tangents_at,
     tangent = tangent, title = title_args)
 }
@@ -1114,6 +1214,7 @@ guide_typography_3d <- function(ctx, guide, m, layout) {
   minor <- if (isTRUE(params$minor.ticks) && length(guide$minor)) ticks_at(guide$minor, m$tick_length / 2)
   normal <- rows_of_3d(layout$normals_at(guide$position), n)
   reach <- if (n && tick_shown) max(0, rowSums((major$to - major$from) * normal)) else 0
+  tick_reach <- reach
   band <- 0; labels <- NULL; plane_frame <- NULL
   # Unit model axes along the edge (a) and into the pane (b) at scale values.
   pane_frame <- function(values) {
@@ -1166,13 +1267,18 @@ guide_typography_3d <- function(ctx, guide, m, layout) {
     reach <- max(reach, rowSums((labels$location - major$from) * normal) + label_depths_3d(labels$size, normal) / 2)
   }
   if (orientation != "plane" && !in_plane && (is.null(labels) || all(labels$factor == 1))) reach <- m$tick_length + m$gap + band
+  # Labels of ticks on the far side of a closed ring would stand inside the
+  # solid among the data, behind its front; they are left out. Ticks within
+  # 30 degrees behind the sides of the ring keep theirs.
+  if (!is.null(labels) && isTRUE(layout$closed) && labels$kind == "text") {
+    depth <- layout$path[, 3L]
+    far <- layout$at(guide$position)[, 3L] - mean(depth) > 0.25 * diff(range(depth))
+    labels$location[far, ] <- NA_real_
+  }
   title <- NULL
   if (length(guide$title) && visible_element_3d(m$title)) {
-    near <- identical(params$title_position, "near")
-    end <- if (near) {
-      depths <- layout$at(c(0, 1))[, 3L]
-      if (depths[1L] < depths[2L]) 0 else 1
-    }
+    end <- axis_title_end_3d(ctx$frame, guide, params, function() layout$at(c(0, 1))[, 3L])
+    near <- end != 0.5
     if (orientation == "plane") {
       value <- if (near) end else 0.5
       f <- pane_frame(value)
@@ -1198,16 +1304,41 @@ guide_typography_3d <- function(ctx, guide, m, layout) {
       depth <- label_depths_3d(matrix(size, 1L), direction, angle)
       title <- c(list(kind = "text"), text_box_3d(anchor + direction * (m$title_gap + depth / 2), size, angle))
     } else {
-      title <- c(list(kind = "text"), axis_title_geometry_3d(layout$title$a, layout$title$b, layout$title$normal, m, band, reach))
+      # The title starts just past the ticks and moves out along the normal
+      # until its own rectangle clears the label rectangles in its way by the
+      # title gap. Against its own labels it counts one title height wider on
+      # each side, so that no label is set level with it.
+      title <- axis_title_geometry_3d(layout$title$a, layout$title$b, layout$title$normal, m, band, max(tick_reach, m$tick_length),
+        upright = isTRUE(ctx$frame$upright_titles))
+      if (!is.null(labels) && nrow(labels$location)) {
+        size <- m$title_size[1L, ]
+        boxes <- cbind(labels$location - labels$size / 2, labels$location + labels$size / 2)
+        boxes <- boxes[stats::complete.cases(boxes), , drop = FALSE]
+        location <- slide_clear_3d(title$location, size + c(2 * size[2L], 0), title$angle, layout$title$normal, boxes, m$title_gap)
+        title <- text_box_3d(location, size, title$angle)
+      }
+      title <- c(list(kind = "text"), title)
     }
   }
   list(major = major, minor = minor, labels = labels, title = title)
 }
 
-view_guide_reserve_3d <- function(params, measured, viewport) {
+# Reserve on each side for the guides of a panel framed by `mode`. Under
+# azimuth framing the box keeps its size through a full turn, and so does the
+# reserve: each side takes the most the guides need at any of 16 azimuths.
+guide_reserve_3d <- function(params, measured, viewport, mode) {
+  if (mode == "view") return(view_guide_reserve_3d(params, measured, viewport, mode))
+  azimuths <- params$camera$azimuth + seq(0, 337.5, by = 22.5)
+  Reduce(pmax, lapply(azimuths, function(azimuth) {
+    params$camera$azimuth <- azimuth
+    view_guide_reserve_3d(params, measured, viewport, mode)
+  }))
+}
+
+view_guide_reserve_3d <- function(params, measured, viewport, mode = "view") {
   frame <- frame_of_3d(params)
   camera <- params$camera; camera$zoom <- 1
-  camera <- frame_camera_3d(camera, viewport, "view", frame$bounds())
+  camera <- frame_camera_3d(camera, viewport, mode, frame$bounds())
   basis <- frame_basis_3d(camera, viewport)
   project <- function(xyz) {
     xy <- frame_positions_3d(xyz, camera, basis)
@@ -1217,21 +1348,83 @@ view_guide_reserve_3d <- function(params, measured, viewport) {
   ctx <- typography_context_3d(frame, camera, viewport, project)
   centre <- project(frame$bounds())
   boxes <- matrix(c(0, 0, viewport$width_mm, viewport$height_mm), 1L)
+  occupied <- matrix(numeric(), 0L, 4L); titles <- list()
   for (name in names(params$axis_guides)) {
     guide <- params$axis_guides[[name]]
     if (!guide_on_box_3d(guide, params)) next
     layout <- axis_layout_3d(frame, guide, project, centre)
     if (is.null(layout)) next
-    typography <- guide_typography_3d(ctx, guide, measured$metrics[[name]], layout)
+    m <- measured$metrics[[name]]
+    typography <- guide_typography_3d(ctx, guide, m, layout)
     for (ticks in list(typography$major, typography$minor)) {
       if (!is.null(ticks)) boxes <- rbind(boxes, cbind(pmin(ticks$from, ticks$to), pmax(ticks$from, ticks$to)))
     }
     labels <- typography$labels
-    if (!is.null(labels)) boxes <- rbind(boxes, cbind(labels$location - labels$size / 2, labels$location + labels$size / 2))
-    if (!is.null(typography$title)) boxes <- rbind(boxes, typography$title$bounds)
+    if (!is.null(labels)) {
+      shown <- cbind(labels$location - labels$size / 2, labels$location + labels$size / 2)
+      occupied <- rbind(occupied, shown[stats::complete.cases(shown), , drop = FALSE])
+    }
+    if (!is.null(typography$title)) titles[[length(titles) + 1L]] <- list(title = typography$title, m = m, normal = layout$title$normal)
   }
-  measured$reserve + c(max(0, max(boxes[, 4L]) - viewport$height_mm),
+  # Titles move as the overlay moves them, clear of the labels of every axis.
+  for (pending in titles) {
+    title <- pending$title
+    if (title$kind == "text") title <- cleared_title_3d(title, pending$m, pending$normal, occupied)
+    occupied <- rbind(occupied, title$bounds)
+  }
+  boxes <- rbind(boxes, occupied)
+  reserve <- measured$reserve + c(max(0, max(boxes[, 4L]) - viewport$height_mm),
     max(0, max(boxes[, 3L]) - viewport$width_mm), max(0, -min(boxes[, 2L])), max(0, -min(boxes[, 1L])))
+  outline <- centre[grDevices::chull(centre[, 1:2, drop = FALSE]), 1:2, drop = FALSE]
+  for (corner in measured$corners) {
+    corner$position <- corner_position_3d(corner, outline, viewport, reserve)
+    reserve <- corner_reserve_3d(reserve, corner, outline, viewport)
+  }
+  reserve
+}
+
+# Corner of a guide square at position "auto": the corner with the largest
+# empty square between it and the frame's page outline. The comparison does
+# not depend on the scale of the page, so layout and drawing, which see the
+# box at different sizes, choose the same corner; bottom left first among
+# equals.
+corner_position_3d <- function(corner, outline, viewport, reserve) {
+  if (!identical(corner$position, "auto")) return(corner$position)
+  closed <- c(seq_len(nrow(outline)), 1L); s <- seq(0, 1, length.out = 33L)
+  px <- as.vector(outer(s, diff(outline[closed, 1L])) + rep(outline[closed, 1L][-length(closed)], each = length(s)))
+  py <- as.vector(outer(s, diff(outline[closed, 2L])) + rep(outline[closed, 2L][-length(closed)], each = length(s)))
+  options <- c("bottomleft", "topleft", "bottomright", "topright")
+  room <- vapply(options, function(position) {
+    x <- if (endsWith(position, "right")) viewport$width_mm - px else px
+    y <- if (startsWith(position, "top")) viewport$height_mm - py else py
+    min(pmax(x, y))
+  }, numeric(1))
+  options[which.max(room > max(room) * (1 - 1e-6))]
+}
+
+# Reserve (top, right, bottom, left) that keeps the page outline of the frame
+# clear of a guide square in a corner of the panel: the side, either beside or
+# below (or above) the square, that needs the smaller increase grows.
+corner_reserve_3d <- function(reserve, corner, outline, viewport, gap = 1.5) {
+  right <- endsWith(corner$position, "right"); top <- startsWith(corner$position, "top")
+  # Mirror the page so the square sits in the bottom-left corner.
+  x <- if (right) viewport$width_mm - outline[, 1L] else outline[, 1L]
+  y <- if (top) viewport$height_mm - outline[, 2L] else outline[, 2L]
+  closed <- c(seq_along(x), 1L); s <- seq(0, 1, length.out = 33L)
+  px <- as.vector(outer(s, diff(x[closed])) + rep(x[closed][-length(closed)], each = length(s)))
+  py <- as.vector(outer(s, diff(y[closed])) + rep(y[closed][-length(closed)], each = length(s)))
+  sides <- c(horizontal = if (right) 2L else 4L, vertical = if (top) 1L else 3L)
+  reach <- corner$inset + corner$side + gap
+  band <- function(v, low) v >= -low + corner$inset - gap & v <= -low + reach
+  need <- c(
+    horizontal = if (any(band(py, reserve[sides[["vertical"]]]))) reach - min(px[band(py, reserve[sides[["vertical"]]])]) else -Inf,
+    vertical = if (any(band(px, reserve[sides[["horizontal"]]]))) reach - min(py[band(px, reserve[sides[["horizontal"]]])]) else -Inf)
+  grow <- need - reserve[sides]
+  # Clear beside or below already: the outline misses the square.
+  if (any(grow <= 0)) return(reserve)
+  k <- which.min(grow)
+  reserve[sides[k]] <- reserve[sides[k]] + grow[k]
+  reserve
 }
 
 guide_visible_3d <- function(guide, params) (guide$part %or3d% guide$axis) %in% params$coord_params$axes
@@ -1300,6 +1493,22 @@ axis_label_priority_3d <- function(n) {
   unique(c(1L, n, between(1L, n)))
 }
 
+# Names of axis guides in the order their labels claim room on the page: the
+# axis that keeps more labels when thinned on its own first, so where the end
+# labels of two axes meet at a shared corner, the one dropped belongs to the
+# axis with fewer, wider spaced labels, whose sequence reads without it.
+# `laid` holds each guide's layout and typography (NULL when not drawn).
+axis_guide_order_3d <- function(guides, laid, viewport) {
+  empty <- matrix(numeric(), 0L, 4L)
+  n <- vapply(names(guides), function(name) {
+    labels <- laid[[name]]$typography$labels
+    if (is.null(labels)) return(0)
+    sum(thin_axis_labels_3d(labels$location, labels$size, laid[[name]]$layout$tangent, empty, viewport,
+      gap = if (isTRUE(guides[[name]]$params$check.overlap)) 1 else 0.5, thin = thin_labels_of_3d(guides[[name]]))$keep)
+  }, numeric(1))
+  names(guides)[order(-n, seq_along(n))]
+}
+
 # Discrete axes keep every label unless check.overlap asks for thinning.
 thin_labels_of_3d <- function(guide) !isTRUE(guide$discrete) || isTRUE(guide$params$check.overlap)
 
@@ -1337,18 +1546,24 @@ furniture_overlay_3d <- function(furniture, scene, theme, obstacles = matrix(num
   centre <- project(frame$bounds())
   page <- new_scene_viewport(fit$viewport$width_mm + sum(fit$reserve[c(2L, 4L)]),
     fit$viewport$height_mm + sum(fit$reserve[c(1L, 3L)]), fit$viewport$dpi)
-  children <- panel_guides; bounds <- list(); occupied <- matrix(numeric(), 0, 4L); label_layout <- list()
+  children <- panel_guides; bounds <- list(); occupied <- matrix(numeric(), 0, 4L); label_layout <- list(); titles <- list()
   add <- function(g) children[[length(children) + 1L]] <<- g
   line <- function(a, b, element) {
     if (visible_element_3d(element)) add(grid::segmentsGrob(a[, 1L], a[, 2L], b[, 1L], b[, 2L], default.units = "mm", gp = line_gp_3d(element)))
   }
-  for (name in names(params$axis_guides)) {
+  laid <- lapply(stats::setNames(nm = names(params$axis_guides)), function(name) {
     guide <- params$axis_guides[[name]]
-    if (!guide_on_box_3d(guide, params)) next
-    m <- fit$metrics[[name]]
+    if (!guide_on_box_3d(guide, params)) return(NULL)
     layout <- axis_layout_3d(frame, guide, project, centre)
-    if (is.null(layout)) next
-    typography <- guide_typography_3d(ctx, guide, m, layout)
+    if (is.null(layout)) return(NULL)
+    list(layout = layout, typography = guide_typography_3d(ctx, guide, fit$metrics[[name]], layout))
+  })
+  for (name in axis_guide_order_3d(params$axis_guides, laid, page)) {
+    if (is.null(laid[[name]])) next
+    guide <- params$axis_guides[[name]]
+    m <- fit$metrics[[name]]
+    layout <- laid[[name]]$layout
+    typography <- laid[[name]]$typography
     n <- length(guide$position)
     if (!is.null(typography$labels) && typography$labels$kind == "text") {
       directions <- rows_of_3d(layout$normals_at(guide$position), n)
@@ -1386,18 +1601,24 @@ furniture_overlay_3d <- function(furniture, scene, theme, obstacles = matrix(num
         }
       }
     }
-    title <- typography$title
-    if (!is.null(title)) {
-      if (title$kind == "text") {
-        size <- title$bounds[3:4] - title$bounds[1:2]
-        location <- clear_label_location_3d(title$location, size, rbind(obstacles, occupied), layout$title$normal)
-        within_page <- function(bounds) all(bounds[1:2] >= 0 & bounds[3:4] <= c(page$width_mm, page$height_mm))
-        if (within_page(title$bounds) && !within_page(c(location - size / 2, location + size / 2))) location <- title$location
-        title$bounds <- title$bounds + rep(location - title$location, 2L)
-        title$location <- location
-      }
-      bounds[[length(bounds) + 1L]] <- title$bounds
-      if (title$kind == "text") add(grid::textGrob(guide$title, title$location[1L], title$location[2L], default.units = "mm", rot = title$angle, gp = text_gp_3d(m$title)))
+    if (!is.null(typography$title)) titles[[length(titles) + 1L]] <- list(title = typography$title, guide = guide, m = m,
+      normal = layout$title$normal)
+  }
+  # Titles are placed once every axis has its labels, so each clears the
+  # labels of all axes, those drawn after its own included.
+  within_page <- function(bounds) all(bounds[1:2] >= 0 & bounds[3:4] <= c(page$width_mm, page$height_mm))
+  for (pending in titles) {
+    title <- pending$title
+    if (title$kind == "text") {
+      cleared <- cleared_title_3d(title, pending$m, pending$normal, rbind(obstacles, occupied))
+      if (!within_page(title$bounds) || within_page(cleared$bounds)) title <- cleared
+      occupied <- rbind(occupied, title$bounds)
+    }
+    bounds[[length(bounds) + 1L]] <- title$bounds
+    if (title$kind == "text") {
+      raise <- (attr(pending$m$title_size, "descent") %or3d% 0)[1L] / 2 * c(-sinpi(title$angle / 180), cospi(title$angle / 180))
+      add(grid::textGrob(pending$guide$title, title$location[1L] + raise[1L], title$location[2L] + raise[2L], default.units = "mm",
+        rot = title$angle, gp = text_gp_3d(pending$m$title)))
     }
   }
   grid::gTree(children = do.call(grid::gList, children), bounds = bounds, label_layout = label_layout,

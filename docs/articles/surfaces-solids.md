@@ -434,6 +434,11 @@ iris_space + stat_ellipsoid_3d(type = "norm", kind = "data",
 measurements, with the flowers shown as
 points.](surfaces-solids_files/figure-html/data-ellipsoids-1.svg)
 
+The confidence ellipsoids below are small on purpose. Each holds the
+species mean with 95% confidence, and with 50 flowers per species the
+standard error of a mean is about a seventh of the spread of the
+flowers, so each ellipsoid is a small solid at the centre of its cloud.
+
 ``` r
 
 iris_space + stat_ellipsoid_3d(type = "norm", kind = "se", level = 0.95,

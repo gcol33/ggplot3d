@@ -28,9 +28,9 @@ parameters, and \code{arrow} replaces the arrowheads of dimension lines.}
 \item{offset}{Displacement of the line from the two ends, a vector
 \code{c(x, y, z)} in fractions of the panel box.}
 
-\item{tip_length}{Length of the bracket tips, and of the extension lines
-beyond the dimension line, in fractions of the panel box. Tips never reach
-past the two ends.}
+\item{tip_length}{Length of the bracket tips in fractions of the panel box;
+extension lines start half this length clear of the two ends. Tips never
+reach past the two ends.}
 }
 \value{
 A ggplot2 layer.
@@ -41,8 +41,8 @@ set off to one side and an optional label at its middle. \code{type = "bracket"}
 draws a bracket whose tips point back at the two ends, as
 \code{ggsignif::geom_signif()} and \code{ggpubr::geom_bracket()} mark compared
 groups. \code{type = "dimension"} draws a dimension line as in technical
-drawing: extension lines from the two ends, and a line with arrowheads
-between them.
+drawing: extension lines from the two ends, and a line between them whose
+arrowheads end on the extension lines.
 }
 \details{
 The offset is in units of the panel box, so \code{offset = c(0, 0, 0.05)} lifts

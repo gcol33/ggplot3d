@@ -116,7 +116,10 @@ test_that("selected panels reflow their aspect and furniture at the widget size"
       expect_equal(panel$reference, complete$reference)
       expect_equal(panel$rect_mm[1:2], c(0, 0))
       expect_equal(panel$rect_mm[3:4], complete$rect_mm[3:4])
-      expect_equal(panel$rect_mm[4] / panel$rect_mm[3], aspect)
+      # The theme aspect ratio shapes the box cell; the guides lie outside it.
+      table <- ggplot2::ggplotGrob(plot)
+      cell <- table$layout[table$layout$name == "panel", ]
+      expect_equal(as.numeric(table$heights[cell$t]) / as.numeric(table$widths[cell$l]), aspect)
       expect_equal(max(panel$rect_mm[3:4] / (size / 96 * 25.4)), 1)
       expect_setequal(decode_column(panel$scene$markers$source_row), which(mtcars$am == 1))
     }

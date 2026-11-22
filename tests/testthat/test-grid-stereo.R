@@ -174,7 +174,7 @@ test_that("anaglyphs composite per channel without usable device blending and wi
     image <- as.list(panel$children)[[1L]]
     expect_s3_class(image, "rastergrob")
     expect_true(image$interpolate)
-    expect_equal(dim(image$raster), c(6, 6) * 40, tolerance = 0.05)
+    expect_equal(max(dim(image$raster)), 6 * 40, tolerance = 0.05)
     rgb <- grDevices::col2rgb(as.vector(image$raster), alpha = TRUE)
     expect_true(any(rgb["red", ] != rgb["green", ]))
     expect_true(all(abs(rgb["green", ] - rgb["blue", ]) <= 1))

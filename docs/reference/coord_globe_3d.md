@@ -47,6 +47,8 @@ coord_globe_3d(
 
   Other arguments to
   [`coord_3d()`](https://gillescolling.com/ggplot3d/reference/coord_3d.md).
+  The graticule stands in for longitude and latitude axes; `axes = "z"`
+  adds an axis for height.
 
 ## Value
 

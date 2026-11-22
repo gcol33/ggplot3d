@@ -261,6 +261,19 @@ pixel, and darkens points by eye-dome lighting, so an unlit cloud shows its
 depth structure. <code>edl</code> (default 1, 0 for none) sets the lighting strength.
 The vector backend draws splats as ordinary points and refuses panels with
 more markers than the option <code>ggplot3d.vector_markers</code> (default 50000).</p>
+<p>Labels on the page (<code>orientation = "screen"</code>) stand for their anchor
+point. A visible label is drawn whole, over the scene. A label whose
+anchor lies behind an opaque face is not drawn, unless that face belongs
+to a closed solid holding the anchor, such as a value printed inside its
+own bar. <code>hidden = "see_through"</code> keeps such a label: the vector backend
+draws the faces in front translucent within the label's box, so the
+label and what lies behind it show through; the raster backends draw the
+label over the scene.</p>
+<p>Labels on the page take two more aesthetics, named as in the 'ggrepel'
+package: <code>bg.colour</code> draws a halo of that colour around the letters, so a
+label stays legible where lines or edges of the scene run under it, and
+<code>bg.r</code> sets the halo radius as a fraction of the height of a capital X
+(default 0.1). The default <code>bg.colour = NA</code> draws no halo.</p>
 <p>Text in a plane: <code>geom_text_3d(orientation = "plane", plane = "xy")</code> lays
 each label flat in the plane through its position spanned by two axes
 (<code>"xy"</code>, <code>"xz"</code> or <code>"yz"</code>), read along the first axis and turned within
@@ -269,6 +282,11 @@ outlines of its font (read with the 'systemfonts' package) into faces that
 the camera foreshortens and that hide and are hidden by the data; <code>size</code>
 is the text size at the camera target. Seen from behind the plane, a
 label reads in the turned direction instead of mirrored.</p>
+<p>Paths and segments accept <code>start_gap</code> and <code>end_gap</code>, a length in
+millimetres or a grid unit (default 0) by which the line starts after its
+first point and ends before its last one on the page; an arrowhead sits at
+the shortened end, so an arrow can stop at the edge of the point it
+points to.</p>
 <p>Normals and up hints refer to positions after scale normalization.
 The frame's local Jacobian followed by aspect scaling transforms plane
 tangents into displayed model space. Their cross product transforms

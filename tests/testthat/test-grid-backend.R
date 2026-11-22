@@ -255,6 +255,63 @@ test_that("split arrows are restricted to original endpoints", {
   })
 })
 
+test_that("a label inside its own bar stays while one behind another bar is removed", {
+  values <- data.frame(x = c(1, 2), y = c(1, 1), z = c(2, 2), label = c("a", "b"))
+  base <- ggplot2::ggplot(values, ggplot2::aes(x, y, z = z)) +
+    geom_col_3d(width = 0.8, depth = 0.8) +
+    geom_text_3d(ggplot2::aes(z = z / 2, label = label))
+  labels <- function(azimuth) {
+    p <- base + coord_3d(azimuth = azimuth, elevation = 0, projection = "orthographic")
+    panel <- grid_test_panels(grid::grid.force(ggplot2::ggplotGrob(p)))[[1L]]
+    f <- panel$scene$fragments
+    text <- which(f$kind == 4L)
+    sum(panel$scene$source$text$layer_id[f$source_index[text]] > 0L)
+  }
+  grid_test_device({
+    expect_equal(labels(0), 1L)
+    expect_equal(labels(90), 2L)
+  })
+})
+
+test_that("a see-through label is drawn in a window where the bar in front turns translucent", {
+  values <- data.frame(x = c(1, 2), y = c(1, 1), z = c(2, 2), label = c("a", "b"))
+  p <- ggplot2::ggplot(values, ggplot2::aes(x, y, z = z)) +
+    geom_col_3d(width = 0.8, depth = 0.8) +
+    geom_text_3d(ggplot2::aes(z = z / 2, label = label), hidden = "see_through") +
+    coord_3d(azimuth = 0, elevation = 0, projection = "orthographic")
+  grid_test_device({
+    panel <- grid_test_panels(grid::grid.force(ggplot2::ggplotGrob(p)))[[1L]]
+    f <- panel$scene$fragments
+    text <- which(f$kind == 4L & panel$scene$source$text$layer_id[f$source_index] > 0L)
+    expect_length(text, 2L)
+    expect_equal(sum(f$hidden[text]), 1L)
+    windows <- Filter(function(g) startsWith(g$name %or3d% "", "see-through-"),
+      as.list(grid::getGrob(panel, "scene-vector-3d")$children))
+    expect_length(windows, 1L)
+  })
+  expect_error(ggplot2::ggplotGrob(ggplot2::ggplot(values, ggplot2::aes(x, y, z = z)) +
+    geom_point_3d(hidden = "see_through") + coord_3d()), "text layers")
+})
+
+test_that("default shadows fall from points and lines onto drawn panes only", {
+  points <- data.frame(x = c(0, 1), y = c(0, 1), z = c(0.5, 1))
+  faces <- function(p) {
+    panel <- grid_test_panels(grid::grid.force(ggplot2::ggplotGrob(p)))[[1L]]
+    length(panel$scene$source$faces$primitive_id)
+  }
+  grid_test_device({
+    p <- ggplot2::ggplot(points, ggplot2::aes(x, y, z = z)) + geom_point_3d()
+    with_floor <- faces(p + coord_3d(panes = "floor", box = "none"))
+    expect_gt(with_floor, faces(p + coord_3d(panes = "floor", box = "none", shadow = NULL)))
+    expect_equal(faces(p + coord_3d(panes = character(), box = "none")),
+      faces(p + coord_3d(panes = character(), box = "none", shadow = NULL)))
+    expect_equal(faces(p + coord_3d(panes = "floor", box = "none", shadow = shadow_3d(casters = "faces"))),
+      faces(p + coord_3d(panes = "floor", box = "none", shadow = NULL)))
+    expect_gt(faces(p + coord_3d(panes = c("back", "floor", "front"), box = "none")),
+      faces(p + coord_3d(panes = c("back", "floor", "front"), box = "none", shadow = NULL)))
+  })
+})
+
 test_that("surface and points share one real depth scene and backend permutation", {
   grid_test_device({
     surface <- expand.grid(x = c(0, 1), y = c(0, 1)); surface$z <- 0.5
@@ -461,7 +518,7 @@ test_that("a short axis under aspect = 'data' keeps label rectangles apart with 
   p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d() +
     coord_3d(aspect = "data") + ggplot2::theme_minimal(base_size = 17) +
     ggplot2::theme(aspect.ratio = 1)
-  grDevices::pdf(tempfile(fileext = ".pdf"), width = 6, height = 5)
+  grDevices::pdf(tempfile(fileext = ".pdf"), width = 5, height = 4)
   panel <- motion_panels_3d(grid::grid.force(ggplot2::ggplotGrob(p)))[[1L]]
   grDevices::dev.off()
   layout <- panel$furniture$label_layout$z
@@ -622,4 +679,19 @@ test_that("opaque surface underlays precede intervening strokes", {
   expect_true(all(lengths(transparent) == 0L))
   layers <- split_underlays_3d(fragments, as.list(1:4), rep(TRUE, 4), c(-1L, -2L, -1L, -2L))
   expect_equal(layers, list(3L, 4L, NULL, NULL))
+})
+
+test_that("default shadows stay off in a panel that holds a surface", {
+  surface <- expand.grid(x = c(0, 1), y = c(0, 1)); surface$z <- 0.5
+  points <- data.frame(x = 0.5, y = 0.5, z = 1)
+  faces <- function(p) {
+    panel <- grid_test_panels(grid::grid.force(ggplot2::ggplotGrob(p)))[[1L]]
+    length(panel$scene$source$faces$primitive_id)
+  }
+  grid_test_device({
+    p <- ggplot2::ggplot(surface, ggplot2::aes(x, y, z = z)) + geom_surface_3d() +
+      geom_point_3d(data = points)
+    expect_equal(faces(p + coord_3d(panes = "floor", box = "none")),
+      faces(p + coord_3d(panes = "floor", box = "none", shadow = NULL)))
+  })
 })

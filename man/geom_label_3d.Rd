@@ -154,7 +154,9 @@ Extra aesthetics of the repel layers: \code{point.size} (size of the data points
 to keep clear of, in the units of the \code{size} aesthetic of points, default
 1.5), \code{segment.colour}, \code{segment.size}, \code{segment.alpha} and
 \code{segment.linetype} (leader colour, width in mm, opacity and line type;
-default the label colour, 0.5, the label opacity and solid).
+default the label colour, 0.5, the label opacity and solid). The text
+repel layer also takes the halo aesthetics \code{bg.colour} and \code{bg.r} of
+\code{\link[=geom_text_3d]{geom_text_3d()}}.
 }
 \examples{
 d <- data.frame(x = c(1, 1.1, 1.2, 2, 3), y = c(1, 1.1, 1, 2, 1),

@@ -11,8 +11,11 @@ docs_setup <- function(legend = "none", ...) {
   # reserves room for both.
   options(ggplot3d.text_scale = 1.05 * 1.07)
   clear <- ggplot2::element_rect(fill = "transparent", colour = NA)
+  # The panel background takes the page colour, which 3D panels use for the
+  # halo behind labels set over data; the site's dark theme swaps it.
+  paper <- ggplot2::element_rect(fill = docs_palette$light[["paper"]], colour = NA)
   ggplot2::theme_set(ggplot2::theme_minimal(base_size = 17) + ggplot2::theme(
-    plot.background = clear, panel.background = clear,
+    plot.background = clear, panel.background = paper,
     legend.background = clear, legend.key = clear,
     legend.box.background = clear, legend.position = legend,
     strip.text = ggplot2::element_text(size = ggplot2::rel(1))

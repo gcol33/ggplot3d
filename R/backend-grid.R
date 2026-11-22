@@ -20,7 +20,10 @@ grid_capabilities_3d <- function() {
        dash_phase = "physical segmented strokes", raster = FALSE)
 }
 
-scene_panel_grob <- function(packets, panel_params, theme, underlay = list(), overlay = list()) {
+# The first `frame_packets` packets come from the frame: guides, whose text
+# keeps clear of the data, which in turn does not give way to them.
+scene_panel_grob <- function(packets, panel_params, theme, underlay = list(), overlay = list(), frame_packets = 0L) {
+  panel_params <- bind_drawn_bounds_3d(panel_params, packets)
   registry <- panel_params$coord_params$frame_registry
   if (is.null(registry)) registry <- new.env(parent = emptyenv())
   if (panel_params$panel_id == 1L || is.null(registry$group)) registry$group <- new.env(parent = emptyenv())
@@ -28,7 +31,7 @@ scene_panel_grob <- function(packets, panel_params, theme, underlay = list(), ov
   if (is.null(attr(group, "fit_cache"))) attr(group, "fit_cache") <- new.env(parent = emptyenv())
   group[[as.character(panel_params$panel_id)]] <- list(params = panel_params, theme = theme)
   grid::gTree(packets = packets, panel_params = panel_params, theme = theme,
-    underlay = underlay, overlay = overlay, frame_group = group, cl = "scene_panel_grob", name = "scene-panel-3d")
+    underlay = underlay, overlay = overlay, frame_group = group, frame_packets = frame_packets, cl = "scene_panel_grob", name = "scene-panel-3d")
 }
 
 #' @importFrom grid makeContent
@@ -57,10 +60,15 @@ makeContent.scene_panel_grob <- function(x) {
   x$packets <- resolve_glyph_packets_3d(x$packets, furniture$camera, furniture$viewport)
   visible_frame <- frame_in_front_3d(furniture$overlay$frame %or3d% FrameBox, furniture$camera,
     frame_basis_3d(furniture$camera, furniture$viewport))
-  obstacles <- if (visible_frame) guide_obstacles_3d(x$packets, furniture_projector_3d(furniture, behind = "na")) else matrix(numeric(), 0L, 4L)
-  furniture$packet <- clear_guide_text_3d(furniture$packet, furniture_projector_3d(furniture), obstacles)
+  frame_guide <- seq_along(x$packets) <= (x$frame_packets %or3d% 0L)
+  pre <- furniture$camera$pre %or3d% diag(4)
+  obstacles <- if (visible_frame) guide_obstacles_3d(x$packets[!frame_guide], furniture_projector_3d(furniture, behind = "na"), pre) else matrix(numeric(), 0L, 4L)
+  halo <- panel_fill_3d(x$theme)
+  project <- furniture_projector_3d(furniture, behind = "na")
+  furniture$packet <- clear_guide_text_3d(furniture$packet, project, obstacles, halo, pre)
+  x$packets[frame_guide] <- lapply(x$packets[frame_guide], clear_guide_text_3d, project = project, obstacles = obstacles, halo = halo, pre = pre)
   if (!is.null(furniture$split)) furniture$split <- lapply(furniture$split,
-    clear_guide_text_3d, project = furniture_projector_3d(furniture), obstacles = obstacles)
+    clear_guide_text_3d, project = project, obstacles = obstacles, halo = halo, pre = pre)
   furniture <- shadow_furniture_3d(furniture, x$packets, x$panel_params)
   x$packets <- depth_cue_packets_3d(x$packets, x$panel_params, furniture$camera, furniture$viewport, x$theme)
   if (!is.null(x$panel_params$coord_params$light$ao) && !backend$type %in% c("pathtrace", "plotter")) {
@@ -199,14 +207,64 @@ text_extent_mm_3d <- function(styles) {
   }, numeric(2)))
 }
 
+# The colour behind a panel's data: the panel background fill, else the plot
+# background fill, else white; a transparent fill does not count.
+panel_fill_3d <- function(theme) {
+  for (name in c("panel.background", "plot.background")) {
+    element <- tryCatch(ggplot2::calc_element(name, theme), error = function(e) NULL)
+    fill <- if (inherits(element, "element_rect") || inherits(element, "ggplot2::element_rect")) element$fill else NULL
+    if (length(fill) == 1L && !is.na(fill) && grDevices::col2rgb(fill, alpha = TRUE)[4L] > 0) return(fill)
+  }
+  "white"
+}
+
+# Halo radius in mm of each text style: halo_r (default 0.1) times the height
+# of a capital X in the style's font, as ggrepel's bg.r; NA without a halo
+# colour.
+text_halo_mm_3d <- function(styles) {
+  colour <- style_value_3d(styles, "halo_colour", NA_character_)
+  ratio <- style_value_3d(styles, "halo_r", 0.1)
+  vapply(seq_len(nrow(styles)), function(i) {
+    if (is.na(colour[i]) || !is.finite(ratio[i]) || ratio[i] <= 0) return(NA_real_)
+    g <- grid::textGrob("X", gp = material_gp_3d(styles[i, , drop = FALSE], 1, 4L))
+    ratio[i] * grid::convertHeight(grid::grobHeight(g), "mm", TRUE)
+  }, numeric(1))
+}
+
+# Halo behind text over busy geometry: sixteen copies of each label in its halo
+# colour, offset around a circle of the halo radius (the shadow text of
+# ggrepel and shadowtext). NULL when no row has a halo.
+text_halo_grob_3d <- function(styles, label, x, y, hjust, vjust, rot, opacity, rows) {
+  radius <- text_halo_mm_3d(styles)
+  rows <- which(rows & is.finite(radius))
+  if (!length(rows)) return(NULL)
+  n <- length(label)
+  if (!grid::is.unit(x)) x <- grid::unit(x, "npc")
+  if (!grid::is.unit(y)) y <- grid::unit(y, "npc")
+  x <- x[rows]; y <- y[rows]
+  gp <- material_gp_3d(styles[rows, , drop = FALSE], rep_len(opacity, n)[rows], 4L)
+  gp$col <- styles$halo_colour[rows]
+  radius <- radius[rows]
+  copies <- lapply(seq(pi / 8, 2 * pi, length.out = 16L), function(theta) {
+    grid::textGrob(label[rows], x + grid::unit(cos(theta) * radius, "mm"), y + grid::unit(sin(theta) * radius, "mm"),
+      hjust = rep_len(hjust, n)[rows], vjust = rep_len(vjust, n)[rows], rot = rep_len(rot, n)[rows], gp = gp)
+  })
+  grid::gTree(children = do.call(grid::gList, copies), vp = grid::viewport(clip = "off"))
+}
+
 # Text at npc anchors. A label is a viewport of the measured box, turned by the
 # text angle about its justified anchor, holding a rounded rectangle and the
-# text inset by the padding.
+# text inset by the padding. Halos of unboxed labels are drawn first, so no
+# halo covers another label's text.
 text_grob_3d <- function(styles, x, y, hjust, vjust, rot, opacity) {
   gp <- material_gp_3d(styles, opacity, 4L)
   label <- text_label_3d(styles)
   boxed <- is.finite(style_value_3d(styles, "label_padding", NA_real_))
-  if (!any(boxed)) return(grid::textGrob(label, x, y, hjust = hjust, vjust = vjust, rot = rot, gp = gp, vp = grid::viewport(clip = "off")))
+  halo <- text_halo_grob_3d(styles, label, x, y, hjust, vjust, rot, opacity, !boxed)
+  if (!any(boxed)) {
+    text <- grid::textGrob(label, x, y, hjust = hjust, vjust = vjust, rot = rot, gp = gp, vp = grid::viewport(clip = "off"))
+    return(if (is.null(halo)) text else grid::gTree(children = grid::gList(halo, text)))
+  }
   n <- length(x)
   hjust <- rep_len(hjust, n); vjust <- rep_len(vjust, n); rot <- rep_len(rot, n); opacity <- rep_len(opacity, n)
   extent <- text_extent_mm_3d(styles)
@@ -228,7 +286,7 @@ text_grob_3d <- function(styles, x, y, hjust, vjust, rot, opacity) {
       width = grid::unit(extent[i, 1L], "mm"), height = grid::unit(extent[i, 2L], "mm"),
       just = c(hjust[i], vjust[i]), angle = rot[i], clip = "off"))
   })
-  grid::gTree(children = do.call(grid::gList, children))
+  grid::gTree(children = do.call(grid::gList, c(if (!is.null(halo)) list(halo), children)))
 }
 
 material_gp_3d <- function(styles, opacity, kind, fill = NULL) {
@@ -415,13 +473,16 @@ mask_path_3d <- function(scene, rows) {
 clip_rule_3d <- function(rule) match(rule, c("evenodd", "winding", "union")) - 1L
 
 # Closed painted paths clipped to a visible footprint, in physical units.
+# `cuts` holds, per path, the directions in millimetres along which its ends
+# are cut (stroke_cuts_3d()).
 clipped_path_grob_3d <- function(x, y, id, clip, viewport, gp, width = 0, cap = 0L, join = 0L, mitre = 10,
-                                 cache = NULL, key = NULL, radii = NULL, fill = gp$col[1L], clip_rule = "evenodd") {
+                                 cache = NULL, key = NULL, radii = NULL, fill = gp$col[1L], clip_rule = "evenodd",
+                                 cuts = NULL) {
   outline <- if (!is.null(cache)) cache[[key]] else NULL
   paths <- grid_clip_paths_cpp(x * viewport$width_mm, y * viewport$height_mm, as.integer(id),
     as.numeric(clip$x) * viewport$width_mm, as.numeric(clip$y) * viewport$height_mm, as.integer(clip$id),
     width, as.integer(cap), as.integer(join), mitre, 25.4 / (viewport$dpi * 4096), outline, radii,
-    if (width > 0) min(0.01, 2.54 / viewport$dpi) else 0, clip_rule_3d(clip_rule))
+    if (width > 0) min(0.01, 2.54 / viewport$dpi) else 0, clip_rule_3d(clip_rule), cuts)
   if (!is.null(cache)) cache[[key]] <- paths$outline
   if (!paths$supported) return(NULL)
   if (!length(paths$x)) return(grid::nullGrob())
@@ -595,6 +656,44 @@ intersect_clips_3d <- function(a, b) {
   grid::pathGrob(p$x, p$y, id = p$id, rule = "winding")
 }
 
+# Cut directions of the paths of a stroke polyline grob `g` drawn for the
+# source polylines `source`: a matrix with one row per path (start x, start y,
+# end x, end y, in millimetres, NA for a capped end), or NULL when no path
+# starts or ends where a source polyline with a cut starts or ends.
+stroke_cuts_3d <- function(scene, source, g, viewport) {
+  tab <- scene$source$polylines
+  if (is.null(tab$cut_start) || !inherits(g, "polyline")) return(NULL)
+  source <- unique(source)
+  source <- source[tab$cut_start[source] > 0L | tab$cut_end[source] > 0L]
+  if (!length(source)) return(NULL)
+  vertex <- scene$source$corners$vertex
+  ends <- rbind(cbind(vertex[tab$offset[source]], tab$cut_start[source], 1L),
+    cbind(vertex[tab$offset[source] + tab$count[source] - 1L], tab$cut_end[source], 2L))
+  ends <- ends[ends[, 2L] > 0L, , drop = FALSE]
+  v <- scene$source$vertices
+  xyzw <- cbind(v$x, v$y, v$z, v$w)
+  camera <- scene$camera_input
+  mm <- screen_positions_homogeneous_3d(xyzw[c(ends[, 1L], ends[, 2L]), , drop = FALSE], camera,
+    frame_basis_3d(camera, viewport)) * rep(c(viewport$width_mm, viewport$height_mm), each = 2L * nrow(ends))
+  at <- mm[seq_len(nrow(ends)), , drop = FALSE]
+  direction <- mm[nrow(ends) + seq_len(nrow(ends)), , drop = FALSE] - at
+  x <- as.numeric(g$x) * viewport$width_mm; y <- as.numeric(g$y) * viewport$height_mm
+  id <- g$id %or3d% rep(1L, length(x))
+  last <- cumsum(rle(id)$lengths); first <- c(1L, utils::head(last, -1L) + 1L)
+  cuts <- matrix(NA_real_, length(first), 4L)
+  tolerance <- 1e-6 * max(viewport$width_mm, viewport$height_mm)
+  for (k in seq_len(nrow(ends))) {
+    if (!all(is.finite(c(at[k, ], direction[k, ]))) || all(direction[k, ] == 0)) next
+    for (side in 1:2) {
+      point <- if (side == 1L) first else last
+      hit <- abs(x[point] - at[k, 1L]) <= tolerance & abs(y[point] - at[k, 2L]) <= tolerance
+      if (ends[k, 3L] == 1L) hit <- hit & (side == 1L) else hit <- hit & (side == 2L)
+      cuts[hit, 2L * side - 1:0] <- rep(direction[k, ], each = sum(hit))
+    }
+  }
+  if (all(is.na(cuts))) NULL else cuts
+}
+
 # Polylines of a run of stroke fragments `rows`, with the stroke's paint:
 # solid strokes as one path per continued chain of fragments, dashed ones as
 # one path per dash.
@@ -614,6 +713,29 @@ stroke_run_grob_3d <- function(scene, rows, s, x, y, counts, starts, viewport) {
     repeated <- rep(join, counts) & sequence(counts) == 1L
     path_x <- x[!repeated]; path_y <- y[!repeated]
     path_counts <- as.vector(rowsum(counts - join, path))
+    # A path whose style changes along it (a colour gradient) splits into
+    # polylines that meet end to end; their butt ends meet at a hairline that
+    # antialiasing paints with the background. Each end that meets an end of
+    # another polyline of the run, in either direction, is drawn on by half a
+    # device pixel along its path, so the two overlap there.
+    ends <- cumsum(path_counts); begins <- ends - path_counts + 1L
+    key <- function(i) paste(round(path_x[i] * 1e9), round(path_y[i] * 1e9))
+    keys <- c(key(begins), key(ends))
+    shared <- keys %in% keys[duplicated(keys)]
+    k <- length(path_counts)
+    if (any(shared)) {
+      reach <- 0.5 * 25.4 / viewport$dpi
+      extend <- function(at, from) {
+        dx <- (path_x[at] - path_x[from]) * viewport$width_mm
+        dy <- (path_y[at] - path_y[from]) * viewport$height_mm
+        len <- sqrt(dx^2 + dy^2); ok <- len > 0
+        path_x[at[ok]] <<- path_x[at[ok]] + dx[ok] / len[ok] * reach / viewport$width_mm
+        path_y[at[ok]] <<- path_y[at[ok]] + dy[ok] / len[ok] * reach / viewport$height_mm
+      }
+      first <- which(shared[seq_len(k)]); last <- which(shared[k + seq_len(k)])
+      extend(begins[first], begins[first] + 1L)
+      extend(ends[last], ends[last] - 1L)
+    }
     npaths <- rep.int(1L, length(lead)); widths <- source[lead]
     gp <- material_gp_3d(slice_rows_3d(s, lead), f$opacity[rows[lead]], 2L)
   } else {
@@ -1050,15 +1172,22 @@ render_scene_grid <- function(scene, viewport, light = NULL, regions = NULL, str
       g <- if (is.null(strokes$polylines[[run]])) stroke_run_grob_3d(scene, rows, s, x, y, counts, starts, viewport) else
         strokes$polylines[[run]]
       gp <- g$gp
+      # A path with a cut end is drawn as its outline, cut along the edge it
+      # ends on.
+      cuts <- stroke_cuts_3d(scene, source, g, viewport)
+      if (!is.null(cuts) && !strokes_only && tab$width_mm[source[1L]] > 0) {
+        if (is.null(clip)) clip <- grid::pathGrob(c(-1, 2, 2, -1), c(-1, -1, 2, 2), id = rep(1L, 4L))
+        strokes$segments[run] <- FALSE
+      } else cuts <- NULL
       if (!is.null(clip) && isTRUE(strokes$segments[run])) {
         g <- stroke_intervals_grob_3d(strokes$intervals[[run]], gp, viewport)
         clip <- NULL
       }
       if (!is.null(clip) && (inherits(g, "null") || tab$width_mm[source[1L]] > 0)) {
         if (inherits(g, "null")) clip <- NULL else {
-          painted <- clipped_path_grob_3d(as.numeric(g$x), as.numeric(g$y), g$id,
+          painted <- clipped_path_grob_3d(as.numeric(g$x), as.numeric(g$y), g$id %or3d% rep(1L, length(g$x)),
             clip, viewport, gp, tab$width_mm[source[1L]], tab$cap[source[1L]],
-            tab$join[source[1L]], tab$mitre_limit[source[1L]], path_cache, key[rows[1L]])
+            tab$join[source[1L]], tab$mitre_limit[source[1L]], if (is.null(cuts)) path_cache, key[rows[1L]], cuts = cuts)
           if (!is.null(painted)) { g <- painted; clip <- NULL } else if (!is.null(caps$mask_type) && !isFALSE(caps$large_definitions)) {
             clip$gp <- grid::gpar(fill = "white", col = NA, alpha = 1)
             g <- grid::grobTree(g, vp = grid::viewport(mask = grid::as.mask(clip, type = caps$mask_type)))
@@ -1088,5 +1217,50 @@ render_scene_grid <- function(scene, viewport, light = NULL, regions = NULL, str
   })
   if (strokes_only) return(plotter_strokes_grob_3d(grobs, runs, scene, viewport))
   grobs <- compact_painted_grobs_3d(grobs)
+  if (caps$clipping_paths) grobs <- c(grobs, see_through_windows_3d(scene, viewport, light))
   grid::gTree(children = do.call(grid::gList, grobs), fragment_runs = runs, capabilities = caps, name = "scene-vector-3d")
+}
+
+# Opacity of the faces in front of a see-through label, within its window.
+see_through_opacity_3d <- 0.3
+
+# Windows of see-through labels whose anchor faces hide: the scene drawn
+# again, clipped to the label's box widened by 1.5 mm, with the faces in front
+# of the anchor (the label's occluders) at a third of their opacity, so the
+# label and what lies behind it read through them. The label, drawn last in
+# the scene, ends each window.
+see_through_windows_3d <- function(scene, viewport, light) {
+  f <- scene$fragments; occ <- scene$occluders
+  labels <- which(f$kind == 4L & f$hidden)
+  if (!length(labels) || !length(occ$fragment)) return(list())
+  tab <- scene$source$text
+  windows <- lapply(labels, function(i) {
+    mine <- occ$fragment == i
+    if (!any(mine)) return(NULL)
+    front <- (f$kind == 1L & f$source_index %in% occ$source_index[mine & occ$kind == 1L]) |
+      (f$kind == 5L & f$source_index %in% occ$source_index[mine & occ$kind == 5L])
+    faded <- scene
+    faded$fragments$opacity[front] <- faded$fragments$opacity[front] * see_through_opacity_3d
+    faded$fragments$hidden[i] <- FALSE
+    others <- which(f$kind == 4L & seq_along(f$kind) != i & f$hidden)
+    faded$draw_order <- faded$draw_order[!faded$draw_order %in% others]
+    source <- f$source_index[i]
+    v <- f$offset[i]
+    box <- see_through_box_3d(scene$vertices$x_npc[v], scene$vertices$y_npc[v], tab$width_mm[source],
+      tab$height_mm[source], tab$hjust[source], tab$vjust[source], tab$angle[source], viewport, pad = 1.5)
+    inner <- render_scene_grid(faded, viewport, light)
+    grid::gTree(children = grid::gList(inner), vp = grid::viewport(clip = box), name = paste0("see-through-", i))
+  })
+  Filter(Negate(is.null), windows)
+}
+
+# The box of a text label of width w and height h mm, justified at its anchor
+# (x, y in npc) and turned by `angle` degrees, widened by `pad` mm, as a
+# polygon in npc.
+see_through_box_3d <- function(x, y, w, h, hjust, vjust, angle, viewport, pad = 0) {
+  u <- c(-hjust * w - pad, (1 - hjust) * w + pad); v <- c(-vjust * h - pad, (1 - vjust) * h + pad)
+  corners <- cbind(u[c(1L, 2L, 2L, 1L)], v[c(1L, 1L, 2L, 2L)])
+  a <- angle * pi / 180
+  turned <- cbind(corners[, 1L] * cos(a) - corners[, 2L] * sin(a), corners[, 1L] * sin(a) + corners[, 2L] * cos(a))
+  grid::polygonGrob(x + turned[, 1L] / viewport$width_mm, y + turned[, 2L] / viewport$height_mm)
 }

@@ -63,16 +63,20 @@ docs_animation("tour")
 
 A hyperplane $w = c$ cuts a four-dimensional solid in a three-dimensional section, as a plane cuts a solid in a polygon. `stat_section_4d()` cuts a mesh of tetrahedral cells. The simplest four-dimensional solid, the 4-simplex, has five vertices and five tetrahedral cells, one for each choice of four vertices.
 
-```{r section, fig.alt = "The section of a four-simplex by the hyperplane w equal to 0.3, a small tetrahedron."}
+A single section is three-dimensional, so on its own it looks like any solid; the fourth dimension shows in how the section changes as the hyperplane moves along w. The four-simplex below has its fifth vertex at w = 1. Three hyperplanes cut it at w = 0, 0.3 and 0.6, drawn in blue, green and orange.
+
+```{r section, fig.alt = "Three sections of a four-simplex by the hyperplanes w equal to 0, 0.3 and 0.6: nested tetrahedra in blue, green and orange that shrink toward one corner."}
 simplex <- data.frame(x = c(0, 1, 0, 0, 0), y = c(0, 0, 1, 0, 0),
                       z = c(0, 0, 0, 1, 0), w = c(0, 0, 0, 0, 1))
 cells <- t(utils::combn(5, 4))
 ggplot(simplex, aes(x, y, z = z, w = w)) +
-  stat_section_4d(cells = cells, offset = 0.3, fill = "#3F7A3D") +
+  stat_section_4d(cells = cells, offset = 0, fill = "#2E6F9E", alpha = 0.25) +
+  stat_section_4d(cells = cells, offset = 0.3, fill = "#3F7A3D", alpha = 0.45) +
+  stat_section_4d(cells = cells, offset = 0.6, fill = "#9E5E0F") +
   coord_3d()
 ```
 
-At `offset = 0.3` the hyperplane cuts four of the five cells, and their sections close up into a tetrahedron. Moving the offset slides the hyperplane through the solid, and the section shrinks to a point as it leaves.
+At w = 0 the hyperplane holds the four vertices with w = 0, and the section is the simplex's base tetrahedron. Above it the hyperplane cuts four of the five cells, and their sections close up into a smaller tetrahedron whose edges shrink by the factor 1 − w. At w = 1 only the fifth vertex is left: the section shrinks to a point as the hyperplane leaves the solid, as a sphere passing through a plane leaves a shrinking circle.
 
 ## Regular tilings
 

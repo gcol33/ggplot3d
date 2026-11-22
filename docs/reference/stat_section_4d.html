@@ -3,11 +3,17 @@
 interpolates shared mesh edges once, and triangulates the resulting
 three-dimensional section. Cells lying entirely in the section contribute
 their boundary triangles; shared internal triangles are removed. The
-output basis is an orthonormal basis of the hyperplane's direction space."><meta property="og:description" content="Cuts each tetrahedral boundary cell by dot(normal, position)=offset,
+output basis is an orthonormal basis of the hyperplane's direction space:
+by default the three coordinate axes least aligned with the normal, in
+their order, projected onto the hyperplane and orthonormalised, so a
+hyperplane w = c keeps x, y and z."><meta property="og:description" content="Cuts each tetrahedral boundary cell by dot(normal, position)=offset,
 interpolates shared mesh edges once, and triangulates the resulting
 three-dimensional section. Cells lying entirely in the section contribute
 their boundary triangles; shared internal triangles are removed. The
-output basis is an orthonormal basis of the hyperplane's direction space."><meta property="og:image" content="https://gillescolling.com/ggplot3d/logo.svg"><script>
+output basis is an orthonormal basis of the hyperplane's direction space:
+by default the three coordinate axes least aligned with the normal, in
+their order, projected onto the hyperplane and orthonormalised, so a
+hyperplane w = c keeps x, y and z."><meta property="og:image" content="https://gillescolling.com/ggplot3d/logo.svg"><script>
 (function () {
   var D = String.fromCharCode(36);
   window.MathJax = {
@@ -159,7 +165,10 @@ math[display="block"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
 interpolates shared mesh edges once, and triangulates the resulting
 three-dimensional section. Cells lying entirely in the section contribute
 their boundary triangles; shared internal triangles are removed. The
-output basis is an orthonormal basis of the hyperplane's direction space.</p>
+output basis is an orthonormal basis of the hyperplane's direction space:
+by default the three coordinate axes least aligned with the normal, in
+their order, projected onto the hyperplane and orthonormalised, so a
+hyperplane w = c keeps x, y and z.</p>
     </div>
 
     <div class="section level2">

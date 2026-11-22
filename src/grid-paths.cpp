@@ -3,6 +3,7 @@
 #include "shade/read.h"
 #include <unordered_map>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -67,29 +68,61 @@ static inline Clipper2Lib::PathD circle_path(const Clipper2Lib::PointD& p, doubl
   return ring;
 }
 
+// Corner of a stroke end cut along direction (dx, dy): where the stroke edge
+// on side `side` (+1 left, -1 right of u) meets the line through p along the
+// cut, moved at most `mitre` radii along u and at most `inward` into the
+// stroke.
+static inline Clipper2Lib::PointD cut_corner(const Clipper2Lib::PointD& p, const Clipper2Lib::PointD& u,
+                                            double dx, double dy, int side, double radius, double mitre,
+                                            double inward) {
+  double along = u.x * dx + u.y * dy, across = -u.y * dx + u.x * dy;
+  double reach = mitre * radius;
+  double t = across != 0 ? side * radius * along / across : (along * side >= 0 ? reach : -reach);
+  t = std::max(-reach, std::min(reach, t));
+  if (inward > 0) t = std::min(t, inward); else t = std::max(t, inward);
+  return Clipper2Lib::PointD(p.x + t * u.x - side * u.y * radius, p.y + t * u.y + side * u.x * radius);
+}
+
+// Outline of each path stroked at `radius`. cut holds, per path, the
+// directions (start x, start y, end x, end y) along which its ends are cut
+// instead of capped, NaN for a capped end.
 Clipper2Lib::PathsD stroke_paths(const Clipper2Lib::PathsD& input, double radius,
-                                int cap, int join, double mitre, double tolerance) {
+                                int cap, int join, double mitre, double tolerance,
+                                const std::vector<std::array<double, 4>>& cut = {}) {
   using namespace Clipper2Lib;
   PathsD parts;
   auto append = [&](PathD ring) {
     if (!IsPositive(ring)) std::reverse(ring.begin(), ring.end());
     parts.push_back(std::move(ring));
   };
-  for (const auto& path : input) {
+  for (size_t k = 0; k < input.size(); ++k) {
+    const auto& path = input[k];
     if (path.size() < 2) continue;
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const std::array<double, 4> ends = k < cut.size() ? cut[k] : std::array<double, 4>{nan, nan, nan, nan};
+    const bool cut_start = R_finite(ends[0]) && R_finite(ends[1]), cut_end = R_finite(ends[2]) && R_finite(ends[3]);
     std::vector<PointD> direction;
     for (size_t i = 1; i < path.size(); ++i) {
       const auto& a = path[i - 1]; const auto& b = path[i];
       double dx = b.x - a.x, dy = b.y - a.y, length = std::hypot(dx, dy);
       PointD u(dx / length, dy / length); direction.push_back(u);
       PointD n(-u.y * radius, u.x * radius);
-      append({{a.x - n.x, a.y - n.y}, {b.x - n.x, b.y - n.y},
-              {b.x + n.x, b.y + n.y}, {a.x + n.x, a.y + n.y}});
+      PointD a_right(a.x - n.x, a.y - n.y), a_left(a.x + n.x, a.y + n.y);
+      PointD b_right(b.x - n.x, b.y - n.y), b_left(b.x + n.x, b.y + n.y);
+      if (i == 1 && cut_start) {
+        a_right = cut_corner(a, u, ends[0], ends[1], -1, radius, mitre, length);
+        a_left = cut_corner(a, u, ends[0], ends[1], 1, radius, mitre, length);
+      }
+      if (i + 1 == path.size() && cut_end) {
+        b_right = cut_corner(b, u, ends[2], ends[3], -1, radius, mitre, -length);
+        b_left = cut_corner(b, u, ends[2], ends[3], 1, radius, mitre, -length);
+      }
+      append({a_right, b_right, b_left, a_left});
     }
     for (size_t i = 0; i < path.size(); ++i) {
       const auto& p = path[i];
       if (i == 0 || i + 1 == path.size()) {
-        if (cap == 0) continue;
+        if (cap == 0 || (i == 0 && cut_start) || (i > 0 && cut_end)) continue;
         const auto& u = direction[i == 0 ? 0 : direction.size() - 1];
         if (cap == 1) {
           double start = std::atan2(u.y, u.x) + (i == 0 ? 0.5 : -0.5) * std::acos(-1.0);
@@ -136,12 +169,15 @@ Clipper2Lib::PathsD stroke_paths(const Clipper2Lib::PathsD& input, double radius
 // Painted outlines intersected with a visible footprint, in the units of the
 // coordinates. `mask_rule` reads the footprint rings even-odd (0), by nonzero
 // winding (1), or as the union of the rings whatever their orientation (2).
+// `cuts`, one row per path in the order of their first point, holds the
+// directions along which path ends are cut (see stroke_paths()).
 // [[Rcpp::export(rng = false)]]
 Rcpp::List grid_clip_paths_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::IntegerVector id,
                               Rcpp::NumericVector mask_x, Rcpp::NumericVector mask_y, Rcpp::IntegerVector mask_id,
                               double width, int cap, int join, double mitre, double tolerance,
                               SEXP outline = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> radii = R_NilValue,
-                              double simplify = 0, int mask_rule = 0) {
+                              double simplify = 0, int mask_rule = 0,
+                              Rcpp::Nullable<Rcpp::NumericMatrix> cuts = R_NilValue) {
   using namespace Clipper2Lib;
   if (!R_finite(simplify) || simplify < 0) Rcpp::stop("Invalid path simplification tolerance.");
   if (mask_rule < 0 || mask_rule > 2) Rcpp::stop("Invalid footprint fill rule.");
@@ -163,9 +199,16 @@ Rcpp::List grid_clip_paths_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcp
     } else if (width > 0) {
       if (cap < 0 || cap > 2 || join < 0 || join > 2 || !R_finite(width) || !R_finite(tolerance) || tolerance <= 0)
         Rcpp::stop("Invalid stroke outline parameters.");
+      std::vector<std::array<double, 4>> ends;
+      if (cuts.isNotNull()) {
+        Rcpp::NumericMatrix c(cuts);
+        if (c.ncol() != 4 || c.nrow() != static_cast<int>(input.size())) Rcpp::stop("Invalid stroke cut directions.");
+        for (int k = 0; k < c.nrow(); ++k) ends.push_back({c(k, 0), c(k, 1), c(k, 2), c(k, 3)});
+      }
       for (const auto& path : input) if (!stroke_supported(path, width / 2)) paint->supported = false;
-      for (const auto& path : input) if (paint->supported)
-        paint->groups.push_back(stroke_paths({path}, width / 2, cap, join, mitre, tolerance));
+      for (size_t k = 0; k < input.size(); ++k) if (paint->supported)
+        paint->groups.push_back(stroke_paths({input[k]}, width / 2, cap, join, mitre, tolerance,
+          k < ends.size() ? std::vector<std::array<double, 4>>{ends[k]} : std::vector<std::array<double, 4>>{}));
     } else paint->groups.push_back(Union(input, FillRule::EvenOdd, 8));
   }
   std::vector<double> xx, yy;

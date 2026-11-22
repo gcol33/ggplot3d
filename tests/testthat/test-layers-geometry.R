@@ -280,3 +280,20 @@ test_that("new geometry layers render through the common scene backend", {
     unlink(file)
   }
 })
+
+test_that("the top filled contour band includes cells at the maximum", {
+  surface <- expand.grid(x = seq(-2, 2, length.out = 10), y = seq(-2, 2, length.out = 10))
+  surface$z <- with(surface, exp(-(x^2 + y^2) / 2))
+  built <- ggplot2::ggplot_build(ggplot2::ggplot(surface, ggplot2::aes(x, y, z = z)) +
+    geom_contour_filled_3d(bins = 4) + coord_3d())
+  bands <- built$data[[1L]]
+  top <- bands[bands$level_high == max(bands$level_high), , drop = FALSE]
+  area <- sum(vapply(split(top, top$group), function(g) {
+    abs(sum(g$x * c(g$y[-1L], g$y[1L]) - c(g$x[-1L], g$x[1L]) * g$y)) / 2
+  }, numeric(1)))
+  expect_gt(area, 0)
+  inside <- vapply(split(top, top$group), function(g) {
+    max(abs(g$x)) <= 0.23 && max(abs(g$y)) <= 0.23
+  }, logical(1))
+  expect_true(any(inside))
+})

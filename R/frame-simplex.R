@@ -52,7 +52,7 @@ FrameSimplex <- ggplot2::ggproto("FrameSimplex", Frame3D,
     part <- guide$part %or3d% guide$axis
     spec <- self$axes[[part]]
     if (is.null(spec)) return(Frame3D$axis_candidates(guide))
-    candidates <- lapply(spec, function(s) list(start = s$start, end = s$end,
+    candidates <- lapply(spec, function(s) list(start = s$start, end = s$end, outward = s$outward,
       title = if (is.null(s$vertex)) NULL else list(type = "vertex", at = s$vertex)))
     attr(candidates, "auto") <- if (identical(part, "z")) "outer" else "lower"
     candidates
@@ -106,10 +106,14 @@ frame_ternary_3d <- function() {
     edge(c(A, 0), c(B, 0), c("floor", "ab")), edge(c(B, 0), c(C, 0), c("floor", "bc")), edge(c(C, 0), c(A, 0), c("floor", "ca")),
     edge(c(A, 1), c(B, 1), c("top", "ab")), edge(c(B, 1), c(C, 1), c("top", "bc")), edge(c(C, 1), c(A, 1), c("top", "ca")),
     edge(c(A, 0), c(A, 1), c("ab", "ca")), edge(c(B, 0), c(B, 1), c("ab", "bc")), edge(c(C, 0), c(C, 1), c("bc", "ca")))
+  # A part runs along the triangle edge where the next part is zero, on the
+  # floor or on the top, whichever lies on the outline of the prism; its
+  # ticks and labels stand outside the triangle, away from its centroid.
+  part_axis <- function(p, q) lapply(c(0, 1), function(z) {
+    list(start = c(p, z), end = c(q, z), vertex = c(q, z), outward = c((p + q) / 2 - (A + B + C) / 3, 0))
+  })
   axes <- list(
-    a = list(list(start = c(B, 0), end = c(A, 0), vertex = c(A, 0))),
-    b = list(list(start = c(C, 0), end = c(B, 0), vertex = c(B, 0))),
-    c = list(list(start = c(A, 0), end = c(C, 0), vertex = c(C, 0))),
+    a = part_axis(B, A), b = part_axis(C, B), c = part_axis(A, C),
     z = list(list(start = c(A, 0), end = c(A, 1)), list(start = c(B, 0), end = c(B, 1)), list(start = c(C, 0), end = c(C, 1))))
   ggplot2::ggproto(NULL, FrameSimplex, name = "ternary", parts = c("a", "b", "c"),
     linear_map = linear_map, origin = c(v["c", ], 0), axes = axes,

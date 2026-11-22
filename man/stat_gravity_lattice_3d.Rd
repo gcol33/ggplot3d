@@ -38,7 +38,8 @@ nodes.}
 }
 \value{
 A path layer, or a point layer for nodes, with computed variables
-r (coordinate radius) and lapse sqrt(1-rs/r), the rate of a static clock
+r (coordinate distance from the nearest mass) and lapse sqrt(1-rs/r)
+(sqrt(1-sum rs_i/r_i) for several masses), the rate of a static clock
 relative to one far from the mass.
 }
 \description{
@@ -53,6 +54,16 @@ true; tangential lengths are not, since the curved slice has no
 distance-preserving map into flat space. Points inside rs, or whose drawn
 radius would be negative, are dropped. rs=0 gives the flat lattice; map rs
 and facet on it to compare.
+}
+\details{
+Several masses are the rows of one group, with their centres mapped to x,
+y and z and their radii to rs. Each moves the lattice as above about its
+own centre, measured from the sphere about it through the farthest corner;
+their displacements add, and so do their potentials in the lapse
+sqrt(1 - sum rs_i/r_i). This superposition is the weak-field limit, close
+where each mass is small against its distance from the others: no exact
+static solution holds two free masses. Mapping a time to frames of
+\code{\link[=animate_3d]{animate_3d()}} moves the masses.
 }
 \examples{
 ggplot2::ggplot()+stat_gravity_lattice_3d(rs=.3,breaks=4,n=8)+coord_3d()

@@ -42,10 +42,16 @@ and text to one. Common columns include count, primitive_id, layer_id,
 source_row, style_id, role, partition and opacity. Markers also require
 footprint_id. Faces may carry logical coverage_opaque (default TRUE):
 whether their entire area is opaque when opacity is 1. Text sizes use
-width_mm and height_mm. Polylines take an
+width_mm and height_mm; text may carry logical see_through (default
+FALSE): a label whose anchor an opaque face hides is kept, with those faces
+as its occluders, instead of being removed. Polylines take an
 optional mask_width_mm, at least width_mm and by default equal to it: the
 width of the band in which the line hides what lies behind it, while the
-line itself is drawn at width_mm (a haloed line, Appel 1967).}
+line itself is drawn at width_mm (a haloed line, Appel 1967). Polylines
+may also carry integer cut_start and cut_end: a vertex, other than the
+polyline's first (last) one, on the line along which the stroke's start
+(end) is cut, so the end follows an edge the line ends on instead of
+taking the line cap; 0 (the default) for an ordinary cap.}
 
 \item{footprints}{Marker shapes: kind (1 for ellipse, 2 for polygon), offset,
 count, radius_x_mm, radius_y_mm and angle.}

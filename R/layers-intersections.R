@@ -42,7 +42,40 @@ mesh_intersection_curves_3d <- function(data, tolerance) {
   scale <- max(apply(a$xyz,2L,function(x) diff(range(x))))
   tolerance <- tolerance * if (scale > 0) scale else 1
   out <- geometry_intersections_cpp(a$xyz,a$triangles,as.integer(a$parent),tolerance)
-  intersection_paths_3d(out,tolerance)
+  intersection_end_cuts_3d(intersection_paths_3d(out,tolerance),a,tolerance)
+}
+
+# An intersection curve that leaves the mesh ends on a boundary edge of one
+# of the two faces it lies on. That end is cut along the edge: .cut_x,
+# .cut_y, .cut_z on the path's first or last row hold the edge's far vertex.
+# Closed curves and ends inside the mesh (junctions) keep the line cap.
+intersection_end_cuts_3d <- function(paths, a, tolerance) {
+  if (is.null(paths) || !nrow(paths)) return(paths)
+  paths$.cut_x <- paths$.cut_y <- paths$.cut_z <- NA_real_
+  tri <- a$triangles
+  edge_key <- function(i, j) paste(pmin(i, j), pmax(i, j))
+  keys <- c(edge_key(tri[, 1L], tri[, 2L]), edge_key(tri[, 2L], tri[, 3L]), edge_key(tri[, 3L], tri[, 1L]))
+  boundary <- names(which(table(keys) == 1L))
+  scale <- max(apply(a$xyz, 2L, function(x) diff(range(x))), 0)
+  reach <- max(1e3 * tolerance, 1e-9 * scale)
+  xyz <- as.matrix(paths[c("x", "y", "z")])
+  for (rows in split(seq_len(nrow(paths)), paths$group)) {
+    ends <- c(rows[1L], rows[length(rows)])
+    if (max(abs(xyz[ends[1L], ] - xyz[ends[2L], ])) <= reach) next
+    for (r in ends) {
+      best <- Inf; far <- NULL
+      for (t in which(a$parent %in% c(paths$face1[r], paths$face2[r]))) for (k in 1:3) {
+        i <- tri[t, k]; j <- tri[t, k %% 3L + 1L]
+        if (!edge_key(i, j) %in% boundary) next
+        p <- a$xyz[i, ]; q <- a$xyz[j, ]; d <- q - p
+        s <- max(0, min(1, sum((xyz[r, ] - p) * d) / sum(d^2)))
+        gap <- sqrt(sum((xyz[r, ] - p - s * d)^2))
+        if (gap < best) { best <- gap; far <- if (s < 0.5) q else p }
+      }
+      if (best <= reach) paths[r, c(".cut_x", ".cut_y", ".cut_z")] <- as.list(far)
+    }
+  }
+  paths
 }
 
 StatSelfIntersection3D <- ggplot2::ggproto("StatSelfIntersection3D", StatMesh3D,

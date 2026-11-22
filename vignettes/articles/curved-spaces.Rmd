@@ -64,7 +64,7 @@ chords <- data.frame(x = 0.7 * cos(ends), y = 0.7 * sin(ends),
 ggplot(chords, aes(x, y, z = z, group = id)) +
   geom_path_3d(colour = "#2E6F9E", linewidth = 1) +
   coord_hyperbolic_3d(model = "poincare", extent = 1,
-                      distance_breaks = c(0.5, 1, 1.5), elevation = 60, zoom = 1.4)
+                      distance_breaks = c(0.5, 1, 1.5), elevation = 60, zoom = 1.15)
 ```
 
 `distance_breaks` draws circles at the given hyperbolic distances from the origin, so equal steps in distance appear ever closer together toward the rim. `inside = TRUE` with an `observer` renders the view from a point inside the space.
@@ -134,11 +134,36 @@ spaces <- data.frame(rs = c(0, 0.3), space = c("Flat space", "Schwarzschild, rs 
 ggplot(spaces, aes(rs = rs, colour = after_stat(lapse))) +
   stat_gravity_lattice_3d(breaks = 4, linewidth = 0.6) +
   stat_gravity_lattice_3d(breaks = 4, what = "nodes", size = 1.2) +
-  annotate("point", x = 0, y = 0, z = 0, colour = "#9E5E0F", size = 4) +
+  annotate_3d("point", x = 0, y = 0, z = 0, colour = "#9E5E0F", size = 4) +
   scale_colour_gradient(low = "#B5342B", high = "#2E6F9E", limits = c(0, 1),
                         name = "Clock rate") +
   facet_wrap(~space) +
   coord_3d(axes = character(), panes = character(), box = "none")
+```
+
+Several masses are several rows of one group, their centres mapped to `x`, `y` and `z` and their radii to `rs`. Each pulls the lattice toward itself as a single mass does, and the pulls and the slowing of clocks add up. Adding them is the weak-field approximation, close while each mass is small against its distance from the other; no exact solution holds two free masses still. Below, a moon circles an earth. Its `rs` is a quarter of the earth's instead of the true 1/81, so that its pull shows; one row per body and frame, and `animate_3d(time = "frame")`, move it around the orbit.
+
+```{r earth-moon, eval = FALSE}
+orbit <- do.call(rbind, lapply(0:23, function(i) {
+  angle <- 2 * pi * i / 24
+  data.frame(frame = i, body = c("earth", "moon"),
+             x = c(0, 0.62 * cos(angle)), y = c(0, 0.62 * sin(angle)), z = 0,
+             rs = c(0.24, 0.06), size = c(4, 2.5))
+}))
+pull <- ggplot(orbit, aes(x, y, z = z, rs = rs, group = frame)) +
+  stat_gravity_lattice_3d(aes(colour = after_stat(lapse)), breaks = 5, n = 10,
+                          linewidth = 0.5) +
+  geom_point_3d(aes(size = size), colour = "#9E5E0F") +
+  scale_size_identity() +
+  scale_colour_gradient(low = "#B5342B", high = "#2E6F9E", limits = c(0.4, 1),
+                        name = "Clock rate") +
+  coord_3d(elevation = 35, axes = character(), panes = character(), box = "none")
+animate_3d(pull, time = "frame", fps = 8, format = "gif",
+           width = 600, height = 480, dpi = 100)
+```
+
+```{r earth-moon-show, echo = FALSE, eval = requireNamespace("ragg", quietly = TRUE), fig.alt = "A cubic lattice pulled toward an earth at its centre and toward a smaller moon circling it, the lattice lines bending after the moon as it moves and turning red near both bodies where clocks run slow."}
+docs_animation("earth-moon")
 ```
 
 `stat_geodesic_ode_3d()` integrates the orbit of a test particle in the equatorial plane for a given mass `M`, angular momentum `L` and starting inverse radius `u0`. The orbit below precesses: each pass closest to the mass occurs at a later angle.

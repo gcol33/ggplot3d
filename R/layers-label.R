@@ -65,7 +65,9 @@ GeomLabelRepel3D <- ggplot2::ggproto("GeomLabelRepel3D", ggplot2::GeomLabel)
 #' to keep clear of, in the units of the `size` aesthetic of points, default
 #' 1.5), `segment.colour`, `segment.size`, `segment.alpha` and
 #' `segment.linetype` (leader colour, width in mm, opacity and line type;
-#' default the label colour, 0.5, the label opacity and solid).
+#' default the label colour, 0.5, the label opacity and solid). The text
+#' repel layer also takes the halo aesthetics `bg.colour` and `bg.r` of
+#' [geom_text_3d()].
 #' @return A ggplot2 layer.
 #' @examples
 #' d <- data.frame(x = c(1, 1.1, 1.2, 2, 3), y = c(1, 1.1, 1, 2, 1),
@@ -149,7 +151,8 @@ repel_parameters_3d <- function() {
   repel_settings_3d(0.25, 1e-6, 0.5, 1, 1, Inf, 10000, 10, 0, 0, c(NA, NA), c(NA, NA), "both", NA)
 }
 
-repel_aesthetics_3d <- c("point.size", "segment.colour", "segment.size", "segment.alpha", "segment.linetype")
+repel_aesthetics_3d <- c("point.size", "segment.colour", "segment.size", "segment.alpha", "segment.linetype",
+  text_halo_aesthetics_3d)
 
 column_or_3d <- function(data, name, default) {
   value <- data[[name]]

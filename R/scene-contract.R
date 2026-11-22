@@ -38,6 +38,8 @@ scene_optional_schemas <- function() {
                    red = "double", green = "double", blue = "double",
                    alpha = "double", u = "double", v = "double"),
        faces = c(coverage_opaque = "logical"),
+       polylines = c(cut_start = "integer", cut_end = "integer"),
+       text = c(see_through = "logical"),
        quadrics = c(clip_data = "logical"))
 }
 
@@ -45,6 +47,15 @@ scene_table_columns <- function(x, schema, optional, name) {
   extra <- setdiff(names(x), names(schema))
   scene_assert(all(extra %in% names(optional)), paste(name, "has unknown columns"))
   c(schema, optional[names(optional) %in% extra])
+}
+
+# Clears the end cuts of the polyline rows (logical or index vectors) whose
+# first (`start`) or last (`end`) corner is no longer the end its cut was given
+# for.
+clear_polyline_cuts_3d <- function(line, start, end = start) {
+  if (!is.null(line$cut_start)) line$cut_start[start] <- 0L
+  if (!is.null(line$cut_end)) line$cut_end[end] <- 0L
+  line
 }
 
 scene_assert <- function(ok, message) {
@@ -114,10 +125,16 @@ scene_table <- function(x, schema, defaults, name, optional = character()) {
 #'   source_row, style_id, role, partition and opacity. Markers also require
 #'   footprint_id. Faces may carry logical coverage_opaque (default TRUE):
 #'   whether their entire area is opaque when opacity is 1. Text sizes use
-#'   width_mm and height_mm. Polylines take an
+#'   width_mm and height_mm; text may carry logical see_through (default
+#'   FALSE): a label whose anchor an opaque face hides is kept, with those faces
+#'   as its occluders, instead of being removed. Polylines take an
 #'   optional mask_width_mm, at least width_mm and by default equal to it: the
 #'   width of the band in which the line hides what lies behind it, while the
-#'   line itself is drawn at width_mm (a haloed line, Appel 1967).
+#'   line itself is drawn at width_mm (a haloed line, Appel 1967). Polylines
+#'   may also carry integer cut_start and cut_end: a vertex, other than the
+#'   polyline's first (last) one, on the line along which the stroke's start
+#'   (end) is cut, so the end follows an edge the line ends on instead of
+#'   taking the line cap; 0 (the default) for an ordinary cap.
 #' @param quadrics Analytic primitives, each a unit primitive of `kind` (1
 #'   sphere, 2 cylinder, 3 cone) placed by an affine map into normalised panel
 #'   coordinates: `transform_1` to `transform_16`, the column-major entries of
@@ -300,6 +317,8 @@ validate_scene_packet <- function(packet) {
   line <- packet$polylines
   scene_assert(all(line$mask_width_mm >= line$width_mm),
                "polyline mask_width_mm must be at least width_mm")
+  scene_assert(all(c(line$cut_start, line$cut_end) >= 0L & c(line$cut_start, line$cut_end) <= nv),
+               "polyline cut_start and cut_end must reference vertices or be 0")
   scene_assert(all(line$width_mm >= 0 & line$mitre_limit >= 1) &&
                  all(line$cap %in% 0:2) && all(line$join %in% 0:2) &&
                  all(line$hidden %in% 0:2), "invalid polyline footprint or policy")
@@ -590,6 +609,56 @@ engine_threads <- function() {
 # TRUE, depth-scene lines lose the parts that opaque faces hide and are
 # ordered as their centre lines, for a backend that strokes them at full width
 # along the visible centre line (see postpone_strokes_3d()).
+# Packet whose polylines with a style gap_start_mm or gap_end_mm start or end
+# that many millimetres short of their first or last vertex on the page: the
+# end vertex moves along its 3D segment to the point that projects at that
+# distance, so the stroke, its arrowhead and its depth order all follow.
+trim_polyline_gaps_3d <- function(packet, camera, viewport) {
+  lines <- packet$polylines; styles <- packet$styles
+  if (!length(lines$offset) || is.null(styles$gap_start_mm)) return(packet)
+  row <- match(lines$style_id, styles$style_id)
+  gap <- cbind(styles$gap_start_mm[row], styles$gap_end_mm[row])
+  gap[!is.finite(gap)] <- 0
+  if (!any(gap > 0)) return(packet)
+  basis <- frame_basis_3d(camera, viewport)
+  v <- packet$vertices
+  w <- v$w %or3d% rep(1, length(v$x))
+  xyzw <- cbind(v$x, v$y, v$z, w)
+  mm <- c(viewport$width_mm, viewport$height_mm)
+  page <- function(p) sweep(screen_positions_homogeneous_3d(p, camera, basis), 2L, mm, "*")
+  corners <- packet$corners
+  for (side in 1:2) {
+    i <- which(gap[, side] > 0 & lines$count >= 2L)
+    if (!length(i)) next
+    end <- lines$offset[i] + if (side == 1L) 0L else lines$count[i] - 1L
+    inner <- end + if (side == 1L) 1L else -1L
+    a <- xyzw[corners$vertex[end], , drop = FALSE]
+    b <- xyzw[corners$vertex[inner], , drop = FALSE]
+    pa <- page(a)
+    reach <- sqrt(rowSums((page(b) - pa)^2))
+    ok <- is.finite(reach) & reach > gap[i, side]
+    if (!any(ok)) next
+    i <- i[ok]; end <- end[ok]; a <- a[ok, , drop = FALSE]; b <- b[ok, , drop = FALSE]; pa <- pa[ok, , drop = FALSE]
+    lo <- numeric(length(i)); hi <- rep(1, length(i))
+    for (step in 1:40) {
+      t <- (lo + hi) / 2
+      d <- sqrt(rowSums((page(a + t * (b - a)) - pa)^2))
+      far <- !is.finite(d) | d > gap[i, side]
+      hi[far] <- t[far]; lo[!far] <- t[!far]
+    }
+    moved <- a + (lo + hi) / 2 * (b - a)
+    ids <- length(v$x) + seq_along(i)
+    v$x <- c(v$x, moved[, 1L]); v$y <- c(v$y, moved[, 2L]); v$z <- c(v$z, moved[, 3L])
+    if (!is.null(v$w)) v$w <- c(v$w, moved[, 4L])
+    xyzw <- rbind(xyzw, moved)
+    # Each moved end takes a vertex of its own, so a vertex shared with other
+    # primitives stays where it is.
+    corners$vertex[end] <- ids
+  }
+  packet$vertices <- v; packet$corners <- corners
+  packet
+}
+
 scene_compile <- function(packet, camera = new_camera_3d(), viewport, stable_partition = FALSE,
                           centreline_strokes = FALSE) {
   scene_assert(identical(names(viewport), c("width_mm", "height_mm", "dpi")),
@@ -599,6 +668,7 @@ scene_compile <- function(packet, camera = new_camera_3d(), viewport, stable_par
   limit <- scene_cache_limit()
   if (limit == 0) scene_cache$entries <- list()
   options <- c(stable_partition = isTRUE(stable_partition), centreline_strokes = isTRUE(centreline_strokes))
+  packet <- trim_polyline_gaps_3d(packet, camera, viewport)
   cached <- scene_cache_find(packet, camera, viewport, options)
   if (!is.null(cached)) return(cached)
   validate_scene_packet(packet)

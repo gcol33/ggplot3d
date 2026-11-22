@@ -44,7 +44,7 @@ coord_3d(
   isometry = NULL,
   munch_tolerance = 0.001,
   munch_max_depth = 9L,
-  shadow = NULL,
+  shadow = "auto",
   depth_cue = NULL,
   edges = NULL,
   outline = NULL
@@ -147,7 +147,10 @@ fractions, used for geodesic subdivision. The default is 0.001.}
 \item{munch_max_depth}{Maximum binary subdivision depth, from 0 to 12.
 A space reports an error when this budget cannot meet the tolerance.}
 
-\item{shadow}{Planar cast shadows from \code{\link[=shadow_3d]{shadow_3d()}}, or NULL for none.}
+\item{shadow}{Planar cast shadows from \code{\link[=shadow_3d]{shadow_3d()}}, NULL for none, or
+\code{"auto"}: the shadows of points and lines cast straight down onto the
+drawn floor, in panels of points and lines alone whose box frame
+supports them.}
 
 \item{depth_cue}{Fog, depth-thinned strokes and eye-dome lighting from
 \code{\link[=depth_cue_3d]{depth_cue_3d()}}, or NULL for none.}

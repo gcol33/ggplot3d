@@ -43,7 +43,10 @@ Cuts each tetrahedral boundary cell by dot(normal, position)=offset,
 interpolates shared mesh edges once, and triangulates the resulting
 three-dimensional section. Cells lying entirely in the section contribute
 their boundary triangles; shared internal triangles are removed. The
-output basis is an orthonormal basis of the hyperplane's direction space.
+output basis is an orthonormal basis of the hyperplane's direction space:
+by default the three coordinate axes least aligned with the normal, in
+their order, projected onto the hyperplane and orthonormalised, so a
+hyperplane w = c keeps x, y and z.
 }
 \examples{
 v <- data.frame(x=c(0,1,0,0,0),y=c(0,0,1,0,0),z=c(0,0,0,1,0),w=c(0,0,0,0,1))

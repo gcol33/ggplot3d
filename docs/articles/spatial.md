@@ -173,7 +173,12 @@ for geometry and height mappings.
 [`geom_arc_3d()`](https://gillescolling.com/ggplot3d/reference/geom_arc_3d.md)
 joins two places by a raised arc, as in flow maps. Each arc rises by
 `height` times its horizontal length, so long flows arch higher. Without
-z, arcs start on the floor of the box, where a map lies.
+z, arcs start on the floor of the box, where a map lies. The map below
+draws flows from Wake County, which holds Raleigh, to six other counties
+of North Carolina; the line width shows an illustrative volume for each
+flow, and the labels name the counties at both ends. `bg.colour` draws a
+white halo around each label, so the arcs that run under it leave the
+letters legible.
 
 ``` r
 
@@ -184,17 +189,23 @@ targets <- match(c("Buncombe", "Mecklenburg", "New Hanover", "Pitt", "Guilford",
 flows <- data.frame(x = centres[hub, 1], y = centres[hub, 2],
                     xend = centres[targets, 1], yend = centres[targets, 2],
                     volume = c(2, 6, 3, 2, 4, 1))
+places <- data.frame(x = centres[c(hub, targets), 1], y = centres[c(hub, targets), 2],
+                     name = nc$NAME[c(hub, targets)])
 ggplot() +
   geom_sf_3d(data = nc_m, fill = "grey88", colour = "grey40", linewidth = 0.25) +
   geom_arc_3d(aes(x, y, xend = xend, yend = yend, linewidth = volume),
               data = flows, colour = "#B5342B", height = 0.25) +
+  geom_point_3d(aes(x, y, z = -Inf), data = places, colour = "#B5342B", size = 1.5) +
+  geom_text_3d(aes(x, y, z = -Inf, label = name), data = places, size = 3, vjust = -0.6,
+               bg.colour = "white") +
   scale_linewidth(range = c(0.4, 1.6)) +
   labs(x = NULL, y = NULL) +
   coord_3d(aspect = c(4, 1.6, 0.8), elevation = 35, axes = character(), panes = "floor")
 ```
 
-![Arcs rising from one county to six others over a flat map of North
-Carolina.](spatial_files/figure-html/arcs-1.svg)
+![Red arcs rising from Wake County to six labelled counties over a flat
+map of North Carolina, wider arcs for larger
+flows.](spatial_files/figure-html/arcs-1.svg)
 
 ## Point clouds
 

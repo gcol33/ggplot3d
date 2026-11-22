@@ -31,6 +31,14 @@
 #' @param focus Focal-plane distance along the camera forward axis, in model
 #'   units. NULL focuses on the camera target.
 #' @param light_radius Angular radius of each directional or head light in degrees.
+#' @param clamp Largest luminance of the light a path sample gathers after its
+#'   first bounce, in units of the brightest light of the scene (a directional
+#'   or point light, the ambient term or the brightest environment pixel).
+#'   Rare paths, such as light focused through glass onto a matte floor,
+#'   otherwise bring single bright pixels ("fireflies") that only very many
+#'   samples average out; clamping trades a little of that light for a clean
+#'   image, as production renderers' indirect clamps do. `Inf` keeps the
+#'   estimate unbiased.
 #' @param progressive Accumulate samples across redraws of the same scene.
 #'   Changes to geometry, camera, lighting or image dimensions reset accumulation.
 #' @param batch_size Samples per native batch; accumulation is independent of
@@ -132,7 +140,7 @@
 #' @export
 backend_3d <- function(type = "vector", dpi = 144, antialias = 2L, blend = "linear",
                        samples = 64L, bounces = 8L, seed = 1L, aperture = 0,
-                       focus = NULL, light_radius = 5, progressive = FALSE, batch_size = 8L,
+                       focus = NULL, light_radius = 5, clamp = 1, progressive = FALSE, batch_size = 8L,
                        geometry = "e3", observer = c(0, 0, 0), facing = diag(3), fov = 70,
                        max_distance = 10, tolerance = 1e-5, max_steps = 2048L,
                        quotient = NULL, light_size = 0.1, rasterise = "marked", noise_threshold = 0,
@@ -141,7 +149,7 @@ backend_3d <- function(type = "vector", dpi = 144, antialias = 2L, blend = "line
   if (identical(type, "hybrid")) result$rasterise <- rasterise
   if (identical(result$type, "pathtrace")) result <- c(result,
     pathtrace_settings_3d(samples, bounces, seed, aperture, focus, light_radius, progressive, batch_size,
-      noise_threshold, min_samples, denoise, exposure, tone))
+      noise_threshold, min_samples, denoise, exposure, tone, clamp))
   if (identical(result$type, "raymarch")) result <- c(result,
     thurston_settings_3d(geometry, observer, facing, fov, max_distance, tolerance, max_steps, quotient, light_size))
   validate_backend_3d(structure(result, class = "ggplot3d_backend"))
@@ -227,7 +235,10 @@ plot_backend_3d <- function(plot, backend) {
 #' @param crs Target spatial coordinate reference system.
 #' @param light Lighting from [light_3d()], one light such as
 #'   [light_point_3d()], or NULL for none.
-#' @param shadow Planar cast shadows from [shadow_3d()], or NULL for none.
+#' @param shadow Planar cast shadows from [shadow_3d()], NULL for none, or
+#'   `"auto"`: the shadows of points and lines cast straight down onto the
+#'   drawn floor, in panels of points and lines alone whose box frame
+#'   supports them.
 #' @param depth_cue Fog, depth-thinned strokes and eye-dome lighting from
 #'   [depth_cue_3d()], or NULL for none.
 #' @param edges,outline Mesh lines from [edges_3d()] and feature lines from
@@ -369,7 +380,7 @@ coord_3d <- function(projection = "orthographic", azimuth = -60, elevation = 30,
                      transform = NULL, axis_lines = "box", origin = c(x = 0, y = 0, z = 0),
                      clip_planes = list(), stereo = NULL, geometry = "euclidean", model = NULL,
                      input = NULL, isometry = NULL, munch_tolerance = 1e-3, munch_max_depth = 9L,
-                     shadow = NULL, depth_cue = NULL, edges = NULL, outline = NULL) {
+                     shadow = "auto", depth_cue = NULL, edges = NULL, outline = NULL) {
   space_spec <- space_spec_3d(geometry, model, input, isometry, munch_tolerance, munch_max_depth)
   backend <- validate_backend_3d(backend)
   clip <- check_choice_3d(clip, c("on", "off"), "clip")
@@ -380,7 +391,8 @@ coord_3d <- function(projection = "orthographic", azimuth = -60, elevation = 30,
   axes <- check_choices_3d(axes, c("x", "y", "z"), "axes")
   panes <- check_choices_3d(panes, c("back", "floor", "front", "xmin", "xmax", "ymin", "ymax", "zmin", "zmax"), "panes")
   if (!is.null(stereo) && !inherits(stereo, "ggplot3d_stereo")) stop("stereo must be NULL or a stereo_3d() configuration.", call. = FALSE)
-  if (!is.null(shadow) && !inherits(shadow, "ggplot3d_shadow")) stop("shadow must be NULL or a shadow_3d() configuration.", call. = FALSE)
+  if (identical(shadow, "auto")) shadow <- shadow_auto_3d()
+  if (!is.null(shadow) && !inherits(shadow, "ggplot3d_shadow")) stop("shadow must be \"auto\", NULL or a shadow_3d() configuration.", call. = FALSE)
   if (!is.null(depth_cue) && !inherits(depth_cue, "ggplot3d_depth_cue")) stop("depth_cue must be NULL or a depth_cue_3d() configuration.", call. = FALSE)
   if (!is.null(edges) && !inherits(edges, "ggplot3d_edges")) stop("edges must be NULL or created by edges_3d().", call. = FALSE)
   if (!is.null(outline) && !inherits(outline, "ggplot3d_outline")) stop("outline must be NULL or created by outline_3d().", call. = FALSE)
@@ -545,12 +557,18 @@ Coord3D <- ggplot2::ggproto("Coord3D", ggplot2::Coord,
   },
   is_free = function() TRUE,
   is_linear = function() FALSE,
-  # A side-by-side stereo panel holds two square eye images.
-  # The projection is fitted to the panel's shorter side at draw time, so the
-  # panel takes the shape the layout gives it; a raymarched view fills it
-  # whole. Side-by-side stereo puts two square views in one panel.
+  # The panel takes the shape of the projected frame of its first panel, the
+  # support the projection is fitted to at draw time, so the layout places
+  # legends and neighbouring panels against the drawn box rather than against
+  # empty panel space. A frame fitted per view ("sphere") or a curved space
+  # takes the shape the layout gives it, and so do a view zoomed past the
+  # frame (zoom > 1), whose scene fills the panel whatever its shape, and
+  # panels seen by different cameras, which no one shape fits.
+  # Side-by-side stereo puts two square views in one panel.
   aspect = function(self, ranges) {
-    if (stereo_side_by_side_3d(self$config$stereo)) 0.5 else NULL
+    if (stereo_side_by_side_3d(self$config$stereo)) return(0.5)
+    if (isTRUE(ranges$camera_varies)) return(NULL)
+    panel_aspect_3d(ranges)
   },
   setup_params = function(self, data) list(),
   setup_layout = function(self, layout, params) {
@@ -592,7 +610,7 @@ Coord3D <- ggplot2::ggproto("Coord3D", ggplot2::Coord,
   labels = function(labels, panel_params) list(x = NULL, y = NULL),
   draw_panel = function(self, panel, params, theme) {
     collected <- collect_scene_layers(panel, params, theme)
-    scene_panel_grob(collected$packets, params, theme, collected$underlay, collected$overlay)
+    scene_panel_grob(collected$packets, params, theme, collected$underlay, collected$overlay, collected$frame_packets)
   }
 )
 
@@ -602,7 +620,7 @@ normalise_positions_3d <- function(data, panel_params) {
     range <- panel_params$ranges[[axis]]
     normal <- paste0("n", axis)
     if (normal %in% names(data)) data[[normal]] <- data[[normal]] * diff(range)
-    for (column in intersect(family, names(data))) {
+    for (column in intersect(c(family, paste0(".cut_", axis)), names(data))) {
       value <- as.numeric(data[[column]])
       value[value == -Inf] <- range[1L]
       value[value == Inf] <- range[2L]
@@ -681,4 +699,17 @@ minimal_scene_panel_3d <- function(packets, params, viewport = new_scene_viewpor
            grid::textGrob(style$label, x, y, gp = gp))
   })
   grid::gTree(children = do.call(grid::gList, grobs), scene = scene)
+}
+
+# Height over width of the projected frame of one panel, the support its
+# camera is fitted to, or NULL where the panel takes the shape the layout
+# gives it: a frame fitted per view ("sphere"), a curved space, or a view
+# zoomed past the frame.
+panel_aspect_3d <- function(params) {
+  mode <- params$coord_params$frame %or3d% "sphere"
+  if (is.null(params$camera) || identical(mode, "sphere") || !is.null(params$space_context)) return(NULL)
+  if (params$camera$zoom > 1) return(NULL)
+  fit <- frame_support_3d(params$camera, new_scene_viewport(100, 100), mode, frame_of_3d(params)$bounds())
+  if (!all(is.finite(fit$support)) || any(fit$support <= 0)) return(NULL)
+  fit$support[2L] / fit$support[1L]
 }

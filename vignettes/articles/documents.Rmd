@@ -135,13 +135,16 @@ patchwork::wrap_plots(p, other, ncol = 1)
 
 [cowplot](https://wilkelab.org/cowplot/) also preserves the independent scenes.
 Its composition below contains a 3D view and a 2D view of the same cars.
-These arrangements are static figures; use a faceted ggplot with the
-viewer for a live multi-panel document.
+Each panel gets a fixed aspect ratio and the rows get heights in the same
+ratio, so the box and the 2D panel come out equally wide; `align = "v"`
+lines up their left edges. These arrangements are static figures; use a
+faceted ggplot with the viewer for a live multi-panel document.
 
 ```{r cowplot, fig.height=8, fig.alt="A 3D motor-car plot above a 2D scatterplot of weight and fuel economy."}
 flat <- ggplot(mtcars, aes(wt, mpg)) +
   geom_point(colour = "#2E6F9E", size = 3) + labs(x = "weight", y = "mpg")
-cowplot::plot_grid(p, flat, ncol = 1)
+cowplot::plot_grid(p + theme(aspect.ratio = 1), flat + theme(aspect.ratio = 0.6),
+                   ncol = 1, align = "v", rel_heights = c(1, 0.6))
 ```
 
 [Combining 2D and 3D graphics](combining-2d-3d.html) shows shared scales and

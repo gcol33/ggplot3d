@@ -50,31 +50,55 @@ emit_vector_solids_3d <- function(data, base, axis, direction, radius, kind, rat
   merge_emitted_3d(unname(packets), panel_params)
 }
 
+# Cone heads of vectors from `start` to `end` (mapped box positions) in the
+# aspect-scaled model space: direction, length, unit direction, head length,
+# the head axis as a box offset (tip minus base centre) and the base radius.
+vector_heads_3d <- function(start, end, scale, head_length, head_width) {
+  direction <- sweep(end - start, 2L, scale, "*")
+  length <- sqrt(rowSums(direction^2))
+  unit <- direction / length
+  head <- length * head_length
+  list(direction = direction, length = length, unit = unit, head = head,
+       axis = sweep(unit * head, 2L, scale, "/"), radius = length * head_width)
+}
+
+# Mapped box positions of each cone head's apex followed by `n` points on its
+# base circle, one matrix of n + 1 rows per vector.
+vector_head_outline_3d <- function(start, end, scale, head_length, head_width, n = 32L) {
+  heads <- vector_heads_3d(start, end, scale, head_length, head_width)
+  frames <- align_z_3d(heads$direction)
+  theta <- 2 * pi * (seq_len(n) - 1L) / n
+  ring <- cbind(cos(theta), sin(theta))
+  lapply(seq_len(nrow(start)), function(i) {
+    circle <- sweep(ring %*% t(frames[, 1:2, i]) * heads$radius[i], 2L, scale, "/")
+    rbind(end[i, ], sweep(circle, 2L, end[i, ] - heads$axis[i, ], "+"))
+  })
+}
+
 emit_vectors_3d <- function(data, params, panel_params) {
   frame <- frame_of_3d(panel_params)
   scale <- model_scale_3d(panel_params)
   start <- frame$map(as.matrix(data[c("x", "y", "z")]))
   end <- frame$map(as.matrix(data[c("xend", "yend", "zend")]))
-  direction <- sweep(end - start, 2L, scale, "*")
-  length <- sqrt(rowSums(direction^2))
-  keep <- is.finite(length) & length > 0
+  heads <- vector_heads_3d(start, end, scale, if (params$head == "cone") params$head_length else 0, params$head_width)
+  keep <- is.finite(heads$length) & heads$length > 0
+  heads <- lapply(heads, function(v) if (is.matrix(v)) v[keep, , drop = FALSE] else v[keep])
   data <- data[keep, , drop = FALSE]
-  direction <- direction[keep, , drop = FALSE]; length <- length[keep]
   start <- start[keep, , drop = FALSE]; end <- end[keep, , drop = FALSE]
   if (!nrow(data)) return(new_scene_packet(panel_id = panel_params$panel_id))
-  unit_direction <- direction / length
-  head <- if (params$head == "cone") length * params$head_length else rep(0, length(length))
+  direction <- heads$direction; length <- heads$length
+  unit_direction <- heads$unit; head <- heads$head
   packets <- list()
   if (params$shaft == "line") {
     shaft <- data
-    tip <- end - sweep(unit_direction * head, 2L, scale, "/")
+    tip <- end - heads$axis
     shaft[c("x", "y", "z")] <- as.data.frame(start)
     shaft[c("xend", "yend", "zend")] <- as.data.frame(tip)
     line_params <- params
     if (params$head == "flat") line_params$arrow <- grid::arrow(length = grid::unit(2.5, "mm"), type = "closed")
     packets[[1L]] <- emit_segments_3d(shaft, line_params, panel_params)
   } else if (params$shaft == "tube") {
-    tip <- end - sweep(unit_direction * head, 2L, scale, "/")
+    tip <- end - heads$axis
     packets[[1L]] <- emit_vector_solids_3d(data, start, tip - start, direction, length * params$shaft_width,
       2L, 1, params, panel_params, function(rows) {
         mesh <- glyph_mesh_3d("cylinder", params$detail)
@@ -93,8 +117,8 @@ emit_vectors_3d <- function(data, params, panel_params) {
     packets[[length(packets) + 1L]] <- emit_segments_3d(arrow, line_params, panel_params)
   }
   if (params$head == "cone" && params$head_length > 0 && params$head_width > 0) {
-    axis <- sweep(unit_direction * head, 2L, scale, "/")
-    packets[[length(packets) + 1L]] <- emit_vector_solids_3d(data, end - axis, axis, direction, length * params$head_width,
+    axis <- heads$axis
+    packets[[length(packets) + 1L]] <- emit_vector_solids_3d(data, end - axis, axis, direction, heads$radius,
       3L, 0, params, panel_params, function(rows) {
         mesh <- glyph_mesh_3d("cone", params$detail)
         mesh$vertices[, 3L] <- mesh$vertices[, 3L] - 1

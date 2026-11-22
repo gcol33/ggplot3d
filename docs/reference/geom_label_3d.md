@@ -186,7 +186,9 @@ Extra aesthetics of the repel layers: `point.size` (size of the data
 points to keep clear of, in the units of the `size` aesthetic of points,
 default 1.5), `segment.colour`, `segment.size`, `segment.alpha` and
 `segment.linetype` (leader colour, width in mm, opacity and line type;
-default the label colour, 0.5, the label opacity and solid).
+default the label colour, 0.5, the label opacity and solid). The text
+repel layer also takes the halo aesthetics `bg.colour` and `bg.r` of
+[`geom_text_3d()`](https://gillescolling.com/ggplot3d/reference/geom_point_3d.md).
 
 ## Examples
 

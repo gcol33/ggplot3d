@@ -151,12 +151,12 @@ three axes pass through zero and the surrounding box is removed.
 ``` r
 
 turns <- seq(-1, 1, length.out = 120)
-helix <- data.frame(x = cos(2 * pi * turns), y = sin(2 * pi * turns),
+helix <- data.frame(x = 0.7 * cos(2 * pi * turns), y = 0.7 * sin(2 * pi * turns),
                     z = turns)
 ggplot(helix, aes(x, y, z = z)) +
   geom_path_3d(colour = "#2E6F9E", linewidth = 0.9) +
-  scale_x_continuous(breaks = c(-1, 1), labels = c("-1", "x = 1")) +
-  scale_y_continuous(breaks = c(-1, 1), labels = c("-1", "y = 1")) +
+  scale_x_continuous(breaks = c(-1, 1), labels = c("-1", "x = 1"), limits = c(-1, 1)) +
+  scale_y_continuous(breaks = c(-1, 1), labels = c("-1", "y = 1"), limits = c(-1, 1)) +
   scale_z_continuous(breaks = c(-1, 1), labels = c("-1", "z = 1")) +
   labs(x = NULL, y = NULL, z = NULL) +
   coord_3d(axis_lines = "origin", origin = c(x = 0, y = 0, z = 0),

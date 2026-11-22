@@ -174,3 +174,29 @@ test_that("repelled labels stay within the scene above guide labels", {
     expect_gte(as.numeric(label$vp$y) - as.numeric(label$vp$height) / 2, 0)
   }
 })
+
+test_that("bg.colour draws a halo behind screen labels, drawn before every text", {
+  d <- data.frame(x = 1:2, y = 1:2, z = 1:2, label = c("a", "bb"), halo = c("white", NA))
+  base <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, label = label))
+  styles <- integration_packets(base + geom_text_3d(ggplot2::aes(bg.colour = halo), bg.r = 0.2) + coord_3d())$packet$styles
+  styles <- styles[order(styles$label), , drop = FALSE]
+  expect_equal(styles$halo_colour, c("#FFFFFF", NA))
+  expect_equal(styles$halo_r, c(0.2, 0.2))
+  g <- text_grob_3d(styles, c(0.3, 0.6), c(0.3, 0.6), 0.5, 0.5, 0, 1)
+  expect_s3_class(g$children[[1L]], "gTree")
+  copies <- g$children[[1L]]$children
+  expect_length(copies, 16L)
+  expect_equal(copies[[1L]]$label, "a")
+  expect_equal(copies[[1L]]$gp$col, "#FFFFFF")
+  expect_s3_class(g$children[[2L]], "text")
+  radius <- text_halo_mm_3d(styles)
+  expect_true(is.na(radius[2L]))
+  x <- grid::textGrob("X", gp = material_gp_3d(styles[1L, , drop = FALSE], 1, 4L))
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off(), add = TRUE)
+  expect_equal(radius[1L], 0.2 * grid::convertHeight(grid::grobHeight(x), "mm", TRUE))
+  plain <- integration_packets(base + geom_text_3d() + coord_3d())$packet$styles
+  expect_false("halo_colour" %in% names(plain))
+  expect_s3_class(text_grob_3d(plain, c(0.3, 0.6), c(0.3, 0.6), 0.5, 0.5, 0, 1), "text")
+  expect_no_error(label_panel_3d(base + geom_text_repel_3d(bg.colour = "white", seed = 1) + coord_3d()))
+})
+

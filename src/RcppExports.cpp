@@ -176,8 +176,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // grid_clip_paths_cpp
-Rcpp::List grid_clip_paths_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::IntegerVector id, Rcpp::NumericVector mask_x, Rcpp::NumericVector mask_y, Rcpp::IntegerVector mask_id, double width, int cap, int join, double mitre, double tolerance, SEXP outline, Rcpp::Nullable<Rcpp::NumericVector> radii, double simplify, int mask_rule);
-RcppExport SEXP _ggplot3d_grid_clip_paths_cpp(SEXP xSEXP, SEXP ySEXP, SEXP idSEXP, SEXP mask_xSEXP, SEXP mask_ySEXP, SEXP mask_idSEXP, SEXP widthSEXP, SEXP capSEXP, SEXP joinSEXP, SEXP mitreSEXP, SEXP toleranceSEXP, SEXP outlineSEXP, SEXP radiiSEXP, SEXP simplifySEXP, SEXP mask_ruleSEXP) {
+Rcpp::List grid_clip_paths_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::IntegerVector id, Rcpp::NumericVector mask_x, Rcpp::NumericVector mask_y, Rcpp::IntegerVector mask_id, double width, int cap, int join, double mitre, double tolerance, SEXP outline, Rcpp::Nullable<Rcpp::NumericVector> radii, double simplify, int mask_rule, Rcpp::Nullable<Rcpp::NumericMatrix> cuts);
+RcppExport SEXP _ggplot3d_grid_clip_paths_cpp(SEXP xSEXP, SEXP ySEXP, SEXP idSEXP, SEXP mask_xSEXP, SEXP mask_ySEXP, SEXP mask_idSEXP, SEXP widthSEXP, SEXP capSEXP, SEXP joinSEXP, SEXP mitreSEXP, SEXP toleranceSEXP, SEXP outlineSEXP, SEXP radiiSEXP, SEXP simplifySEXP, SEXP mask_ruleSEXP, SEXP cutsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
@@ -195,7 +195,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type radii(radiiSEXP);
     Rcpp::traits::input_parameter< double >::type simplify(simplifySEXP);
     Rcpp::traits::input_parameter< int >::type mask_rule(mask_ruleSEXP);
-    rcpp_result_gen = Rcpp::wrap(grid_clip_paths_cpp(x, y, id, mask_x, mask_y, mask_id, width, cap, join, mitre, tolerance, outline, radii, simplify, mask_rule));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type cuts(cutsSEXP);
+    rcpp_result_gen = Rcpp::wrap(grid_clip_paths_cpp(x, y, id, mask_x, mask_y, mask_id, width, cap, join, mitre, tolerance, outline, radii, simplify, mask_rule, cuts));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -304,8 +305,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // outline_lines_cpp
-Rcpp::List outline_lines_cpp(Rcpp::NumericMatrix xyz, Rcpp::NumericMatrix view, Rcpp::NumericMatrix normals, Rcpp::IntegerMatrix tri, Rcpp::NumericVector eye, bool perspective, int silhouette, double crease, bool boundary);
-RcppExport SEXP _ggplot3d_outline_lines_cpp(SEXP xyzSEXP, SEXP viewSEXP, SEXP normalsSEXP, SEXP triSEXP, SEXP eyeSEXP, SEXP perspectiveSEXP, SEXP silhouetteSEXP, SEXP creaseSEXP, SEXP boundarySEXP) {
+Rcpp::List outline_lines_cpp(Rcpp::NumericMatrix xyz, Rcpp::NumericMatrix view, Rcpp::NumericMatrix normals, Rcpp::IntegerMatrix tri, Rcpp::NumericVector eye, bool perspective, int silhouette, double crease, bool boundary, Rcpp::NumericMatrix corner);
+RcppExport SEXP _ggplot3d_outline_lines_cpp(SEXP xyzSEXP, SEXP viewSEXP, SEXP normalsSEXP, SEXP triSEXP, SEXP eyeSEXP, SEXP perspectiveSEXP, SEXP silhouetteSEXP, SEXP creaseSEXP, SEXP boundarySEXP, SEXP cornerSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type xyz(xyzSEXP);
@@ -317,7 +318,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type silhouette(silhouetteSEXP);
     Rcpp::traits::input_parameter< double >::type crease(creaseSEXP);
     Rcpp::traits::input_parameter< bool >::type boundary(boundarySEXP);
-    rcpp_result_gen = Rcpp::wrap(outline_lines_cpp(xyz, view, normals, tri, eye, perspective, silhouette, crease, boundary));
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type corner(cornerSEXP);
+    rcpp_result_gen = Rcpp::wrap(outline_lines_cpp(xyz, view, normals, tri, eye, perspective, silhouette, crease, boundary, corner));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -712,13 +714,14 @@ BEGIN_RCPP
 END_RCPP
 }
 // raymarch_path_finish_cpp
-Rcpp::List raymarch_path_finish_cpp(SEXP pointer, bool denoise);
-RcppExport SEXP _ggplot3d_raymarch_path_finish_cpp(SEXP pointerSEXP, SEXP denoiseSEXP) {
+Rcpp::List raymarch_path_finish_cpp(SEXP pointer, bool denoise, int threads);
+RcppExport SEXP _ggplot3d_raymarch_path_finish_cpp(SEXP pointerSEXP, SEXP denoiseSEXP, SEXP threadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type pointer(pointerSEXP);
     Rcpp::traits::input_parameter< bool >::type denoise(denoiseSEXP);
-    rcpp_result_gen = Rcpp::wrap(raymarch_path_finish_cpp(pointer, denoise));
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(raymarch_path_finish_cpp(pointer, denoise, threads));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1033,7 +1036,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_geometry_triangulate_rings_cpp", (DL_FUNC) &_ggplot3d_geometry_triangulate_rings_cpp, 4},
     {"_ggplot3d_png_unfilter_cpp", (DL_FUNC) &_ggplot3d_png_unfilter_cpp, 4},
     {"_ggplot3d_gif_encode_cpp", (DL_FUNC) &_ggplot3d_gif_encode_cpp, 5},
-    {"_ggplot3d_grid_clip_paths_cpp", (DL_FUNC) &_ggplot3d_grid_clip_paths_cpp, 15},
+    {"_ggplot3d_grid_clip_paths_cpp", (DL_FUNC) &_ggplot3d_grid_clip_paths_cpp, 16},
     {"_ggplot3d_grid_union_paths_cpp", (DL_FUNC) &_ggplot3d_grid_union_paths_cpp, 3},
     {"_ggplot3d_grid_coalesce_paths_cpp", (DL_FUNC) &_ggplot3d_grid_coalesce_paths_cpp, 2},
     {"_ggplot3d_smooth_faces_raster_cpp", (DL_FUNC) &_ggplot3d_smooth_faces_raster_cpp, 9},
@@ -1041,7 +1044,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_geometry_intersections_cpp", (DL_FUNC) &_ggplot3d_geometry_intersections_cpp, 4},
     {"_ggplot3d_mesh_process_cpp", (DL_FUNC) &_ggplot3d_mesh_process_cpp, 6},
     {"_ggplot3d_mesh_geodesic_path_cpp", (DL_FUNC) &_ggplot3d_mesh_geodesic_path_cpp, 5},
-    {"_ggplot3d_outline_lines_cpp", (DL_FUNC) &_ggplot3d_outline_lines_cpp, 9},
+    {"_ggplot3d_outline_lines_cpp", (DL_FUNC) &_ggplot3d_outline_lines_cpp, 10},
     {"_ggplot3d_parametric_grid_cpp", (DL_FUNC) &_ggplot3d_parametric_grid_cpp, 6},
     {"_ggplot3d_parametric_edges_cpp", (DL_FUNC) &_ggplot3d_parametric_edges_cpp, 4},
     {"_ggplot3d_parametric_bisect_cpp", (DL_FUNC) &_ggplot3d_parametric_bisect_cpp, 6},
@@ -1071,7 +1074,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_raymarch_volume_cpp", (DL_FUNC) &_ggplot3d_raymarch_volume_cpp, 5},
     {"_ggplot3d_raymarch_path_prepare_cpp", (DL_FUNC) &_ggplot3d_raymarch_path_prepare_cpp, 4},
     {"_ggplot3d_raymarch_path_cpp", (DL_FUNC) &_ggplot3d_raymarch_path_cpp, 9},
-    {"_ggplot3d_raymarch_path_finish_cpp", (DL_FUNC) &_ggplot3d_raymarch_path_finish_cpp, 2},
+    {"_ggplot3d_raymarch_path_finish_cpp", (DL_FUNC) &_ggplot3d_raymarch_path_finish_cpp, 3},
     {"_ggplot3d_raymarch_hdr_cpp", (DL_FUNC) &_ggplot3d_raymarch_hdr_cpp, 1},
     {"_ggplot3d_raymarch_sampler_cpp", (DL_FUNC) &_ggplot3d_raymarch_sampler_cpp, 3},
     {"_ggplot3d_raymarch_bsdf_cpp", (DL_FUNC) &_ggplot3d_raymarch_bsdf_cpp, 5},

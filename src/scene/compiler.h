@@ -8,6 +8,78 @@
 #include "quadric.h"
 
 namespace ggplot3d { namespace engine {
+// A label stands for its anchor point. Where an opaque face of the depth scene
+// lies between the camera and the anchor, the anchor is hidden and the label
+// is removed: drawn whole on top of the face in front it would read as a label
+// of that face. A see-through label is kept instead, marked hidden, with the
+// faces in front as its occluders; a backend lets the scene behind show
+// through them around the label. A closed solid that contains the anchor is the label's host (a
+// value printed inside its bar, a name at an atom's centre) and does not hide
+// it; `contains(solid, anchor)` decides containment. Markers never hide a
+// label, which commonly names the marker it sits on. The test is exact for
+// planar faces: the anchor's screen point lies in the face's projected ring
+// and the face's depth there is nearer.
+template <class Contains>
+static inline void remove_hidden_labels(std::vector<Piece>& pieces,const TextAnchors& text,const Projection& p,
+                                        Contains contains) {
+  bool any=false;
+  for(const Piece& piece:pieces) any=any || (piece.kind==Kind::text && piece.source->partition[piece.row]==1);
+  if(!any) return;
+  std::vector<ProjectedPiece> faces;
+  std::vector<Index> solids;
+  std::vector<std::pair<const PrimitiveTable*,Index>> sources;
+  for(const Piece& piece:pieces)
+    if(piece.kind==Kind::face && piece.members.empty() && piece.polygon.size()>=3 &&
+       piece.source->partition[piece.row]==1 && piece.source->opacity[piece.row]>=1) {
+      ProjectedPiece projected=project_piece(piece,p);
+      if(!projected.area) continue;
+      faces.push_back(std::move(projected));
+      solids.push_back(piece.solid);
+      sources.emplace_back(piece.source,piece.row);
+    }
+  if(faces.empty()) return;
+  // The faces that hide a label's anchor, other than its host's.
+  auto hiders=[&](const Piece& label) {
+    std::vector<std::pair<const PrimitiveTable*,Index>> found;
+    const Vertex& anchor=(label.anchor.empty() ? label.polygon : label.anchor).front();
+    auto c=p.camera_point(anchor.xyz);
+    double w=p.camera.perspective ? c[2] : 1;
+    Point2 q{c[0]/w,c[1]/w};
+    double slack=1e-7*(1+std::fabs(c[2]));
+    std::vector<Index> hosts,guests;
+    for(std::size_t f=0;f<faces.size();++f) {
+      const ProjectedPiece& face=faces[f];
+      if(q[0]<face.bounds[0] || q[0]>face.bounds[2] || q[1]<face.bounds[1] || q[1]>face.bounds[3]) continue;
+      bool inside=true;
+      for(std::size_t i=0;inside && i<face.ring.size();++i)
+        inside=orient2(face.ring[i],face.ring[(i+1)%face.ring.size()],q)>=0;
+      if(!inside || !(projected_depth(face,q,p.camera.perspective)<c[2]-slack)) continue;
+      const Index solid=solids[f];
+      if(solid>=0 && std::find(hosts.begin(),hosts.end(),solid)!=hosts.end()) continue;
+      if(solid>=0 && std::find(guests.begin(),guests.end(),solid)==guests.end()) {
+        if(contains(solid,anchor)) {hosts.push_back(solid);continue;}
+        guests.push_back(solid);
+      }
+      found.push_back(sources[f]);
+    }
+    return found;
+  };
+  std::vector<Piece> kept;
+  kept.reserve(pieces.size());
+  for(Piece& piece:pieces) {
+    if(piece.kind==Kind::text && piece.source->partition[piece.row]==1) {
+      auto found=hiders(piece);
+      if(!found.empty()) {
+        if(!text.see_through[piece.row]) continue;
+        piece.hidden=true;
+        piece.occluders=std::move(found);
+      }
+    }
+    kept.push_back(std::move(piece));
+  }
+  pieces=std::move(kept);
+}
+
 // A stable partition cuts cyclic overlaps on planes chosen from the geometry
 // alone and refines quadric stand-ins for every viewing direction, so that
 // cut edges stay in place while the camera moves over fixed geometry.
@@ -333,9 +405,46 @@ static inline CompiledScene compile(const ScenePacket& packet, const Projection&
       std::move(piece.mask);
     piece.mask.clear();
   }
-  // Text is drawn after all other geometry: a label is never covered by the
-  // scene, only removed when its anchor is clipped. Labels keep back-to-front
-  // order by anchor depth within each partition.
+  // A mesh solid contains a point when a ray from it crosses the solid's faces
+  // an odd number of times (Jordan); the direction avoids axis-aligned edges.
+  // A quadric solid contains it when its local quadratic form is not positive.
+  std::unordered_map<Index,std::vector<Index>> solid_faces;
+  auto solid_contains=[&](Index solid,const Vertex& anchor) {
+    const Index face_count=static_cast<Index>(faces.count.size());
+    if(solid>=face_count) {
+      const QuadricShape shape=quadric_shape(packet.quadrics,solid-face_count,projection.camera.pre);
+      return quadric_inside(shape,transform_point(shape.to_local,{anchor.xyz[0],anchor.xyz[1],anchor.xyz[2],1}));
+    }
+    if(solid_faces.empty())
+      for(Index row=0;row<face_count;++row) if(solid_components[row]>=0) solid_faces[solid_components[row]].push_back(row);
+    const Vec3 direction{0.5773502691896258,0.4472135954999579,0.6832870411248838};
+    int crossings=0;
+    for(Index row:solid_faces[solid]) {
+      Polygon polygon=corner_polygon(faces,row);
+      bool finite=true;
+      for(const auto& v:polygon) finite=finite && v.w>0;
+      if(!finite) continue;
+      dehomogenise(polygon);
+      for(std::size_t k=1;k+1<polygon.size();++k) {
+        const Vec3 a=polygon[0].xyz,e1=sub(polygon[k].xyz,a),e2=sub(polygon[k+1].xyz,a);
+        const Vec3 h=cross(direction,e2);
+        const double det=dot(e1,h);
+        if(std::fabs(det)<1e-15) continue;
+        const Vec3 s=sub(anchor.xyz,a);
+        const double u=dot(s,h)/det;
+        if(u<0 || u>1) continue;
+        const Vec3 qv=cross(s,e1);
+        const double v=dot(direction,qv)/det;
+        if(v<0 || u+v>1) continue;
+        if(dot(e2,qv)/det>0) ++crossings;
+      }
+    }
+    return crossings%2==1;
+  };
+  remove_hidden_labels(pieces,packet.text,projection,solid_contains);
+  // Text is drawn after all other geometry: a visible label is never covered
+  // by the scene, and removed when its anchor is clipped or hidden. Labels keep
+  // back-to-front order by anchor depth within each partition.
   std::vector<Piece> partitions[3], labels[3];
   for (Piece& piece : pieces)
     (piece.kind==Kind::text ? labels : partitions)[piece.source->partition[piece.row]].push_back(std::move(piece));
