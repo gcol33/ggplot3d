@@ -17,11 +17,7 @@ scene_box_xyz_3d <- function(vertices, pre = diag(4)) {
 # which belong to the panel furniture.
 scene_obstacles_3d <- function(packets, project, pre = diag(4)) {
   boxes <- list()
-  add <- function(a, b, radius) {
-    finite <- rowSums(is.finite(a) & is.finite(b)) == 2L
-    if (any(finite)) boxes[[length(boxes) + 1L]] <<-
-      cbind(pmin(a, b) - radius, pmax(a, b) + radius)[finite, , drop = FALSE]
-  }
+  add <- function(a, b, radius) boxes[[length(boxes) + 1L]] <<- stroke_boxes_3d(a, b, radius)
   for (packet in packets) {
     if (!length(packet$vertices$x) || (!length(packet$markers$offset) && !length(packet$polylines$offset))) next
     xy <- project(scene_box_xyz_3d(packet$vertices, pre))[, 1:2, drop = FALSE]
@@ -37,16 +33,54 @@ scene_obstacles_3d <- function(packets, project, pre = diag(4)) {
       } else {
         counts <- pmax(tab$count - 1L, 0L)
         indices <- rep(tab$offset, counts) + sequence(counts) - 1L
-        # A segment is covered by boxes around pieces of at most 2 mm, so the
-        # boxes of a slanted segment stay close to its stroke.
-        a <- xy[packet$corners$vertex[indices], , drop = FALSE]
-        step <- xy[packet$corners$vertex[indices + 1L], , drop = FALSE] - a
-        pieces <- ceiling(sqrt(rowSums(step^2)) / 2)
-        pieces[!is.finite(pieces) | pieces < 1] <- 1
-        of <- rep(seq_along(pieces), pieces); k <- sequence(pieces)
-        add(a[of, , drop = FALSE] + step[of, , drop = FALSE] * ((k - 1) / pieces[of]),
-          a[of, , drop = FALSE] + step[of, , drop = FALSE] * (k / pieces[of]), rep(tab$width_mm / 2, counts)[of])
+        add(xy[packet$corners$vertex[indices], , drop = FALSE], xy[packet$corners$vertex[indices + 1L], , drop = FALSE],
+          rep(tab$width_mm / 2, counts))
       }
+    }
+  }
+  if (length(boxes)) do.call(rbind, boxes) else matrix(numeric(), 0L, 4L)
+}
+
+# Boxes (x0, y0, x1, y1) covering the page segments from rows of `a` to rows
+# of `b`, each widened by its `radius`. A segment is covered by boxes around
+# pieces of at most 2 mm, so the boxes of a slanted segment stay close to its
+# stroke; segments with an end off the page are left out.
+stroke_boxes_3d <- function(a, b, radius) {
+  finite <- rowSums(is.finite(a) & is.finite(b)) == 2L
+  a <- a[finite, , drop = FALSE]; b <- b[finite, , drop = FALSE]; radius <- rep_len(radius, length(finite))[finite]
+  if (!nrow(a)) return(matrix(numeric(), 0L, 4L))
+  step <- b - a
+  pieces <- pmax(1, ceiling(sqrt(rowSums(step^2)) / 2))
+  of <- rep(seq_along(pieces), pieces); k <- sequence(pieces)
+  from <- a[of, , drop = FALSE] + step[of, , drop = FALSE] * ((k - 1) / pieces[of])
+  to <- a[of, , drop = FALSE] + step[of, , drop = FALSE] * (k / pieces[of])
+  cbind(pmin(from, to) - radius[of], pmax(from, to) + radius[of])
+}
+
+# Boxes along the outline on the page of each closed region drawn by faces
+# (ellipsoids, hulls): one region per connected sheet of faces, its outline
+# the convex hull of its projected corners, which is exact for the convex
+# regions these are. The frame's own faces are left out.
+region_outline_obstacles_3d <- function(packets, project, pre = diag(4), width = 0.5) {
+  boxes <- list()
+  for (packet in packets) {
+    faces <- packet$faces
+    if (!length(faces$offset)) next
+    keep <- which(faces$layer_id != scene_furniture_layer_3d)
+    if (!length(keep)) next
+    xyz <- scene_box_xyz_3d(packet$vertices, pre)
+    xy <- project(xyz)[, 1:2, drop = FALSE]
+    rows <- lapply(keep, function(f) seq.int(faces$offset[f], length.out = faces$count[f]))
+    corner <- packet$corners$vertex[unlist(rows)]
+    face <- rep(seq_along(keep), lengths(rows))
+    sheet <- face_sheets_3d(xyz[corner, 1L], xyz[corner, 2L], xyz[corner, 3L], face)
+    for (s in unique(sheet)) {
+      points <- unique(xy[corner[sheet[face] == s], , drop = FALSE])
+      points <- points[rowSums(is.finite(points)) == 2L, , drop = FALSE]
+      if (nrow(points) < 3L) next
+      ring <- grDevices::chull(points)
+      boxes[[length(boxes) + 1L]] <- stroke_boxes_3d(points[ring, , drop = FALSE],
+        points[c(ring[-1L], ring[1L]), , drop = FALSE], width / 2)
     }
   }
   if (length(boxes)) do.call(rbind, boxes) else matrix(numeric(), 0L, 4L)

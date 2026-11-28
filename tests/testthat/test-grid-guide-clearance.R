@@ -197,7 +197,8 @@ test_that("labels laid in a plane stay inside the inner box, clipped or not", {
       coord_3d(clip = clip)
     grDevices::pdf(NULL, width = 6, height = 6)
     params <- ggplot2::ggplot_build(p)$layout$panel_params[[1L]]
-    for (size in list(c(120, 160), c(140, 160))) {
+    sizes <- expand.grid(width = seq(80, 160, by = 20), height = seq(80, 160, by = 40))
+    for (size in split(as.matrix(sizes), seq_len(nrow(sizes)))) {
       furniture <- panel_furniture_3d(params, ggplot2::complete_theme(), new_scene_viewport(size[1L], size[2L]))
       packet <- furniture$packet
       fit <- furniture$overlay$fit

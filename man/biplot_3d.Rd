@@ -54,9 +54,9 @@ and \code{rotation}. For vegan fits, extraction and scaling use \code{\link[vega
 A named list returned by that function can also be supplied directly.
 Each arrow-tip label sits beyond its tip on the side the arrow points to on
 the page, as \code{\link[vegan:ordiArrowTextXY]{vegan::ordiArrowTextXY()}} places biplot labels, a millimetre
-clear of every arrowhead, of the other labels and of the site points, arrow
-shafts and other points and lines of the plot, and like all text it is
-drawn over the scene. Group regions are surfaces and do not move labels.
+clear of every arrowhead, of the other labels, of the site points, arrow
+shafts and other points and lines of the plot, and of the outlines of the
+group regions. Like all text it is drawn over the scene.
 }
 \examples{
 fit <- stats::prcomp(iris[1:4], scale. = TRUE)

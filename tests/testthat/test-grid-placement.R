@@ -164,3 +164,25 @@ test_that("text layers are cleared unless clear = FALSE", {
   expect_false(cleared(clear = FALSE))
   expect_error(geom_text_3d(clear = NA), "clear")
 })
+
+test_that("region outlines are obstacles along the convex outline of each sheet", {
+  square <- function(x0) list(x = x0 + c(0, .2, .2, 0), y = c(.4, .4, .6, .6), z = rep(.5, 4))
+  a <- square(.1); b <- square(.6)
+  packet <- new_scene_packet(
+    vertices = list(x = c(a$x, b$x), y = c(a$y, b$y), z = c(a$z, b$z)),
+    corners = list(vertex = 1:8, source_row = rep(1:2, each = 4)),
+    faces = list(primitive_id = 1:2, layer_id = c(1L, 1L), source_row = 1:2, style_id = c(1L, 1L), offset = c(1L, 5L),
+      count = c(4L, 4L), partition = c(1L, 1L), opacity = c(.2, .2)),
+    styles = data.frame(style_id = 1L, fill = "grey", colour = NA_character_))
+  project <- function(xyz) cbind(xyz[, 1:2, drop = FALSE] * 100, 0)
+  boxes <- region_outline_obstacles_3d(list(packet), project, width = 0)
+  expect_gt(nrow(boxes), 8L)
+  centres <- cbind((boxes[, 1L] + boxes[, 3L]) / 2, (boxes[, 2L] + boxes[, 4L]) / 2)
+  on_edge <- function(p, x0) abs(p[, 1L] - x0) < 1e-9 | abs(p[, 1L] - x0 - 20) < 1e-9 | abs(p[, 2L] - 40) < 1e-9 | abs(p[, 2L] - 60) < 1e-9
+  expect_true(all(on_edge(centres, 10) | on_edge(centres, 60)))
+  inside <- c(15, 45, 25, 55)
+  expect_false(any(boxes[, 1L] > inside[1L] & boxes[, 3L] < inside[3L] & boxes[, 2L] > inside[2L] & boxes[, 4L] < inside[4L]))
+  expect_true(any(centres[, 1L] < 50)); expect_true(any(centres[, 1L] > 50))
+  between <- c(32, 45, 58, 55)
+  expect_false(any(boxes[, 1L] < between[3L] & boxes[, 3L] > between[1L] & boxes[, 2L] < between[4L] & boxes[, 4L] > between[2L]))
+})

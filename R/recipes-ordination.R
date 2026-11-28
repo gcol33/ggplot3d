@@ -46,9 +46,9 @@ ordination_groups_3d <- function(sites, groups) {
 #' A named list returned by that function can also be supplied directly.
 #' Each arrow-tip label sits beyond its tip on the side the arrow points to on
 #' the page, as [vegan::ordiArrowTextXY()] places biplot labels, a millimetre
-#' clear of every arrowhead, of the other labels and of the site points, arrow
-#' shafts and other points and lines of the plot, and like all text it is
-#' drawn over the scene. Group regions are surfaces and do not move labels.
+#' clear of every arrowhead, of the other labels, of the site points, arrow
+#' shafts and other points and lines of the plot, and of the outlines of the
+#' group regions. Like all text it is drawn over the scene.
 #' @param model A prcomp fit, a vegan ordination fit, or a list with sites and
 #'   optional species score matrices.
 #' @param choices Three ordination axes.
@@ -141,9 +141,10 @@ emit_arrow_labels_3d <- function(data, params, panel_params) {
   }))
   boxes <- boxes %or3d% matrix(numeric(), 0L, 4L)
   if (length(panel_params$scene_marks)) {
-    marks <- scene_obstacles_3d(panel_params$scene_marks, page_projector_3d(panel_params, mapped = TRUE),
-      camera$pre %or3d% diag(4))
-    boxes <- rbind(boxes, marks)
+    page <- page_projector_3d(panel_params, mapped = TRUE)
+    pre <- camera$pre %or3d% diag(4)
+    boxes <- rbind(boxes, scene_obstacles_3d(panel_params$scene_marks, page, pre),
+      region_outline_obstacles_3d(panel_params$scene_marks, page, pre))
   }
   tab <- packet$text
   styles <- packet$styles[match(tab$style_id, packet$styles$style_id), , drop = FALSE]
