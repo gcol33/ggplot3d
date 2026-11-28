@@ -3,8 +3,12 @@
 Draws a bar of the given length in original data units, with in-plane
 end ticks and a label at the same depth. Perspective foreshortens it
 together with that plane. It measures distance locally at its own
-position. The annotation uses the trained scales and leaves their ranges
-unchanged.
+position. The end ticks cross the bar by 2.75 pt on each side at the
+plane's page scale, the length of ggplot2's default axis ticks, whatever
+the zoom. The label stands 0.8 mm beside the bar, on the side that meets
+fewer of the points and lines of the scene, and above the bar when both
+sides meet as many. The annotation uses the trained scales and leaves
+their ranges unchanged.
 
 ## Usage
 

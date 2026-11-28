@@ -155,14 +155,14 @@
 <circle class='theme-fill-fg' cx='258.88' cy='208.22' r='3.75' style='stroke-width: 1.10; fill: #3E3F3A;' />
 </g>
 <g clip-path='url(#cpMC4wMHw0NjguMDB8MC4wMHwzMjQuMDA=)'>
-<line x1='154.49' y1='48.15' x2='167.52' y2='36.86' style='stroke-width: 1.07; stroke: #278048;' />
-<polygon points='165.67,42.22 167.52,36.86 161.96,37.93 ' style='stroke-width: 1.07; stroke: #278048; fill: #278048;' />
-<text x='172.21' y='37.67' text-anchor='middle' style='font-size: 1.36em;fill: #278048; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>y</text>
-<line x1='154.49' y1='48.15' x2='177.07' y2='54.67' style='stroke-width: 1.07; stroke: #B33B33;' />
-<polygon points='171.57,56.03 177.07,54.67 173.14,50.59 ' style='stroke-width: 1.07; stroke: #B33B33; fill: #B33B33;' />
-<text x='182.10' y='60.99' text-anchor='middle' style='font-size: 1.36em;fill: #B33B33; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>x</text>
-<line x1='154.49' y1='48.15' x2='154.49' y2='25.57' style='stroke-width: 1.07; stroke: #3166AD;' />
-<polygon points='157.32,30.48 154.49,25.57 151.65,30.48 ' style='stroke-width: 1.07; stroke: #3166AD; fill: #3166AD;' />
+<line x1='154.49' y1='48.15' x2='166.55' y2='37.71' style='stroke-width: 1.07; stroke: #278048;' />
+<polygon points='164.70,43.06 166.55,37.71 160.98,38.78 ' style='stroke-width: 1.07; stroke: #278048; fill: #278048;' />
+<text x='172.51' y='37.41' text-anchor='middle' style='font-size: 1.36em;fill: #278048; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>y</text>
+<line x1='154.49' y1='48.15' x2='175.38' y2='54.18' style='stroke-width: 1.07; stroke: #B33B33;' />
+<polygon points='169.88,55.55 175.38,54.18 171.45,50.10 ' style='stroke-width: 1.07; stroke: #B33B33; fill: #B33B33;' />
+<text x='182.03' y='60.97' text-anchor='middle' style='font-size: 1.36em;fill: #B33B33; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>x</text>
+<line x1='154.49' y1='48.15' x2='154.49' y2='27.26' style='stroke-width: 1.07; stroke: #3166AD;' />
+<polygon points='157.32,32.17 154.49,27.26 151.65,32.17 ' style='stroke-width: 1.07; stroke: #3166AD; fill: #3166AD;' />
 <text x='154.49' y='23.87' text-anchor='middle' style='font-size: 1.36em;fill: #3166AD; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;'>z</text>
 </g>
 </g>

@@ -231,8 +231,7 @@ top <- cloud[which.max(cloud$z), ]
 k + geom_hline(yintercept = 0, colour = "#5C6166") +
   geom_vline(xintercept = 0, colour = "#5C6166") +
   geom_point_3d(size = 2.5) +
-  annotate_3d("label", x = top$x, y = top$y, z = top$z, label = "highest",
-              hjust = -0.15) +
+  annotate_3d("label", x = top$x, y = top$y, z = top$z, label = "highest") +
   coord_3d()
 ```
 

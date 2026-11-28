@@ -74,9 +74,9 @@ Each x/y cell in the next table contains values for groups A and B.
 [position_dodge_3d()](https://gillescolling.com/ggplot3d/reference/position_dodge_3d.md)
 places those groups beside each other along x or y. An explicit shared
 width keeps the column and text layers aligned. The text layer prints
-each value on the front face of its column, near the top:
-`orientation = "plane"` lays the text in the xz plane, at the face’s y
-position (half the column depth in front of the centre).
+each value halfway up the front face of its column: its anchor moves
+forward by half of the column depth that the column layer uses. A label
+whose anchor is hidden behind a nearer column is hidden with it.
 
 ``` r
 
@@ -85,11 +85,12 @@ values <- expand.grid(x = 1:2, y = 1:2, part = c("A", "B"),
 values$z <- c(2, 3, 4, 2, 3, 2, 2, 4)
 dodge <- position_dodge_3d(axis = "x", width = 0.8)
 grouped <- ggplot(values, aes(x, y, z = z, group = part))
+depth <- 0.55
 grouped +
-  geom_col_3d(aes(fill = part), width = 0.7, depth = 0.55,
+  geom_col_3d(aes(fill = part), width = 0.7, depth = depth,
               position = dodge) +
-  geom_text_3d(aes(y = y - 0.285, z = z - 0.3, label = z), colour = "white",
-               orientation = "plane", plane = "xz", position = dodge) +
+  geom_text_3d(aes(y = y - depth / 2, z = z / 2, label = z),
+               colour = "white", position = dodge) +
   scale_fill_manual(name = NULL, values = c(A = "#2E6F9E", B = "#9E5E0F")) +
   coord_3d()
 ```
@@ -109,15 +110,16 @@ Stacking adds the group values along an axis.
 [position_stack_3d()](https://gillescolling.com/ggplot3d/reference/position_stack_3d.md)
 stacks positive and negative values separately from zero. The text layer
 uses the same ordering, with its anchor halfway through each interval,
-and prints each label on the front face of its section.
+and prints each label on the front face of its section, again half of
+the column depth in front of the centre.
 
 ``` r
 
+depth <- 0.6
 grouped +
   geom_col_3d(aes(fill = part), position = position_stack_3d(),
-              width = 0.6, depth = 0.6) +
-  geom_text_3d(aes(y = y - 0.31, label = part), colour = "white",
-    orientation = "plane", plane = "xz",
+              width = 0.6, depth = depth) +
+  geom_text_3d(aes(y = y - depth / 2, label = part), colour = "white",
     position = position_stack_3d(vjust = 0.5)) +
   scale_fill_manual(name = NULL, values = c(A = "#2E6F9E", B = "#9E5E0F")) +
   coord_3d()

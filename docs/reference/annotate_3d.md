@@ -55,7 +55,7 @@ A ggplot2 layer.
 ``` r
 d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d() +
-  annotate_3d("text", x = 2, y = 2, z = 3, label = "peak") +
+  annotate_3d("text", x = 3, y = 2, z = 3, label = "peak") +
   annotate_3d("segment", x = 1, y = 1, z = 0, xend = 1, yend = 1, zend = 2) +
   coord_3d()
 ```

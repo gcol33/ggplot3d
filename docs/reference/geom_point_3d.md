@@ -49,6 +49,7 @@ geom_text_3d(
   normal = NULL,
   up = NULL,
   facing = NULL,
+  clear = TRUE,
   na.rm = FALSE,
   show.legend = NA,
   inherit.aes = TRUE
@@ -102,6 +103,11 @@ geom_polygon_3d(
   Parallel projections use the reversed sight ray, including oblique
   shear.
 
+- clear:
+
+  Text layers on the page: whether labels are moved clear of the points
+  and lines of the scene (default `TRUE`).
+
 ## Value
 
 A ggplot2 layer emitting unprojected scene geometry.
@@ -124,6 +130,21 @@ own bar. `hidden = "see_through"` keeps such a label: the vector backend
 draws the faces in front translucent within the label's box, so the
 label and what lies behind it show through; the raster backends draw the
 label over the scene.
+
+A label on the page is moved clear of the points and lines of the scene
+and of the labels placed before it. Where its box, set by `hjust`,
+`vjust` and the nudges, would lie over a point, a line or another label,
+the label takes the nearest of the eight places around its anchor
+(above, below, beside and the four corners) that is free, or slides
+outward from one of them, at most by its own diagonal. A label with no
+free place within that distance stays where it was set, on a halo of the
+panel background so the lines under it do not cross its letters; with
+`check_overlap = TRUE` a label that would then overlap an earlier label
+is not drawn, as in
+[`ggplot2::geom_text()`](https://ggplot2.tidyverse.org/reference/geom_text.html).
+`clear = FALSE` draws every label exactly where it was set.
+[`geom_label_3d()`](https://gillescolling.com/ggplot3d/reference/geom_label_3d.md)
+takes the same argument.
 
 Labels on the page take two more aesthetics, named as in the 'ggrepel'
 package: `bg.colour` draws a halo of that colour around the letters, so

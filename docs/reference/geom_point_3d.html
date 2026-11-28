@@ -196,6 +196,7 @@ math[display="block"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
 <span>  normal <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  up <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  facing <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  clear <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  na.rm <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  show.legend <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  inherit.aes <span class="op">=</span> <span class="cn">TRUE</span></span>
@@ -248,6 +249,11 @@ the least aligned coordinate axis to define the reading direction.</p></dd>
 <code>"camera_point"</code> faces each anchor toward the perspective eye. Parallel
 projections use the reversed sight ray, including oblique shear.</p></dd>
 
+
+<dt id="arg-clear">clear<a class="anchor" aria-label="anchor" href="#arg-clear"></a></dt>
+<dd><p>Text layers on the page: whether labels are moved clear of
+the points and lines of the scene (default <code>TRUE</code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -269,6 +275,18 @@ own bar. <code>hidden = "see_through"</code> keeps such a label: the vector back
 draws the faces in front translucent within the label's box, so the
 label and what lies behind it show through; the raster backends draw the
 label over the scene.</p>
+<p>A label on the page is moved clear of the points and lines of the scene
+and of the labels placed before it. Where its box, set by <code>hjust</code>,
+<code>vjust</code> and the nudges, would lie over a point, a line or another label,
+the label takes the nearest of the eight places around its anchor
+(above, below, beside and the four corners) that is free, or slides
+outward from one of them, at most by its own diagonal. A label with no
+free place within that distance stays where it was set, on a halo of the
+panel background so the lines under it do not cross its letters; with
+<code>check_overlap = TRUE</code> a label that would then overlap an earlier label
+is not drawn, as in <code><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">ggplot2::geom_text()</a></code>. <code>clear = FALSE</code> draws every
+label exactly where it was set. <code><a href="geom_label_3d.html">geom_label_3d()</a></code> takes the same
+argument.</p>
 <p>Labels on the page take two more aesthetics, named as in the 'ggrepel'
 package: <code>bg.colour</code> draws a halo of that colour around the letters, so a
 label stays legible where lines or edges of the scene run under it, and

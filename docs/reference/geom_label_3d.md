@@ -182,6 +182,13 @@ camera moves.
 [`view_3d()`](https://gillescolling.com/ggplot3d/reference/view_3d.md)
 does not show repelled labels.
 
+Repelled labels also keep clear of the axis labels and of the labels of
+[`geom_text_3d()`](https://gillescolling.com/ggplot3d/reference/geom_point_3d.md)
+and `geom_label_3d()` layers. Boxes of `geom_label_3d()` move clear of
+the scene like
+[`geom_text_3d()`](https://gillescolling.com/ggplot3d/reference/geom_point_3d.md)
+labels (argument `clear`).
+
 Extra aesthetics of the repel layers: `point.size` (size of the data
 points to keep clear of, in the units of the `size` aesthetic of points,
 default 1.5), `segment.colour`, `segment.size`, `segment.alpha` and
