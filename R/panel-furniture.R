@@ -531,7 +531,10 @@ panel_furniture_3d <- function(panel_params, theme, viewport, frame_group = list
     list(layout = layout, typography = guide_typography_3d(ctx, guide, fit$metrics[[name]], layout))
   })
   text_bounds <- guide_text_bounds_3d(fit, clipped = isTRUE(camera$clip)) - rep(fit$origin, 2L)
-  for (name in axis_guide_order_3d(panel_params$axis_guides[box_guides], laid, text_bounds)) {
+  # Labels laid in a plane are faces of the scene, which the engine always
+  # clips to the inner box; only text on the page reaches into the margins.
+  face_bounds <- guide_text_bounds_3d(fit, clipped = TRUE) - rep(fit$origin, 2L)
+  for (name in axis_guide_order_3d(panel_params$axis_guides[box_guides], laid, text_bounds, face_bounds)) {
     if (is.null(laid[[name]])) next
     guide <- panel_params$axis_guides[[name]]
     layout <- laid[[name]]$layout
@@ -547,7 +550,8 @@ panel_furniture_3d <- function(panel_params, theme, viewport, frame_group = list
     }
     labels <- typography$labels
     if (!is.null(labels)) {
-      thinned <- thin_axis_labels_3d(labels$location, labels$size, layout$tangent, occupied, text_bounds,
+      thinned <- thin_axis_labels_3d(labels$location, labels$size, layout$tangent, occupied,
+        if (labels$kind == "path") face_bounds else text_bounds,
         gap = label_spacing_mm_3d(guide), thin = thin_labels_of_3d(guide))
       occupied <- thinned$occupied
       if (labels$kind == "path") for (i in which(thinned$keep)) {
@@ -1625,13 +1629,16 @@ axis_label_priority_3d <- function(n) {
 # axis that keeps more labels when thinned on its own first, so where the end
 # labels of two axes meet at a shared corner, the one dropped belongs to the
 # axis with fewer, wider spaced labels, whose sequence reads without it.
-# `laid` holds each guide's layout and typography (NULL when not drawn).
-axis_guide_order_3d <- function(guides, laid, bounds) {
+# `laid` holds each guide's layout and typography (NULL when not drawn);
+# labels laid in a plane are thinned within `face_bounds`, others within
+# `bounds`.
+axis_guide_order_3d <- function(guides, laid, bounds, face_bounds = bounds) {
   empty <- matrix(numeric(), 0L, 4L)
   n <- vapply(names(guides), function(name) {
     labels <- laid[[name]]$typography$labels
     if (is.null(labels)) return(0)
-    sum(thin_axis_labels_3d(labels$location, labels$size, laid[[name]]$layout$tangent, empty, bounds,
+    sum(thin_axis_labels_3d(labels$location, labels$size, laid[[name]]$layout$tangent, empty,
+      if (labels$kind == "path") face_bounds else bounds,
       gap = label_spacing_mm_3d(guides[[name]]), thin = thin_labels_of_3d(guides[[name]]))$keep)
   }, numeric(1))
   names(guides)[order(-n, seq_along(n))]

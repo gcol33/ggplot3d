@@ -85,3 +85,17 @@ test_that("SharedData keys link the layers that draw its rows", {
   other <- crosstalk::SharedData$new(iris)
   expect_error(view_3d(p, data = other), "No layer")
 })
+
+test_that("the viewer learns which text layers keep clear of the scene", {
+  skip_on_cran()
+  d <- data.frame(x = 1:3, y = c(1, 3, 2), z = 1:3, label = c("a", "b", "c"))
+  base <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, label = label)) + geom_path_3d()
+  panel <- function(p) view_3d(p)$x$panels[[1L]]
+  cleared <- panel(base + geom_text_3d(check_overlap = TRUE, bg.colour = "white") + geom_label_3d() + coord_3d())
+  expect_setequal(as.integer(cleared$clear_layers), 2:3)
+  expect_identical(as.integer(cleared$overlap_layers), 2L)
+  halo <- Filter(function(m) !is.null(m$halo_colour), cleared$scene$materials)
+  expect_gt(length(halo), 0L)
+  fixed <- panel(base + geom_text_3d(clear = FALSE) + coord_3d())
+  expect_length(fixed$clear_layers, 0L)
+})

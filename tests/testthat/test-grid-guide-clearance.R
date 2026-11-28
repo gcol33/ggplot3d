@@ -186,3 +186,29 @@ test_that("a title stays level beside an edge shorter on the page than itself", 
   expect_equal(long$angle, atan2(40, 20) * 180 / pi)
   expect_null(FrameGlobe$upright_titles)
 })
+
+test_that("labels laid in a plane stay inside the inner box, clipped or not", {
+  d <- data.frame(x = c(1e6, 2e6, 3e6), y = 1:3, z = 1:3)
+  for (clip in c("on", "off")) {
+    p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d() +
+      ggplot2::scale_x_continuous(labels = scales::label_comma()) +
+      ggplot2::guides(x = guide_axis_3d(label_orientation = "plane", ticks = "in_plane"),
+        y = guide_axis_3d(label_orientation = "plane", ticks = "in_plane")) +
+      coord_3d(clip = clip)
+    grDevices::pdf(NULL, width = 6, height = 6)
+    params <- ggplot2::ggplot_build(p)$layout$panel_params[[1L]]
+    for (size in list(c(120, 160), c(140, 160))) {
+      furniture <- panel_furniture_3d(params, ggplot2::complete_theme(), new_scene_viewport(size[1L], size[2L]))
+      packet <- furniture$packet
+      fit <- furniture$overlay$fit
+      xy <- furniture_projector_3d(furniture)(scene_vertices_xyz_3d(packet$vertices))[, 1:2, drop = FALSE]
+      rows <- unlist(Map(function(o, n) o + seq_len(n) - 1L, packet$faces$offset, packet$faces$count))
+      face_xy <- xy[packet$corners$vertex[rows], , drop = FALSE]
+      expect_gt(nrow(face_xy), 100L)
+      tol <- 1e-6
+      expect_true(all(face_xy[, 1L] >= fit$origin[1L] - tol & face_xy[, 1L] <= fit$origin[1L] + fit$viewport$width_mm + tol))
+      expect_true(all(face_xy[, 2L] >= fit$origin[2L] - tol & face_xy[, 2L] <= fit$origin[2L] + fit$viewport$height_mm + tol))
+    }
+    grDevices::dev.off()
+  }
+})

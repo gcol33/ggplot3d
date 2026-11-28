@@ -259,6 +259,11 @@ view_panel_3d <- function(selected, path = NULL, fps = 30) {
   all_furniture <- panel_furniture_3d(all_params, selected$theme, outer, as.list(selected$frame_group))
   packets <- resolve_draw_packets_3d(selected$packets, furniture$camera, furniture$viewport)
   packets <- resolve_glyph_packets_3d(packets, furniture$camera, furniture$viewport)
+  # Layers whose labels the viewer keeps clear of the scene, as print does
+  # (clear_text_3d()), and those of them that drop overlapping labels.
+  text_layers <- function(keep) unique(unlist(lapply(packets, function(p) if (keep(p)) p$text$layer_id))) %or3d% integer()
+  cleared <- text_layers(function(p) isTRUE(attr(p, "clear_text")))
+  overlap <- text_layers(function(p) isTRUE(attr(p, "clear_text")) && isTRUE(attr(p, "check_overlap")))
   packet <- merge_scene_packets(packets, params$panel_id)
   packet <- splat_points_packet_3d(packet, furniture$camera, furniture$viewport)
   furniture_view <- view_packet_3d(all_furniture$packet, params$camera$pre)
@@ -289,6 +294,7 @@ view_panel_3d <- function(selected, path = NULL, fps = 30) {
     function(value) if (is.na(value) || !is.finite(value)) NULL else value)
   packet <- light_material_packet_3d(packet, as_lights_3d(params$coord_params$light))
   list(id = params$panel_id, scene = view_packet_3d(packet, params$camera$pre), glyphs = view_glyphs_3d(packets),
+    clear_layers = I(as.integer(cleared)), overlap_layers = I(as.integer(overlap)),
     furniture = furniture_view, axes = unname(axes),
     bounds = unname(lapply(seq_len(nrow(frame$bounds())), function(i) unname(frame$bounds()[i, ]))),
     box_bounds = unname(lapply(seq_len(nrow(frame_box_bounds_3d(frame))), function(i) unname(frame_box_bounds_3d(frame)[i, ]))),
@@ -456,6 +462,7 @@ view_packet_3d <- function(packet, pre = diag(4)) {
       label = view_labels_3d(list(get("label", "")))[[1L]],
       fontsize = get("fontsize", get("size", 3.88) * 72.27 / 25.4),
       family = get("family", "sans-serif"), fontface = get("fontface", 1),
+      halo_colour = if (is.na(get("halo_colour", NA_character_))) NULL else view_rgba_3d(get("halo_colour", NA_character_)),
       anchor = get(".anchor", FALSE),
       alpha_mode = get("alpha_mode", "face"),
       dash = dash)
