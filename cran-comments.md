@@ -11,13 +11,16 @@ earlier today (2026-11-28), did not pass the incoming pretest on Debian:
   `\donttest{}`.
 
 The version stays 0.1.0 because the package is not yet on CRAN. Since the
-first upload I fixed two rendering bugs:
+first upload I fixed three bugs:
 
 * Paths on the globe frame were split into too few pieces when the great
   circle ran toward the viewer, so a route could be drawn inside the sphere.
   The subdivision now bounds the error in depth as well as on the page.
 * Text labels could lie on top of the lines and points they name. Labels now
   move to the nearest free place around their anchor (argument `clear`).
+* `export_3d()` failed for globe plots: a parallel drawn from -180 to 180
+  degrees ends at its start only up to rounding, and its tube was built open.
+  Such paths are now exported as closed tubes.
 
 ## New submission
 
