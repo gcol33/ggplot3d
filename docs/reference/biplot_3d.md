@@ -11,9 +11,9 @@ Each arrow-tip label sits beyond its tip on the side the arrow points to
 on the page, as
 [`vegan::ordiArrowTextXY()`](https://vegandevs.github.io/vegan/reference/ordiArrowTextXY.html)
 places biplot labels, a millimetre clear of every arrowhead, of the
-other labels and of the site points, arrow shafts and other points and
-lines of the plot, and like all text it is drawn over the scene. Group
-regions are surfaces and do not move labels.
+other labels, of the site points, arrow shafts and other points and
+lines of the plot, and of the outlines of the group regions. Like all
+text it is drawn over the scene.
 
 ## Usage
 

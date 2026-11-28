@@ -1155,6 +1155,7 @@
           return {kind: FACE, start, count: fill[FACE]-start};
         });
         // Labels lie over all scene geometry, back to front by anchor depth.
+        V.prims = S.prims;
         V.labels = S.prims.filter(p => p.kind === TEXT && !p.furniture && !p.hidden && !p.skip && visiblePoint(V, p.points[0]))
           .map(p => [project(V, p.points[0])[2], p]).sort((a, b) => b[0]-a[0]).map(e => e[1]);
         const textStart = fill[TEXT];
@@ -1364,14 +1365,135 @@
         }
       }
 
-      function text(label, xy, style, angle, hjust, vjust, ppm) {
+      function textFont(style, ppm) {
+        const face = style.face, bold = face === 'bold' || face === 2 || face === 4, italic = face === 'italic' || face === 3 || face === 4;
+        return (italic ? 'italic ' : '')+(bold ? 'bold ' : '')+Math.max(11, style.size*25.4/72.27*ppm)+'px '+(style.family || 'sans-serif');
+      }
+      function text(label, xy, style, angle, hjust, vjust, ppm, halo) {
         if (!label || !style.visible) return;
         ctx.save(); ctx.translate(xy[0], height-xy[1]); ctx.rotate(-angle*rad);
-        const face = style.face, bold = face === 'bold' || face === 2 || face === 4, italic = face === 'italic' || face === 3 || face === 4;
-        ctx.font = (italic ? 'italic ' : '')+(bold ? 'bold ' : '')+Math.max(11, style.size*25.4/72.27*ppm)+'px '+(style.family || 'sans-serif');
+        ctx.font = textFont(style, ppm);
         ctx.fillStyle = css(style.colour); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        const w = ctx.measureText(label).width;
-        ctx.fillText(label, -hjust*w, (vjust-0.5)*style.size*25.4/72.27*ppm); ctx.restore();
+        const w = ctx.measureText(label).width, x = -hjust*w, y = (vjust-0.5)*style.size*25.4/72.27*ppm;
+        if (halo) {
+          // Halo radius as on the static page: clearance_halo_r_3d times the
+          // height of a capital X (about 0.7 of the font size).
+          ctx.strokeStyle = css(halo); ctx.lineJoin = 'round';
+          ctx.lineWidth = 2*0.25*0.7*Math.max(11, style.size*25.4/72.27*ppm);
+          ctx.strokeText(label, x, y);
+        }
+        ctx.fillText(label, x, y); ctx.restore();
+      }
+      // Places of the scene labels for the current camera, by the rule print
+      // uses (clear_text_3d() in R/label-clearance.R): each label of a layer
+      // drawn with clear = TRUE takes, of the place it was set and the eight
+      // places around its anchor, the one needing the shortest slide outward
+      // until it stands clear of the points and lines of the scene and of the
+      // labels placed before it; a slide longer than the label's diagonal does
+      // not count. A label with no such place keeps its place, on a halo of the
+      // panel background when it lies over data, or is dropped under
+      // check_overlap when it overlaps an earlier label. Faces, the strokes of
+      // layers that draw faces and the frame's own strokes are not obstacles.
+      // Positions are canvas pixels with y up, as project() returns them.
+      // While the camera moves, a label keeps the place it had in the last
+      // frame as long as that place stays free, so labels do not hop between
+      // equally free sides from one frame to the next.
+      function placeLabels(V) {
+        const placed = new Map(), clear = new Set(arr(V.data.clear_layers || [])), overlap = new Set(arr(V.data.overlap_layers || []));
+        if (!clear.size || !V.labels.length) return placed;
+        const ppm = V.layout.ppm, frameLayer = 2147483647, faceLayers = new Set(), obstacles = [];
+        (V.prims || []).forEach(p => { if (p.kind === FACE && !p.skip) faceLayers.add(p.layer); });
+        (V.prims || []).forEach(p => {
+          if (p.furniture || p.skip || p.hidden || p.layer === frameLayer) return;
+          if (p.kind === MARKER || p.kind === DISC) {
+            const fp = p.packet.footprints, i = p.packet.markers.footprint_id[p.row]-1, c = project(V, p.points[0]);
+            const r = Math.max(fp.radius_x_mm[i], fp.radius_y_mm[i])*ppm;
+            if (Number.isFinite(r)) obstacles.push([c[0]-r, c[1]-r, c[0]+r, c[1]+r]);
+          } else if (p.kind === STROKE && !faceLayers.has(p.layer)) {
+            const half = (p.table.width_mm[p.row] || p.material.width_mm || 0.5)/2*ppm, xy = p.points.map(q => project(V, q));
+            // Boxes around pieces of at most 2 mm stay close to a slanted stroke.
+            for (let k = 0; k+1 < xy.length; k++) {
+              const a = xy[k], b = xy[k+1], pieces = Math.max(1, Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1])/(2*ppm)));
+              for (let j = 0; j < pieces; j++) {
+                const s = [a[0]+(b[0]-a[0])*j/pieces, a[1]+(b[1]-a[1])*j/pieces];
+                const e = [a[0]+(b[0]-a[0])*(j+1)/pieces, a[1]+(b[1]-a[1])*(j+1)/pieces];
+                obstacles.push([Math.min(s[0], e[0])-half, Math.min(s[1], e[1])-half, Math.max(s[0], e[0])+half, Math.max(s[1], e[1])+half]);
+              }
+            }
+          }
+        });
+        const meets = (b, boxes) => boxes.some(o => o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1]);
+        // Slide a box of half size `half` from `centre` along `direction` until
+        // it clears every box by `gap`; null when no slide in that direction can.
+        const slide = (centre, half, direction, gap, boxes) => {
+          const n = Math.hypot(direction[0], direction[1]);
+          if (n < 1e-9) return centre;
+          const d = [direction[0]/n, direction[1]/n];
+          let at = centre;
+          for (let step = 0; step <= boxes.length; step++) {
+            const b = [at[0]-half[0]-gap, at[1]-half[1]-gap, at[0]+half[0]+gap, at[1]+half[1]+gap];
+            let move = -1;
+            boxes.forEach(o => {
+              if (!(o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1])) return;
+              let t = Infinity;
+              for (let a = 0; a < 2; a++) {
+                if (d[a] > 1e-9) t = Math.min(t, (o[a+2]-b[a])/d[a]);
+                else if (d[a] < -1e-9) t = Math.min(t, (o[a]-b[a+2])/d[a]);
+              }
+              move = Math.max(move, t);
+            });
+            if (move < 0) break;
+            if (!Number.isFinite(move)) return null;
+            at = [at[0]+d[0]*(move+1e-6), at[1]+d[1]*(move+1e-6)];
+          }
+          return at;
+        };
+        const occupied = [], previous = V.labelPlaces || new Map(), current = new Map();
+        V.labelPlaces = current;
+        V.labels.filter(p => clear.has(p.layer)).sort((a, b) => a.layer-b.layer || a.row-b.row).forEach(p => {
+          const m = p.material, t = p.table, i = p.row, angle = t.angle[i]*rad;
+          ctx.font = textFont({size: m.fontsize, family: m.family, face: m.fontface}, ppm);
+          const w = ctx.measureText(m.label || '').width, h = Math.max(11, m.fontsize*25.4/72.27*ppm);
+          const gap = 0.25*m.fontsize*25.4/72.27*ppm, anchor = project(V, p.points[0]);
+          const co = Math.cos(angle), si = Math.sin(angle);
+          const local = [(0.5-t.hjust[i])*w, (0.5-t.vjust[i])*h], offset = [co*local[0]-si*local[1], si*local[0]+co*local[1]];
+          const size = [Math.abs(co)*w+Math.abs(si)*h, Math.abs(si)*w+Math.abs(co)*h], half = [size[0]/2, size[1]/2];
+          const reach = Math.max(Math.abs(offset[0])-half[0], Math.abs(offset[1])-half[1], 0);
+          const around = [];
+          for (const sx of [-1, 0, 1]) for (const sy of [-1, 0, 1]) if (sx || sy) around.push([sx*(half[0]+reach), sy*(half[1]+reach)]);
+          around.sort((a, b) => Math.hypot(a[0]-offset[0], a[1]-offset[1])-Math.hypot(b[0]-offset[0], b[1]-offset[1]));
+          const places = [offset].concat(around);
+          const diagonal = Math.hypot(size[0], size[1]), near = 3*diagonal+Math.hypot(offset[0], offset[1]);
+          const blocking = obstacles.concat(occupied).filter(o =>
+            o[2] > anchor[0]-near && o[0] < anchor[0]+near && o[3] > anchor[1]-near && o[1] < anchor[1]+near);
+          const direction = Math.hypot(offset[0], offset[1]) > 1e-9 ? offset : [0, 1];
+          let best = null, bestTravel = Infinity, firstTravel = 0, bestPlace = 0;
+          const kept = previous.get(p);
+          const order = kept !== undefined && kept > 0 && kept < places.length ? [0, kept].concat(places.map((_, k) => k).filter(k => k !== 0 && k !== kept)) : places.map((_, k) => k);
+          for (const k of order) {
+            const place = places[k], start = [anchor[0]+place[0], anchor[1]+place[1]];
+            const end = slide(start, half, [place[0]+direction[0]*1e-9, place[1]+direction[1]*1e-9], gap, blocking);
+            const travel = end ? Math.hypot(end[0]-start[0], end[1]-start[1]) : Infinity;
+            if (k === 0) firstTravel = travel;
+            if (travel < bestTravel) { bestTravel = travel; best = end; bestPlace = k; }
+            if (k === 0 && travel === 0) break;
+            if (k === kept && travel === 0) break;
+          }
+          const set = [anchor[0]+offset[0], anchor[1]+offset[1]];
+          const box = c => [c[0]-half[0], c[1]-half[1], c[0]+half[0], c[1]+half[1]];
+          let centre = set, halo = null;
+          if (firstTravel > 0 && bestTravel <= diagonal) { centre = best; current.set(p, bestPlace); }
+          else if (firstTravel > 0) {
+            if (overlap.has(p.layer) && meets(box(set), occupied)) { placed.set(p, {drop: true}); return; }
+            if (!m.halo_colour && meets([set[0]-half[0]-gap, set[1]-half[1]-gap, set[0]+half[0]+gap, set[1]+half[1]+gap], obstacles))
+              halo = V.data.background;
+          }
+          const b = box(centre);
+          occupied.push([b[0]-gap/2, b[1]-gap/2, b[2]+gap/2, b[3]+gap/2]);
+          const move = [centre[0]-set[0], centre[1]-set[1]], back = [co*move[0]+si*move[1], -si*move[0]+co*move[1]];
+          placed.set(p, {hjust: t.hjust[i]-back[0]/Math.max(w, 1e-6), vjust: t.vjust[i]-back[1]/Math.max(h, 1e-6), halo});
+        });
+        return placed;
       }
       function axes(V) {
         const L = V.layout, P = p => project(V, p), ppm = L.ppm;
@@ -1470,10 +1592,13 @@
         });
       }
       function sceneLabels(V) {
+        const placed = placeLabels(V);
         V.labels.forEach(p => {
-          const m = p.material, t = p.table, i = p.row, c = p.colour.slice();
+          const m = p.material, t = p.table, i = p.row, c = p.colour.slice(), at = placed.get(p) || {};
+          if (at.drop) return;
           if (p.dimmed) c[3] *= data.selection.dim;
-          text(m.label, project(V, p.points[0]), {visible: true, colour: c, size: m.fontsize, family: m.family, face: m.fontface}, t.angle[i], t.hjust[i], t.vjust[i], V.layout.ppm);
+          text(m.label, project(V, p.points[0]), {visible: true, colour: c, size: m.fontsize, family: m.family, face: m.fontface}, t.angle[i],
+            at.hjust ?? t.hjust[i], at.vjust ?? t.vjust[i], V.layout.ppm, m.halo_colour || at.halo);
         });
       }
 

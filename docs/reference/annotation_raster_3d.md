@@ -81,9 +81,12 @@ for data on a regular grid,
 ``` r
 logo <- matrix(grDevices::hcl.colors(12, "Zissou 1"), 3, 4)
 d <- data.frame(x = runif(30), y = runif(30), z = runif(30))
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
-  annotation_raster_3d(logo, 0, 1, 0, 1, plane = "xz", at = Inf, interpolate = FALSE) +
+p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d()
+p + annotation_raster_3d(logo, 0.25, 0.75, 0.25, 0.75, plane = "xz", at = Inf,
+  interpolate = FALSE) + coord_3d()
+# \donttest{
+p + annotation_raster_3d(logo, 0, 1, 0, 1, plane = "xz", at = Inf, interpolate = FALSE) +
   annotation_raster_3d(logo, 0, 1, 0, 1, plane = "floor") +
-  geom_point_3d() +
   coord_3d()
+# }
 ```
