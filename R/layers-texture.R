@@ -69,11 +69,14 @@ register_geom_3d(GeomTexturePlane3D, emit_texture_plane_3d,
 #' @examples
 #' logo <- matrix(grDevices::hcl.colors(12, "Zissou 1"), 3, 4)
 #' d <- data.frame(x = runif(30), y = runif(30), z = runif(30))
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
-#'   annotation_raster_3d(logo, 0, 1, 0, 1, plane = "xz", at = Inf, interpolate = FALSE) +
-#'   annotation_raster_3d(logo, 0, 1, 0, 1, plane = "floor") +
-#'   geom_point_3d() +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d()
+#' p + annotation_raster_3d(logo, 0, 1, 0, 1, plane = "xz", at = Inf, interpolate = FALSE) +
 #'   coord_3d()
+#' \donttest{
+#' p + annotation_raster_3d(logo, 0, 1, 0, 1, plane = "xz", at = Inf, interpolate = FALSE) +
+#'   annotation_raster_3d(logo, 0, 1, 0, 1, plane = "floor") +
+#'   coord_3d()
+#' }
 #' @export
 annotation_raster_3d <- function(raster, xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf, plane = "xy",
                                  at = -Inf, interpolate = TRUE, alpha = 1) {

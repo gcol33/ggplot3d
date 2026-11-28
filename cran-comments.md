@@ -1,8 +1,14 @@
 ## Resubmission
 
-This tarball replaces ggplot3d 0.1.0 uploaded on 2026-11-18, which is still in
-the incoming queue and has not been reviewed, and my replacement of it from
-earlier today (2026-11-28), which cut some axis labels when `clip = "off"`.
+This tarball replaces ggplot3d 0.1.0 uploaded on 2026-11-18, which was in the
+incoming queue and had not been reviewed. My first replacement, uploaded
+earlier today (2026-11-28), did not pass the incoming pretest on Debian:
+
+* Examples with CPU (user + system) or elapsed time > 5s:
+  `annotation_raster_3d` 4.96 s user, 0.076 s system. The example drew two
+  textured image planes. It now draws one; the two-plane variant is in
+  `\donttest{}`.
+
 The version stays 0.1.0 because the package is not yet on CRAN. Since the
 first upload I fixed two rendering bugs:
 
