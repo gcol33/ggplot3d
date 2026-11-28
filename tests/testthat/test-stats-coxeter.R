@@ -89,5 +89,11 @@ test_that("layer-owned canonical spaces remunch against the final viewport", {
   large <- suppressMessages(resolve_draw_packets_3d(list(packet),new_camera_3d(azimuth=17,elevation=90,zoom=4),viewport))[[1L]]
   small <- suppressMessages(resolve_draw_packets_3d(list(packet),new_camera_3d(azimuth=17,elevation=90,zoom=0.5),viewport))[[1L]]
   expect_gt(length(large$vertices$x),length(small$vertices$x))
+  # The error is measured on the page and in depth at one scale, a full 3D
+  # chord error, so under a parallel projection it does not change when the
+  # camera turns: every view subdivides alike.
+  counts <- vapply(c(90,60,30,0),function(el) length(suppressMessages(resolve_draw_packets_3d(list(packet),
+    new_camera_3d(azimuth=17,elevation=el),viewport))[[1L]]$vertices$x),numeric(1))
+  expect_true(all(counts==counts[1L]))
   expect_silent(validate_scene_packet(large));expect_silent(validate_scene_packet(small))
 })

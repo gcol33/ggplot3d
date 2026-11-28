@@ -213,3 +213,17 @@ test_that("labels laid in a plane stay inside the inner box, clipped or not", {
     grDevices::dev.off()
   }
 })
+
+test_that("a tick label blocked by data moves along its normal past its own diagonal", {
+  bounds <- c(0, 0, 100, 100)
+  point <- matrix(c(44, 44, 56, 56), 1L)
+  size <- c(6, 3)
+  stuck <- place_guide_text_3d(c(50, 50), size, 0, c(0, 1), point, bounds, 0.8)
+  expect_true(stuck$halo)
+  expect_equal(stuck$location, c(50, 50))
+  moved <- place_guide_text_3d(c(50, 50), size, 0, c(0, 1), point, bounds, 0.8, limit = Inf)
+  expect_false(moved$halo)
+  expect_equal(moved$location[1L], 50)
+  expect_gt(moved$location[2L] - 50, sqrt(sum(size^2)))
+  expect_gte(moved$location[2L] - size[2L] / 2, point[4L] + 0.8 - 1e-6)
+})
