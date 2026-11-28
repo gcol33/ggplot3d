@@ -18,9 +18,11 @@ GeomBracket3D <- ggplot2::ggproto("GeomBracket3D", ggplot2::Geom,
 #'
 #' The offset is in units of the panel box, so `offset = c(0, 0, 0.05)` lifts
 #' the line by 5% of the box height whatever the z scale. Without a `zend`
-#' mapping the span is level at `z`. The label is centred a little past the
-#' middle of the line, on the side of the offset: `tip_length` plus 3% of the
-#' box. Like other data, parts outside the panel box are clipped;
+#' mapping the span is level at `z`. The label stands beside the middle of the
+#' line on the side of the offset, 0.8 mm clear of the line on the page at any
+#' zoom, the gap axis labels keep from their ticks. Setting `hjust` or `vjust`
+#' places the label by that justification at the middle of the line instead.
+#' Like other data, parts outside the panel box are clipped;
 #' dimension lines drawn outside an object at the edge of the box need
 #' `coord_3d(clip_data = FALSE)`.
 #' @param mapping,data,stat,position,...,na.rm,show.legend,inherit.aes Standard
@@ -43,7 +45,7 @@ GeomBracket3D <- ggplot2::ggproto("GeomBracket3D", ggplot2::Geom,
 #' ggplot2::ggplot(cols, ggplot2::aes(x, y, z = z)) +
 #'   geom_col_3d() +
 #'   geom_bracket_3d(ggplot2::aes(xend = xend, yend = yend, label = label), data = pair) +
-#'   coord_3d()
+#'   coord_3d(clip_data = FALSE)
 #'
 #' box <- data.frame(x = 0, y = 0, z = 0, xend = 4, yend = 0, zend = 0, label = "4 m")
 #' ggplot2::ggplot(box, ggplot2::aes(x, y, z = z, xend = xend, yend = yend,
@@ -107,27 +109,88 @@ emit_brackets_3d <- function(data, params, panel_params) {
   }
   if (!is.null(data$label)) {
     labels <- data
-    middle <- (start + end) / 2 + (tip + 0.01) * away
-    labels[c("x", "y", "z")] <- as.data.frame(middle)
-    # Default justification sets the label box wholly on the side of the
-    # offset as seen on screen, its edge at the anchor, so text never sits on
-    # the line whatever its size.
-    side <- bracket_label_just_3d(away[1L, ], panel_params$camera)
+    labels[c("x", "y", "z")] <- as.data.frame((start + end) / 2)
     centred <- labels$hjust == 0.5 & labels$vjust == 0.5
-    labels$hjust[centred] <- side[1L]; labels$vjust[centred] <- side[2L]
+    if (any(centred) && !is.null(panel_params$camera)) {
+      # The mark beside which the label stands: the line and the tips or
+      # extension lines, which all lie on the side opposite the offset.
+      page <- page_projector_3d(panel_params)
+      ends <- if (identical(params$type, "dimension")) list(start, end, a + tip / 2 * away, b + tip / 2 * away)
+        else list(start, end, start - tip * away, end - tip * away)
+      stroke <- max(vapply(packets, function(p) max(c(0, p$polylines$width_mm)), numeric(1)))
+      label_styles <- styles_3d(labels, seq_len(nrow(labels)), "text", params)$styles
+      extent <- text_room_3d(text_extent_mm_3d(label_styles))
+      fontsize <- style_fontsize_3d(label_styles)
+      for (i in which(centred)) {
+        mark <- page(do.call(rbind, lapply(ends, function(p) p[i, ])))
+        middle <- unlist(labels[i, c("x", "y", "z")])
+        side <- page(rbind(middle, middle + away[i, ]))
+        if (!all(is.finite(c(mark, side)))) next
+        centre <- text_beside_mark_3d(mark, rotated_extent_3d(extent[i, , drop = FALSE], labels$angle[i])[1L, ],
+          text_gap_mm_3d(fontsize[i]) + stroke / 2, prefer = side[2L, ] - side[1L, ], free_side = FALSE)
+        just <- text_just_at_3d(centre, extent[i, ], labels$angle[i])
+        labels$hjust[i] <- just[1L]; labels$vjust[i] <- just[2L]
+      }
+    }
     packets[[length(packets) + 1L]] <- emit_text_3d(labels, params, panel_params)
   }
-  merge_scene_packets(packets, panel_params$panel_id)
+  packet <- merge_scene_packets(packets, panel_params$panel_id)
+  if (!is.null(data$label)) attr(packet, "draw_time") <- TRUE
+  packet
 }
 
-# Justification of a text box lying on the screen side of the box direction
-# `away`. A direction seen end-on keeps the box centred.
-bracket_label_just_3d <- function(away, camera) {
-  if (is.null(camera)) return(c(0.5, 0.5))
-  basis <- frame_basis_3d(camera, new_scene_viewport(100, 100))
-  d <- drop((away * basis$scale) %*% basis$basis)
-  if (sqrt(sum(d^2)) < 1e-9 * sqrt(sum(away^2))) return(c(0.5, 0.5))
-  drop(text_just_away_3d(matrix(d, 1L)))
+
+# Page millimetres of positions in the normalised panel box, for the camera and
+# panel size of `panel_params` (a 100 mm square before the panel size is
+# known); NA for points at or behind the eye. With `mapped = TRUE` the
+# positions are already in frame coordinates, as in scene packets.
+page_projector_3d <- function(panel_params, mapped = FALSE) {
+  camera <- panel_params$camera
+  viewport <- panel_params$viewport %or3d% new_scene_viewport(100, 100)
+  basis <- frame_basis_3d(camera, viewport)
+  frame <- frame_of_3d(panel_params)
+  function(xyz) {
+    if (!is.matrix(xyz)) xyz <- matrix(xyz, ncol = 3L)
+    p <- frame_positions_3d(if (mapped) xyz else frame$map(xyz), camera, basis, behind = "na")
+    cbind(p[, 1L] * viewport$width_mm, p[, 2L] * viewport$height_mm)
+  }
+}
+
+# Offset in page millimetres from the midpoint of a straight mark to the centre
+# of a text box `size` mm wide and high set beside it. The first two rows of
+# `page` are the ends of the mark's line and further rows its other points
+# (ticks, tips). The box stands on one side of that line, `gap` mm beyond every
+# point of the mark along the line's normal (clear_of_bar_3d), so it clears the
+# whole mark whatever its slant on the page. `prefer` is a page direction
+# picking the side, and the normal of a mark seen end-on. With `free_side`, the
+# side whose box meets fewer `obstacles` (page boxes x0, y0, x1, y1) is taken,
+# then the side of `prefer`, then the upper side.
+text_beside_mark_3d <- function(page, size, gap, prefer = c(0, 1), free_side = TRUE,
+                                obstacles = matrix(numeric(), 0L, 4L)) {
+  along <- page[2L, ] - page[1L, ]
+  normal <- c(-along[2L], along[1L])
+  if (sqrt(sum(normal^2)) < 1e-9) normal <- prefer
+  if (sqrt(sum(normal^2)) < 1e-9) normal <- c(0, 1)
+  normal <- normal / sqrt(sum(normal^2))
+  sides <- list(normal, -normal)
+  midpoint <- (page[1L, ] + page[2L, ]) / 2
+  offsets <- lapply(sides, function(n) n * clear_of_bar_3d(page, n, size, gap))
+  hits <- vapply(offsets, function(o) {
+    if (!free_side || !nrow(obstacles)) return(0)
+    box <- c(midpoint + o - size / 2, midpoint + o + size / 2)
+    sum(obstacles[, 1L] < box[3L] & obstacles[, 3L] > box[1L] & obstacles[, 2L] < box[4L] & obstacles[, 4L] > box[2L])
+  }, numeric(1))
+  toward <- vapply(sides, function(n) sum(n * prefer), numeric(1))
+  up <- vapply(sides, function(n) n[2L], numeric(1))
+  offsets[[order(hits, -round(toward, 9), -up)[1L]]]
+}
+
+# hjust and vjust that put the centre of a text box `extent` mm wide and high,
+# turned by `angle` degrees, at page offset `offset` mm from its anchor.
+text_just_at_3d <- function(offset, extent, angle = 0) {
+  a <- angle * pi / 180
+  local <- c(cos(a) * offset[1L] + sin(a) * offset[2L], -sin(a) * offset[1L] + cos(a) * offset[2L])
+  0.5 - local / pmax(extent, 1e-6)
 }
 
 # hjust and vjust, one row per page direction, that set a text box wholly on

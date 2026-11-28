@@ -72,3 +72,10 @@ check_choices_3d <- function(value, choices, name) {
   for (item in value) check_choice_3d(item, choices, name)
   unique(value)
 }
+
+# Box fractions to model units: the camera aspect scaled so its largest
+# side is 1.
+model_scale_3d <- function(panel_params) {
+  aspect <- panel_params$camera$aspect %or3d% c(1, 1, 1)
+  aspect / max(aspect)
+}

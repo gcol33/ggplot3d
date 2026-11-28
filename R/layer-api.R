@@ -59,7 +59,7 @@ layer_params_3d <- function(params, geom, stat, default_stat = NULL) {
   duplicate <- unique(names(params)[duplicated(names(params))])
   if (length(duplicate)) stop("Supply each layer argument once, including aesthetic aliases: ",
     paste(duplicate, collapse = ", "), ".", call. = FALSE)
-  for (name in intersect(names(params), c("na.rm", "shade", "wireframe", "raster", "cast_shadow", "parse", "check_overlap"))) {
+  for (name in intersect(names(params), c("na.rm", "shade", "wireframe", "raster", "cast_shadow", "parse", "check_overlap", "clear"))) {
     params[[name]] <- check_flag_3d(params[[name]], name)
   }
   if ("max_edge" %in% names(params)) params$max_edge <- check_positive_3d(params$max_edge, "max_edge", infinite = TRUE)

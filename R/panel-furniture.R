@@ -61,6 +61,12 @@ element_margin_mm_3d <- function(element) {
   max(grid::convertUnit(margin, "mm", valueOnly = TRUE))
 }
 
+# Clearance in millimetres between a guide text box and the mark or text it
+# stands beside: a quarter of its font size. ggplot2 derives its axis margins
+# in the same ratio, 0.8 * half_line / 2 for axis text of 0.8 * base_size and
+# half_line / 2 for titles of base_size.
+text_clearance_mm_3d <- function(element) text_gap_mm_3d(element$size %or3d% 11)
+
 measure_guides_3d <- function(params, theme, viewport) {
   guides <- params$axis_guides
   metrics <- lapply(guides, function(guide) {
@@ -77,8 +83,8 @@ measure_guides_3d <- function(params, theme, viewport) {
       if (is.function(panel_guide$axis_space_3d)) tick_length <- tick_length + panel_guide$axis_space_3d(axis)
     }
     minor_length <- if (isTRUE(guide$params$minor.ticks)) abs(grid::convertUnit(element_3d(paste0("axis.minor.ticks.length.", axis), local) %or3d% grid::unit(1, "pt"), "mm", valueOnly = TRUE)) else 0
-    gap <- if (visible_element_3d(text)) element_margin_mm_3d(text) + 0.8 else 0
-    title_gap <- if (visible_element_3d(title)) element_margin_mm_3d(title) + 1.2 else 0
+    gap <- if (visible_element_3d(text)) element_margin_mm_3d(text) + text_clearance_mm_3d(text) else 0
+    title_gap <- if (visible_element_3d(title)) element_margin_mm_3d(title) + text_clearance_mm_3d(title) else 0
     label_extent <- if (length(label)) max(sqrt(rowSums(label^2))) else 0
     title_extent <- if (visible_element_3d(title) && length(title_size)) {
       offset <- max(tick_length, minor_length) + gap + guide$params$n.dodge * label_extent + title_gap + title_size[1L, 2L] / 2
@@ -86,6 +92,7 @@ measure_guides_3d <- function(params, theme, viewport) {
     } else 0
     list(text = text, title = title, angle = angle, label = label, title_size = title_size,
       tick_length = max(tick_length, minor_length), gap = gap, title_gap = title_gap,
+      clearance = text_clearance_mm_3d(text), title_clearance = text_clearance_mm_3d(title),
       label_extent = label_extent, title_extent = title_extent,
       extent = max(max(tick_length, minor_length) + gap + guide$params$n.dodge * label_extent, title_extent))
   })
@@ -183,12 +190,14 @@ frame_positions_3d <- function(xyz, camera, basis, behind = "error") {
 
 # Screen positions of homogeneous box fractions under the camera pre-transform,
 # divided only after pre; rows at or behind infinity, behind a perspective
-# eye or left unmapped get Inf.
-screen_positions_homogeneous_3d <- function(xyzw, camera, basis) {
+# eye or left unmapped get Inf. With `depth`, a third column gives the
+# distance toward the eye in the unit of the screen positions at the camera
+# target.
+screen_positions_homogeneous_3d <- function(xyzw, camera, basis, depth = FALSE) {
   if (ncol(xyzw) == 3L) xyzw <- cbind(xyzw, 1)
   pre <- camera$pre %or3d% as.double(diag(4))
   if (!identical(as.double(pre), as.double(diag(4)))) xyzw <- xyzw %*% t(matrix(pre, 4L, 4L))
-  out <- matrix(Inf, nrow(xyzw), 2L)
+  out <- matrix(Inf, nrow(xyzw), if (depth) 3L else 2L)
   finite <- which(rowSums(is.na(xyzw)) == 0 & xyzw[, 4L] > 0)
   if (!length(finite)) return(out)
   xyz <- xyzw[finite, 1:3, drop = FALSE] / xyzw[finite, 4L]
@@ -196,7 +205,10 @@ screen_positions_homogeneous_3d <- function(xyzw, camera, basis) {
     front <- frame_eye_coordinates_3d(xyz, camera, basis)[, 3L] > 0
     finite <- finite[front]; xyz <- xyz[front, , drop = FALSE]
   }
-  if (length(finite)) out[finite, ] <- frame_positions_3d(xyz, camera, basis)[, 1:2, drop = FALSE]
+  if (!length(finite)) return(out)
+  positions <- frame_positions_3d(xyz, camera, basis)
+  positions[, 3L] <- positions[, 3L] * basis$base * camera$zoom / (2 * if (basis$perspective) basis$distance else 1)
+  out[finite, ] <- positions[, seq_len(ncol(out)), drop = FALSE]
   out
 }
 
@@ -518,7 +530,8 @@ panel_furniture_3d <- function(panel_params, theme, viewport, frame_group = list
     if (is.null(layout)) return(NULL)
     list(layout = layout, typography = guide_typography_3d(ctx, guide, fit$metrics[[name]], layout))
   })
-  for (name in axis_guide_order_3d(panel_params$axis_guides[box_guides], laid, fit$viewport)) {
+  text_bounds <- guide_text_bounds_3d(fit, clipped = isTRUE(camera$clip)) - rep(fit$origin, 2L)
+  for (name in axis_guide_order_3d(panel_params$axis_guides[box_guides], laid, text_bounds)) {
     if (is.null(laid[[name]])) next
     guide <- panel_params$axis_guides[[name]]
     layout <- laid[[name]]$layout
@@ -534,8 +547,8 @@ panel_furniture_3d <- function(panel_params, theme, viewport, frame_group = list
     }
     labels <- typography$labels
     if (!is.null(labels)) {
-      thinned <- thin_axis_labels_3d(labels$location, labels$size, layout$tangent, occupied, fit$viewport,
-        gap = if (isTRUE(guide$params$check.overlap)) 1 else 0.5, thin = thin_labels_of_3d(guide))
+      thinned <- thin_axis_labels_3d(labels$location, labels$size, layout$tangent, occupied, text_bounds,
+        gap = label_spacing_mm_3d(guide), thin = thin_labels_of_3d(guide))
       occupied <- thinned$occupied
       if (labels$kind == "path") for (i in which(thinned$keep)) {
         for (item in plane_text_primitives_3d(ctx, guide$labels[[i]], m$text, labels$centres[i, ], labels$axes[[i]])) {
@@ -1044,11 +1057,13 @@ axis_label_positions_3d <- function(major, normal, metrics, dodge, label = metri
 }
 
 # The title beside the edge from a to b, beyond `reach` millimetres along
-# the normal (by default the tick, gap and label band), turned along the edge,
-# or level on the page when `upright`.
-axis_title_geometry_3d <- function(a, b, normal, metrics, band, reach = metrics$tick_length + metrics$gap + band,
-                                   upright = FALSE) {
+# the normal (by default the tick, gap and label band), turned along the edge.
+# Along an edge shorter on the page than the title, such as an edge seen
+# nearly end-on, turned text would read as belonging to nothing; the title
+# stays level on the page.
+axis_title_geometry_3d <- function(a, b, normal, metrics, band, reach = metrics$tick_length + metrics$gap + band) {
   size <- metrics$title_size[1L, ]
+  upright <- sqrt(sum((b - a)^2)) < size[1L]
   angle <- if (upright) 0 else upright_angle_3d(b[1L] - a[1L], b[2L] - a[2L])
   depth <- if (upright) label_depths_3d(matrix(size, 1L), normal) else size[2L]
   location <- (a + b) / 2 + normal * (reach + metrics$title_gap + depth / 2)
@@ -1057,11 +1072,40 @@ axis_title_geometry_3d <- function(a, b, normal, metrics, band, reach = metrics$
 
 # A title moved out along its page normal until its rectangle clears every
 # rectangle in `occupied` by the title gap.
-cleared_title_3d <- function(title, m, normal, occupied) {
-  location <- slide_clear_3d(title$location, m$title_size[1L, ], title$angle, normal, occupied, m$title_gap)
-  title$bounds <- title$bounds + rep(location - title$location, 2L)
-  title$location <- location
-  title
+cleared_title_3d <- function(title, m, occupied, normal = title$normal) {
+  moved_text_3d(title, slide_clear_3d(title$location, m$title_size[1L, ], title$angle, normal, occupied, m$title_gap))
+}
+
+# Place of an axis title in the overlay. Each side the title admits, the set
+# side first, is cleared of the text already placed (`text`), as the layout
+# reserve clears it, and then of the data and panel guides (`marks`) by
+# place_guide_text_3d(), moving along its normal or along its own reading
+# direction. The first side on which the title stands clear without reaching
+# further past `bounds` than it was set wins; without one, the title keeps
+# its set side, cleared of the text where that stays on the page, on a halo.
+place_axis_title_3d <- function(title, m, text, marks, bounds) {
+  size <- m$title_size[1L, ]
+  fallback <- NULL
+  for (side in c(list(title), title$alternatives)) {
+    cleared <- cleared_title_3d(side, m, text)
+    if (any(box_overflow_3d(cleared$bounds, bounds) > box_overflow_3d(side$bounds, bounds) + 1e-9)) {
+      if (is.null(fallback)) fallback <- side
+      next
+    }
+    if (is.null(fallback)) fallback <- cleared
+    reading <- c(cospi(side$angle / 180), sinpi(side$angle / 180))
+    placed <- place_guide_text_3d(cleared$location, size, side$angle, rbind(side$normal, reading, -reading),
+      rbind(text, marks), bounds, m$title_clearance)
+    if (!placed$halo) return(list(title = moved_text_3d(cleared, placed$location), halo = FALSE))
+  }
+  list(title = fallback, halo = TRUE)
+}
+
+# A text box with its centre and bounds carried to `location`.
+moved_text_3d <- function(text, location) {
+  text$bounds <- text$bounds + rep(location - text$location, 2L)
+  text$location <- location
+  text
 }
 
 text_box_3d <- function(location, size, angle) {
@@ -1121,24 +1165,33 @@ axis_layout_3d <- function(frame, guide, project, centre) {
     n[flip, ] <- -n[flip, ]
     n
   }
+  # Sides the title may stand on, as a segment from a to b on the page that
+  # the title stands beside along `normal`; the first is the preferred side.
+  # A point (a vertex of the frame) has a short segment, so its title stays
+  # level; a closed ring takes the sides beyond the lowest, highest, rightmost
+  # and leftmost points of the ring and the frame together, below first.
   title <- candidate$title %or3d% list(type = "edge")
-  title_args <- if (identical(title$type, "vertex")) {
+  point_side <- function(p, normal) list(a = p - c(1e-3, 0), b = p + c(1e-3, 0), normal = normal)
+  title_sides <- if (identical(title$type, "vertex")) {
     p <- project(frame$map(matrix(title$at, 1L)))[1L, 1:2]
     away <- p - middle
-    list(a = p - c(1e-3, 0), b = p + c(1e-3, 0), normal = away / sqrt(sum(away^2)))
+    away <- away / sqrt(sum(away^2))
+    lapply(list(away, c(-away[2L], away[1L]), c(away[2L], -away[1L])), function(normal) point_side(p, normal))
   } else if (closed) {
-    low <- c(mean(range(path[, 1L])), min(path[, 2L], centre[, 2L]))
-    list(a = low - c(1, 0), b = low + c(1, 0), normal = c(0, -1))
+    hull <- rbind(path[, 1:2, drop = FALSE], centre[, 1:2, drop = FALSE])
+    mid <- c(mean(range(path[, 1L])), mean(range(path[, 2L])))
+    list(point_side(c(mid[1L], min(hull[, 2L])), c(0, -1)), point_side(c(mid[1L], max(hull[, 2L])), c(0, 1)),
+      point_side(c(max(hull[, 1L]), mid[2L]), c(1, 0)), point_side(c(min(hull[, 1L]), mid[2L]), c(-1, 0)))
   } else if (!straight) {
     # The title sits beyond the side toward which the curve bows.
     offsets <- drop(sweep(path[, 1:2, drop = FALSE], 2L, a) %*% normal)
     side <- if (abs(max(offsets)) >= abs(min(offsets))) 1 else -1
     bulge <- max(0, side * offsets)
-    list(a = a + side * normal * bulge, b = b + side * normal * bulge, normal = side * normal)
-  } else list(a = a, b = b, normal = normal)
+    list(list(a = a + side * normal * bulge, b = b + side * normal * bulge, normal = side * normal))
+  } else list(list(a = a, b = b, normal = normal))
   list(candidate = candidate, index = chosen[["edge"]], path = path, straight = straight, closed = closed,
     a = a, b = b, normal = normal, at = at, normals_at = normals_at, tangents_at = tangents_at,
-    tangent = tangent, title = title_args)
+    tangent = tangent, title = title_sides[[1L]], title_sides = title_sides)
 }
 
 tick_ends_3d <- function(points, normals, length) {
@@ -1213,8 +1266,7 @@ guide_typography_3d <- function(ctx, guide, m, layout) {
   major <- if (n) ticks_at(guide$position, m$tick_length)
   minor <- if (isTRUE(params$minor.ticks) && length(guide$minor)) ticks_at(guide$minor, m$tick_length / 2)
   normal <- rows_of_3d(layout$normals_at(guide$position), n)
-  reach <- if (n && tick_shown) max(0, rowSums((major$to - major$from) * normal)) else 0
-  tick_reach <- reach
+  tick_reach <- if (n && tick_shown) max(0, rowSums((major$to - major$from) * normal)) else 0
   band <- 0; labels <- NULL; plane_frame <- NULL
   # Unit model axes along the edge (a) and into the pane (b) at scale values.
   pane_frame <- function(values) {
@@ -1264,9 +1316,7 @@ guide_typography_3d <- function(ctx, guide, m, layout) {
       band <- axis_label_rows_3d(size, normal, m, params$n.dodge, angle)$band
       labels <- list(kind = "text", location = location, angle = angle, factor = factor, size = rotated_extent_3d(size, angle))
     }
-    reach <- max(reach, rowSums((labels$location - major$from) * normal) + label_depths_3d(labels$size, normal) / 2)
   }
-  if (orientation != "plane" && !in_plane && (is.null(labels) || all(labels$factor == 1))) reach <- m$tick_length + m$gap + band
   # Labels of ticks on the far side of a closed ring would stand inside the
   # solid among the data, behind its front; they are left out. Ticks within
   # 30 degrees behind the sides of the ring keep theirs.
@@ -1302,22 +1352,31 @@ guide_typography_3d <- function(ctx, guide, m, layout) {
       size <- m$title_size[1L, ]
       angle <- if (orientation == "edge") upright_angle_3d(direction[1L], direction[2L]) else 0
       depth <- label_depths_3d(matrix(size, 1L), direction, angle)
-      title <- c(list(kind = "text"), text_box_3d(anchor + direction * (m$title_gap + depth / 2), size, angle))
+      title <- c(list(kind = "text", normal = layout$title$normal), text_box_3d(anchor + direction * (m$title_gap + depth / 2), size, angle))
     } else {
       # The title starts just past the ticks and moves out along the normal
       # until its own rectangle clears the label rectangles in its way by the
       # title gap. Against its own labels it counts one title height wider on
       # each side, so that no label is set level with it.
-      title <- axis_title_geometry_3d(layout$title$a, layout$title$b, layout$title$normal, m, band, max(tick_reach, m$tick_length),
-        upright = isTRUE(ctx$frame$upright_titles))
-      if (!is.null(labels) && nrow(labels$location)) {
-        size <- m$title_size[1L, ]
-        boxes <- cbind(labels$location - labels$size / 2, labels$location + labels$size / 2)
-        boxes <- boxes[stats::complete.cases(boxes), , drop = FALSE]
-        location <- slide_clear_3d(title$location, size + c(2 * size[2L], 0), title$angle, layout$title$normal, boxes, m$title_gap)
-        title <- text_box_3d(location, size, title$angle)
-      }
-      title <- c(list(kind = "text"), title)
+      size <- m$title_size[1L, ]
+      boxes <- if (!is.null(labels)) cbind(labels$location - labels$size / 2, labels$location + labels$size / 2) else matrix(numeric(), 0L, 4L)
+      boxes <- boxes[stats::complete.cases(boxes), , drop = FALSE]
+      beside <- lapply(layout$title_sides, function(side) {
+        placed <- axis_title_geometry_3d(side$a, side$b, side$normal, m, band, max(tick_reach, m$tick_length))
+        location <- slide_clear_3d(placed$location, size + c(2 * size[2L], 0), placed$angle, side$normal, boxes, m$title_gap)
+        c(list(kind = "text", normal = side$normal), text_box_3d(location, size, placed$angle))
+      })
+      # An open axis also admits its title past either end, along the axis
+      # and turned as beside it.
+      ends <- if (!isTRUE(layout$closed) && identical(layout$candidate$title$type %or3d% "edge", "edge")) lapply(c(1, 0), function(end) {
+        direction <- layout$tangents_at(end)[1L, ] * sign(end - 0.5)
+        if (!all(is.finite(direction))) return(NULL)
+        angle <- beside[[1L]]$angle
+        depth <- label_depths_3d(matrix(size, 1L), direction, angle)
+        c(list(kind = "text", normal = direction), text_box_3d(layout$at(end)[1L, 1:2] + direction * (m$title_gap + depth / 2), size, angle))
+      })
+      title <- beside[[1L]]
+      title$alternatives <- Filter(Negate(is.null), c(beside[-1L], ends))
     }
   }
   list(major = major, minor = minor, labels = labels, title = title)
@@ -1364,12 +1423,12 @@ view_guide_reserve_3d <- function(params, measured, viewport, mode = "view") {
       shown <- cbind(labels$location - labels$size / 2, labels$location + labels$size / 2)
       occupied <- rbind(occupied, shown[stats::complete.cases(shown), , drop = FALSE])
     }
-    if (!is.null(typography$title)) titles[[length(titles) + 1L]] <- list(title = typography$title, m = m, normal = layout$title$normal)
+    if (!is.null(typography$title)) titles[[length(titles) + 1L]] <- list(title = typography$title, m = m)
   }
   # Titles move as the overlay moves them, clear of the labels of every axis.
   for (pending in titles) {
     title <- pending$title
-    if (title$kind == "text") title <- cleared_title_3d(title, pending$m, pending$normal, occupied)
+    if (title$kind == "text") title <- cleared_title_3d(title, pending$m, occupied)
     occupied <- rbind(occupied, title$bounds)
   }
   boxes <- rbind(boxes, occupied)
@@ -1378,7 +1437,7 @@ view_guide_reserve_3d <- function(params, measured, viewport, mode = "view") {
   outline <- centre[grDevices::chull(centre[, 1:2, drop = FALSE]), 1:2, drop = FALSE]
   for (corner in measured$corners) {
     corner$position <- corner_position_3d(corner, outline, viewport, reserve)
-    reserve <- corner_reserve_3d(reserve, corner, outline, viewport)
+    reserve <- corner_reserve_3d(reserve, corner, outline, viewport, occupied)
   }
   reserve
 }
@@ -1390,9 +1449,8 @@ view_guide_reserve_3d <- function(params, measured, viewport, mode = "view") {
 # equals.
 corner_position_3d <- function(corner, outline, viewport, reserve) {
   if (!identical(corner$position, "auto")) return(corner$position)
-  closed <- c(seq_len(nrow(outline)), 1L); s <- seq(0, 1, length.out = 33L)
-  px <- as.vector(outer(s, diff(outline[closed, 1L])) + rep(outline[closed, 1L][-length(closed)], each = length(s)))
-  py <- as.vector(outer(s, diff(outline[closed, 2L])) + rep(outline[closed, 2L][-length(closed)], each = length(s)))
+  points <- ring_points_3d(list(outline))
+  px <- points[, 1L]; py <- points[, 2L]
   options <- c("bottomleft", "topleft", "bottomright", "topright")
   room <- vapply(options, function(position) {
     x <- if (endsWith(position, "right")) viewport$width_mm - px else px
@@ -1402,17 +1460,27 @@ corner_position_3d <- function(corner, outline, viewport, reserve) {
   options[which.max(room > max(room) * (1 - 1e-6))]
 }
 
+# Points along the edges of closed polygons (n x 2 matrices), 33 per edge.
+ring_points_3d <- function(rings) {
+  do.call(rbind, lapply(rings, function(ring) {
+    closed <- c(seq_len(nrow(ring)), 1L); s <- seq(0, 1, length.out = 33L)
+    cbind(as.vector(outer(s, diff(ring[closed, 1L])) + rep(ring[closed, 1L][-length(closed)], each = length(s))),
+      as.vector(outer(s, diff(ring[closed, 2L])) + rep(ring[closed, 2L][-length(closed)], each = length(s))))
+  }))
+}
+
 # Reserve (top, right, bottom, left) that keeps the page outline of the frame
-# clear of a guide square in a corner of the panel: the side, either beside or
-# below (or above) the square, that needs the smaller increase grows.
-corner_reserve_3d <- function(reserve, corner, outline, viewport, gap = 1.5) {
+# and the rectangles `boxes` (x0, y0, x1, y1) of the guide text clear of a
+# guide square in a corner of the panel: the side, either beside or below (or
+# above) the square, that needs the smaller increase grows.
+corner_reserve_3d <- function(reserve, corner, outline, viewport, boxes = matrix(numeric(), 0L, 4L),
+                              gap = corner_guide_gap_mm_3d) {
   right <- endsWith(corner$position, "right"); top <- startsWith(corner$position, "top")
+  rings <- c(list(outline), lapply(seq_len(nrow(boxes)), function(i) cbind(boxes[i, c(1L, 3L, 3L, 1L)], boxes[i, c(2L, 2L, 4L, 4L)])))
+  points <- ring_points_3d(rings)
   # Mirror the page so the square sits in the bottom-left corner.
-  x <- if (right) viewport$width_mm - outline[, 1L] else outline[, 1L]
-  y <- if (top) viewport$height_mm - outline[, 2L] else outline[, 2L]
-  closed <- c(seq_along(x), 1L); s <- seq(0, 1, length.out = 33L)
-  px <- as.vector(outer(s, diff(x[closed])) + rep(x[closed][-length(closed)], each = length(s)))
-  py <- as.vector(outer(s, diff(y[closed])) + rep(y[closed][-length(closed)], each = length(s)))
+  px <- if (right) viewport$width_mm - points[, 1L] else points[, 1L]
+  py <- if (top) viewport$height_mm - points[, 2L] else points[, 2L]
   sides <- c(horizontal = if (right) 2L else 4L, vertical = if (top) 1L else 3L)
   reach <- corner$inset + corner$side + gap
   band <- function(v, low) v >= -low + corner$inset - gap & v <= -low + reach
@@ -1420,7 +1488,7 @@ corner_reserve_3d <- function(reserve, corner, outline, viewport, gap = 1.5) {
     horizontal = if (any(band(py, reserve[sides[["vertical"]]]))) reach - min(px[band(py, reserve[sides[["vertical"]]])]) else -Inf,
     vertical = if (any(band(px, reserve[sides[["horizontal"]]]))) reach - min(py[band(px, reserve[sides[["horizontal"]]])]) else -Inf)
   grow <- need - reserve[sides]
-  # Clear beside or below already: the outline misses the square.
+  # Clear beside or below already: the outline and the text miss the square.
   if (any(grow <= 0)) return(reserve)
   k <- which.min(grow)
   reserve[sides[k]] <- reserve[sides[k]] + grow[k]
@@ -1439,16 +1507,18 @@ guide_at_origin_3d <- function(guide, params) {
 guide_on_box_3d <- function(guide, params) guide_visible_3d(guide, params) && !guide_at_origin_3d(guide, params)
 
 # Labels are visited in ggplot2's check.overlap priority along the axis (first,
-# last, then recursive midpoints); a label is kept when its rectangle lies on
-# the device and clears every rectangle kept before it by gap. For the overlap
+# last, then recursive midpoints); a label is kept when its rectangle lies
+# within `bounds` (x0, y0, x1, y1, or a viewport for the rectangle from the
+# origin to its size) and clears every rectangle kept before it by gap. For the overlap
 # test each rectangle grows by `margin` times its own width and height, so two
 # labels need room for (1 + margin) times their measured extent: text drawn
 # later with a substituted font (a web font in an SVG, a viewer without the
 # measured face) runs wider than the metrics it was laid out with. Without
 # thinning (discrete axes) every finite label is kept, as in ggplot2 with
 # check.overlap = FALSE.
-thin_axis_labels_3d <- function(locations, size, tangent, occupied, viewport, gap = 0.5, thin = TRUE,
+thin_axis_labels_3d <- function(locations, size, tangent, occupied, bounds, gap = 0.5, thin = TRUE,
                                 margin = axis_label_margin_3d) {
+  bounds <- page_bounds_3d(bounds)
   boxes <- cbind(locations - size / 2, locations + size / 2)
   along <- if (is.null(tangent)) seq_len(nrow(locations)) else drop(locations %*% tangent)
   keep <- rep(FALSE, nrow(locations))
@@ -1457,7 +1527,7 @@ thin_axis_labels_3d <- function(locations, size, tangent, occupied, viewport, ga
     box <- boxes[i, ]
     if (any(!is.finite(box))) next
     if (thin) {
-      if (any(box[1:2] < 0) || box[3L] > viewport$width_mm || box[4L] > viewport$height_mm) next
+      if (any(box_overflow_3d(box, bounds) > 0)) next
       if (nrow(occupied)) {
         grown <- grow_boxes_3d(occupied, margin / 2)
         mine <- grow_boxes_3d(matrix(box, 1L), margin / 2)
@@ -1474,6 +1544,64 @@ thin_axis_labels_3d <- function(locations, size, tangent, occupied, viewport, ga
 # Font substitution allowance of axis label thinning, as a fraction of a label's
 # measured width and height.
 axis_label_margin_3d <- 0.2
+
+# Clearance in millimetres between the frame outline or guide text and a
+# guide square in a corner of the panel.
+corner_guide_gap_mm_3d <- 1.5
+
+# Rectangle (x0, y0, x1, y1) of a viewport (from the origin to its size) or
+# the rectangle itself.
+page_bounds_3d <- function(x) if (is.numeric(x)) as.double(x) else c(0, 0, x$width_mm, x$height_mm)
+
+# How far a rectangle (x0, y0, x1, y1) reaches past each side of `bounds`.
+box_overflow_3d <- function(box, bounds) pmax(0, c(bounds[1:2] - box[1:2], box[3:4] - bounds[3:4]))
+
+# Rectangle in page millimetres on which the guide text of a panel is seen:
+# the panel with its guide reserve, or only the inner box when the text is
+# drawn in the scene and the scene is clipped to that box.
+guide_text_bounds_3d <- function(fit, clipped = FALSE) {
+  if (clipped) return(c(fit$origin, fit$origin + c(fit$viewport$width_mm, fit$viewport$height_mm)))
+  c(0, 0, fit$viewport$width_mm + sum(fit$reserve[c(2L, 4L)]), fit$viewport$height_mm + sum(fit$reserve[c(1L, 3L)]))
+}
+
+# Place for one guide text box kept clear of `obstacles` (x0, y0, x1, y1):
+# where it was set, when nothing lies under it; otherwise the shortest move
+# along one of the page directions in the rows of `directions` that clears
+# every obstacle by `gap`. A move is admissible when it is no longer than
+# `limit`, by default the diagonal of the text, so the text still reads as
+# belonging to its mark, and takes the box no further past `bounds` than it was
+# set, so it stays in the room the layout reserved for it. Without an admissible move the text keeps
+# its place and `halo` is TRUE: it is set on a halo of the panel background.
+place_guide_text_3d <- function(location, size, angle, directions, obstacles, bounds, gap, limit = sqrt(sum(size^2))) {
+  out <- list(location = location, halo = FALSE)
+  if (!nrow(obstacles) || any(!is.finite(location))) return(out)
+  directions <- matrix(directions, ncol = 2L)
+  extent <- rotated_extent_3d(size, angle)[1L, ]
+  set <- box_overflow_3d(c(location - extent / 2, location + extent / 2), bounds)
+  best <- Inf
+  for (k in seq_len(nrow(directions))) {
+    if (!all(is.finite(directions[k, ])) || sqrt(sum(directions[k, ]^2)) < 1e-9) next
+    moved <- slide_clear_3d(location, size, angle, directions[k, ], obstacles, gap)
+    travel <- sqrt(sum((moved - location)^2))
+    if (travel == 0) return(out)
+    if (travel <= limit && travel < best && all(box_overflow_3d(c(moved - extent / 2, moved + extent / 2), bounds) <= set + 1e-9)) {
+      best <- travel; out$location <- moved
+    }
+  }
+  out$halo <- !is.finite(best)
+  out
+}
+
+# Halo of the panel background behind overlay text drawn in `gp` at page
+# millimetres, as behind scene text (text_halo_grob_3d()).
+guide_text_halo_3d <- function(label, x, y, rot, gp, halo) {
+  styles <- data.frame(colour = gp$col %or3d% "black", fontsize = gp$fontsize %or3d% 11,
+    family = gp$fontfamily %or3d% "", fontface = gp$fontface %or3d% 1,
+    halo_colour = halo, halo_r = clearance_halo_r_3d, stringsAsFactors = FALSE)
+  styles <- styles[rep_len(1L, length(label)), , drop = FALSE]
+  if (length(gp$fontsize) == length(label)) styles$fontsize <- gp$fontsize
+  text_halo_grob_3d(styles, label, grid::unit(x, "mm"), grid::unit(y, "mm"), 0.5, 0.5, rot, 1, rep(TRUE, length(label)))
+}
 
 # Rectangles (x0, y0, x1, y1) grown on every side by `fraction` of their size.
 grow_boxes_3d <- function(boxes, fraction) {
@@ -1498,16 +1626,20 @@ axis_label_priority_3d <- function(n) {
 # labels of two axes meet at a shared corner, the one dropped belongs to the
 # axis with fewer, wider spaced labels, whose sequence reads without it.
 # `laid` holds each guide's layout and typography (NULL when not drawn).
-axis_guide_order_3d <- function(guides, laid, viewport) {
+axis_guide_order_3d <- function(guides, laid, bounds) {
   empty <- matrix(numeric(), 0L, 4L)
   n <- vapply(names(guides), function(name) {
     labels <- laid[[name]]$typography$labels
     if (is.null(labels)) return(0)
-    sum(thin_axis_labels_3d(labels$location, labels$size, laid[[name]]$layout$tangent, empty, viewport,
-      gap = if (isTRUE(guides[[name]]$params$check.overlap)) 1 else 0.5, thin = thin_labels_of_3d(guides[[name]]))$keep)
+    sum(thin_axis_labels_3d(labels$location, labels$size, laid[[name]]$layout$tangent, empty, bounds,
+      gap = label_spacing_mm_3d(guides[[name]]), thin = thin_labels_of_3d(guides[[name]]))$keep)
   }, numeric(1))
   names(guides)[order(-n, seq_along(n))]
 }
+
+# Spacing in millimetres that thinning keeps between neighbouring tick labels,
+# wider when the guide asks for check.overlap.
+label_spacing_mm_3d <- function(guide) if (isTRUE(guide$params$check.overlap)) 1 else 0.5
 
 # Discrete axes keep every label unless check.overlap asks for thinning.
 thin_labels_of_3d <- function(guide) !isTRUE(guide$discrete) || isTRUE(guide$params$check.overlap)
@@ -1544,8 +1676,18 @@ furniture_overlay_3d <- function(furniture, scene, theme, obstacles = matrix(num
   }
   ctx <- typography_context_3d(frame, furniture$camera, fit$viewport, project)
   centre <- project(frame$bounds())
-  page <- new_scene_viewport(fit$viewport$width_mm + sum(fit$reserve[c(2L, 4L)]),
-    fit$viewport$height_mm + sum(fit$reserve[c(1L, 3L)]), fit$viewport$dpi)
+  page <- guide_text_bounds_3d(fit)
+  halo <- panel_fill_3d(theme)
+  # Placed panel guides are obstacles for axis text; the room a guide takes
+  # beside its own axis is reserved in that axis's tick length, so the text of
+  # that axis needs no clearing from it.
+  guide_regions <- Filter(Negate(is.null), lapply(params$panel_guides, function(guide) {
+    if (is.function(guide$obstacles_3d)) guide$obstacles_3d(furniture, theme)
+  }))
+  obstacles_for <- function(axis) {
+    regions <- Filter(function(region) !identical(region$axis, axis), guide_regions)
+    do.call(rbind, c(list(obstacles), lapply(regions, `[[`, "boxes")))
+  }
   children <- panel_guides; bounds <- list(); occupied <- matrix(numeric(), 0, 4L); label_layout <- list(); titles <- list()
   add <- function(g) children[[length(children) + 1L]] <<- g
   line <- function(a, b, element) {
@@ -1565,10 +1707,18 @@ furniture_overlay_3d <- function(furniture, scene, theme, obstacles = matrix(num
     layout <- laid[[name]]$layout
     typography <- laid[[name]]$typography
     n <- length(guide$position)
+    haloed <- rep(FALSE, n)
     if (!is.null(typography$labels) && typography$labels$kind == "text") {
       directions <- rows_of_3d(layout$normals_at(guide$position), n)
-      for (i in seq_len(n)) typography$labels$location[i, ] <- clear_label_location_3d(
-        typography$labels$location[i, ], typography$labels$size[i, ], obstacles, directions[i, ])
+      blocking <- obstacles_for(guide$axis)
+      # A tick label moved along the axis normal stays in line with its tick,
+      # so any move within the reserved room keeps it readable.
+      for (i in seq_len(n)) {
+        placed <- place_guide_text_3d(typography$labels$location[i, ], typography$labels$size[i, ], 0,
+          directions[i, ], blocking, page, m$clearance, limit = Inf)
+        typography$labels$location[i, ] <- placed$location
+        haloed[i] <- placed$halo
+      }
     }
     a <- layout$a; b <- layout$b
     lo <- if (guide$params$cap %in% c("lower", "both") && n) min(guide$position) else 0
@@ -1588,37 +1738,41 @@ furniture_overlay_3d <- function(furniture, scene, theme, obstacles = matrix(num
     labels <- typography$labels
     if (!is.null(labels)) {
       thinned <- thin_axis_labels_3d(labels$location, labels$size, layout$tangent, occupied, page,
-        gap = if (isTRUE(guide$params$check.overlap)) 1 else 0.5, thin = thin_labels_of_3d(guide))
+        gap = label_spacing_mm_3d(guide), thin = thin_labels_of_3d(guide))
       keep <- thinned$keep; occupied <- thinned$occupied
       thinned$rows <- (seq_len(n) - 1L) %% guide$params$n.dodge
+      thinned$halo <- haloed & keep
       label_layout[[name]] <- thinned
       bounds <- c(bounds, lapply(which(keep), function(i) thinned$boxes[i, ]))
       if (any(keep)) {
         if (labels$kind == "text") {
           gp <- text_gp_3d(m$text); gp$fontsize <- m$text$size * labels$factor[keep]
+          if (any(haloed[keep])) add(guide_text_halo_3d(guide$labels[keep], labels$location[keep, 1L], labels$location[keep, 2L],
+            labels$angle[keep], gp, ifelse(haloed[keep], halo, NA_character_)))
           add(grid::textGrob(guide$labels[keep], labels$location[keep, 1L], labels$location[keep, 2L], default.units = "mm",
             rot = labels$angle[keep], gp = gp))
         }
       }
     }
-    if (!is.null(typography$title)) titles[[length(titles) + 1L]] <- list(title = typography$title, guide = guide, m = m,
-      normal = layout$title$normal)
+    if (!is.null(typography$title)) titles[[length(titles) + 1L]] <- list(title = typography$title, guide = guide, m = m)
   }
   # Titles are placed once every axis has its labels, so each clears the
   # labels of all axes, those drawn after its own included.
-  within_page <- function(bounds) all(bounds[1:2] >= 0 & bounds[3:4] <= c(page$width_mm, page$height_mm))
   for (pending in titles) {
     title <- pending$title
+    haloed <- FALSE
     if (title$kind == "text") {
-      cleared <- cleared_title_3d(title, pending$m, pending$normal, rbind(obstacles, occupied))
-      if (!within_page(title$bounds) || within_page(cleared$bounds)) title <- cleared
+      placed <- place_axis_title_3d(title, pending$m, occupied, obstacles_for(pending$guide$axis), page)
+      title <- placed$title; haloed <- placed$halo
       occupied <- rbind(occupied, title$bounds)
     }
     bounds[[length(bounds) + 1L]] <- title$bounds
     if (title$kind == "text") {
       raise <- (attr(pending$m$title_size, "descent") %or3d% 0)[1L] / 2 * c(-sinpi(title$angle / 180), cospi(title$angle / 180))
-      add(grid::textGrob(pending$guide$title, title$location[1L] + raise[1L], title$location[2L] + raise[2L], default.units = "mm",
-        rot = title$angle, gp = text_gp_3d(pending$m$title)))
+      x <- title$location[1L] + raise[1L]; y <- title$location[2L] + raise[2L]
+      gp <- text_gp_3d(pending$m$title)
+      if (haloed) add(guide_text_halo_3d(pending$guide$title, x, y, title$angle, gp, halo))
+      add(grid::textGrob(pending$guide$title, x, y, default.units = "mm", rot = title$angle, gp = gp))
     }
   }
   grid::gTree(children = do.call(grid::gList, children), bounds = bounds, label_layout = label_layout,

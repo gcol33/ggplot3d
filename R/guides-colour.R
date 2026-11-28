@@ -289,13 +289,16 @@ GuideColourbar3D <- ggplot2::ggproto("GuideColourbar3D", ggplot2::Guide,
     if (axis != self$params$along) return(0)
     grid::convertUnit(self$params$width + self$params$gap, "mm", valueOnly = TRUE)
   },
-  draw_panel_3d = function(self, furniture, theme) {
+  # Page geometry of the bar: scale positions `values` along its axis, their
+  # points on the axis and outward normals, and the inner and outer edges of
+  # the bar, in page millimetres. NULL when the axis is not drawn.
+  band_3d = function(self, furniture) {
     params <- furniture$overlay$params; along <- self$params$along
     guide <- params$axis_guides[[along]]
     project <- furniture_projector_3d(furniture)
     frame <- furniture$overlay$frame
     layout <- axis_layout_3d(frame, guide, project, project(frame$bounds()))
-    if (is.null(layout)) return(grid::nullGrob())
+    if (is.null(layout)) return(NULL)
     limits <- params[[along]]$scale$get_limits()
     limits <- (limits - params$ranges[[along]][1L]) / diff(params$ranges[[along]])
     values <- seq(max(0, min(limits)), min(1, max(limits)), length.out = self$params$nbin + 1L)
@@ -303,7 +306,27 @@ GuideColourbar3D <- ggplot2::ggproto("GuideColourbar3D", ggplot2::Guide,
     normals <- rows_of_3d(layout$normals_at(values), length(values))
     gap <- grid::convertUnit(self$params$gap, "mm", valueOnly = TRUE)
     width <- grid::convertUnit(self$params$width, "mm", valueOnly = TRUE)
-    inner <- points + normals * gap; outer <- inner + normals * width
+    inner <- points + normals * gap
+    list(layout = layout, values = values, points = points, normals = normals, width = width,
+      inner = inner, outer = inner + normals * width)
+  },
+  # The bar as an obstacle for the text of other axes: the rectangles around
+  # its cells, in page millimetres.
+  obstacles_3d = function(self, furniture, theme) {
+    band <- self$band_3d(furniture)
+    if (is.null(band)) return(NULL)
+    i <- seq_len(length(band$values) - 1L); j <- i + 1L
+    x <- cbind(band$inner[i, 1L], band$inner[j, 1L], band$outer[j, 1L], band$outer[i, 1L])
+    y <- cbind(band$inner[i, 2L], band$inner[j, 2L], band$outer[j, 2L], band$outer[i, 2L])
+    boxes <- cbind(apply(x, 1L, min), apply(y, 1L, min), apply(x, 1L, max), apply(y, 1L, max))
+    list(boxes = boxes[stats::complete.cases(boxes), , drop = FALSE], axis = self$params$along)
+  },
+  draw_panel_3d = function(self, furniture, theme) {
+    params <- furniture$overlay$params; along <- self$params$along
+    band <- self$band_3d(furniture)
+    if (is.null(band)) return(grid::nullGrob())
+    layout <- band$layout; values <- band$values; points <- band$points; normals <- band$normals
+    width <- band$width; inner <- band$inner; outer <- band$outer
     i <- seq_len(length(values) - 1L); j <- i + 1L
     x <- as.vector(t(cbind(inner[i, 1L], inner[j, 1L], outer[j, 1L], outer[i, 1L])))
     y <- as.vector(t(cbind(inner[i, 2L], inner[j, 2L], outer[j, 2L], outer[i, 2L])))

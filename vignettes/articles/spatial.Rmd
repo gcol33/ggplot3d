@@ -135,7 +135,7 @@ ggplot() +
   geom_arc_3d(aes(x, y, xend = xend, yend = yend, linewidth = volume),
               data = flows, colour = "#B5342B", height = 0.25) +
   geom_point_3d(aes(x, y, z = -Inf), data = places, colour = "#B5342B", size = 1.5) +
-  geom_text_3d(aes(x, y, z = -Inf, label = name), data = places, size = 3, vjust = -0.6,
+  geom_text_3d(aes(x, y, z = -Inf, label = name), data = places, size = 3,
                bg.colour = "white") +
   scale_linewidth(range = c(0.4, 1.6)) +
   labs(x = NULL, y = NULL) +

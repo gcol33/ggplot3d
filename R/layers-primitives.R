@@ -36,6 +36,19 @@ make_layer_3d <- function(geom, mapping, data, stat, position, params, show.lege
 #'   label and what lies behind it show through; the raster backends draw the
 #'   label over the scene.
 #'
+#'   A label on the page is moved clear of the points and lines of the scene
+#'   and of the labels placed before it. Where its box, set by `hjust`,
+#'   `vjust` and the nudges, would lie over a point, a line or another label,
+#'   the label takes the nearest of the eight places around its anchor
+#'   (above, below, beside and the four corners) that is free, or slides
+#'   outward from one of them, at most by its own diagonal. A label with no
+#'   free place within that distance stays where it was set, on a halo of the
+#'   panel background so the lines under it do not cross its letters; with
+#'   `check_overlap = TRUE` a label that would then overlap an earlier label
+#'   is not drawn, as in [ggplot2::geom_text()]. `clear = FALSE` draws every
+#'   label exactly where it was set. [geom_label_3d()] takes the same
+#'   argument.
+#'
 #'   Labels on the page take two more aesthetics, named as in the 'ggrepel'
 #'   package: `bg.colour` draws a halo of that colour around the letters, so a
 #'   label stays legible where lines or edges of the scene run under it, and
@@ -50,6 +63,8 @@ make_layer_3d <- function(geom, mapping, data, stat, position, params, show.lege
 #'   the camera foreshortens and that hide and are hidden by the data; `size`
 #'   is the text size at the camera target. Seen from behind the plane, a
 #'   label reads in the turned direction instead of mirrored.
+#' @param clear Text layers on the page: whether labels are moved clear of
+#'   the points and lines of the scene (default `TRUE`).
 #' @param orientation Text layers: `"screen"` draws labels upright on the
 #'   page, `"plane"` draws font outline geometry in three dimensions.
 #' @param plane Text plane spanned by `"xy"`, `"xz"` or `"yz"`; defaults to
@@ -132,9 +147,10 @@ geom_segment_3d <- function(mapping = NULL, data = NULL, stat = "identity", posi
 #' @export
 geom_text_3d <- function(mapping = NULL, data = NULL, stat = "identity", position = "identity", ...,
                           orientation = "screen", plane = NULL, normal = NULL, up = NULL, facing = NULL,
-                          na.rm = FALSE, show.legend = NA, inherit.aes = TRUE) {
+                          clear = TRUE, na.rm = FALSE, show.legend = NA, inherit.aes = TRUE) {
   geom <- switch(match.arg(orientation, c("screen", "plane")), screen = ggplot2::GeomText, plane = GeomTextPlane3D)
   spec <- Filter(Negate(is.null), list(plane = plane, normal = normal, up = up, facing = facing))
+  if (!isTRUE(clear)) spec$clear <- clear
   make_layer_3d(geom, mapping, data, stat, position, c(list(na.rm = na.rm), spec, list(...)), show.legend, inherit.aes)
 }
 

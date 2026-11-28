@@ -62,13 +62,21 @@ makeContent.scene_panel_grob <- function(x) {
     frame_basis_3d(furniture$camera, furniture$viewport))
   frame_guide <- seq_along(x$packets) <= (x$frame_packets %or3d% 0L)
   pre <- furniture$camera$pre %or3d% diag(4)
-  obstacles <- if (visible_frame) guide_obstacles_3d(x$packets[!frame_guide], furniture_projector_3d(furniture, behind = "na"), pre) else matrix(numeric(), 0L, 4L)
-  halo <- panel_fill_3d(x$theme)
   project <- furniture_projector_3d(furniture, behind = "na")
-  furniture$packet <- clear_guide_text_3d(furniture$packet, project, obstacles, halo, pre)
-  x$packets[frame_guide] <- lapply(x$packets[frame_guide], clear_guide_text_3d, project = project, obstacles = obstacles, halo = halo, pre = pre)
+  cleared <- !frame_guide & vapply(x$packets, function(p) isTRUE(attr(p, "clear_text")), logical(1))
+  marks <- scene_obstacles_3d(x$packets[!frame_guide], project, pre)
+  halo <- panel_fill_3d(x$theme)
+  occupied <- matrix(numeric(), 0L, 4L)
+  for (i in which(cleared)) {
+    x$packets[[i]] <- clear_text_3d(x$packets[[i]], project, marks, halo, pre, around = TRUE, occupied = occupied,
+      overlap = !isTRUE(attr(x$packets[[i]], "check_overlap")))
+    occupied <- attr(x$packets[[i]], "occupied")
+  }
+  obstacles <- if (visible_frame) marks else matrix(numeric(), 0L, 4L)
+  furniture$packet <- clear_text_3d(furniture$packet, project, obstacles, halo, pre)
+  x$packets[frame_guide] <- lapply(x$packets[frame_guide], clear_text_3d, project = project, obstacles = obstacles, halo = halo, pre = pre)
   if (!is.null(furniture$split)) furniture$split <- lapply(furniture$split,
-    clear_guide_text_3d, project = project, obstacles = obstacles, halo = halo, pre = pre)
+    clear_text_3d, project = project, obstacles = obstacles, halo = halo, pre = pre)
   furniture <- shadow_furniture_3d(furniture, x$packets, x$panel_params)
   x$packets <- depth_cue_packets_3d(x$packets, x$panel_params, furniture$camera, furniture$viewport, x$theme)
   if (!is.null(x$panel_params$coord_params$light$ao) && !backend$type %in% c("pathtrace", "plotter")) {
@@ -119,7 +127,8 @@ makeContent.scene_panel_grob <- function(x) {
     height_mm = outer$height_mm,
     bounds = c(fit$origin[1L], fit$origin[1L] + furniture$viewport$width_mm,
       fit$origin[2L], fit$origin[2L] + furniture$viewport$height_mm),
-    obstacles = if (length(decorations$bounds)) do.call(rbind, decorations$bounds) else matrix(numeric(), 0, 4), state = x$panel_params$coord_params$label_state)
+    obstacles = rbind(if (length(decorations$bounds)) do.call(rbind, decorations$bounds) else matrix(numeric(), 0, 4), occupied),
+    state = x$panel_params$coord_params$label_state)
   overlay <- lapply(x$overlay, place_overlay_3d, context)
   children <- c(list(background), x$underlay, list(rendered, decorations, border), overlay)
   if (!is.null(x$ink)) children <- lapply(children, ink_grob_3d, filter = x$ink)

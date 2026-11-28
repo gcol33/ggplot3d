@@ -179,8 +179,9 @@ FrameHyperbolicFinite <- ggplot2::ggproto("FrameHyperbolicFinite",FrameBox,
       text <- ggplot2::calc_element("axis.text",ggplot2::complete_theme(theme))
       size <- (text$size %or3d% 8.8)/ggplot2::.pt
       labels <- data.frame(x=xyz[,1L],y=xyz[,2L],z=xyz[,3L],group=seq_along(r),colour="grey30",alpha=1,
-        label=format(breaks,trim=TRUE),size=size,hjust=-.2,vjust=1.1,angle=0,family="",fontface=1,lineheight=1.2)
+        label=format(breaks,trim=TRUE),size=size,hjust=.5,vjust=.5,angle=0,family="",fontface=1,lineheight=1.2)
       ranges <- self$space$model_ranges(self$model,panel_params)
+      labels[c("hjust","vjust")] <- ring_label_just_3d(labels,r,model_xyz,ranges,panel_params)
       if(!is.null(rings)) packets <- list(emit_model_scene_3d(rings,list(.emitter="GeomPath"),panel_params,ranges))
       packets <- c(packets,list(emit_model_scene_3d(labels,list(.emitter="GeomText"),panel_params,ranges)))
     }
@@ -193,6 +194,33 @@ FrameHyperbolicFinite <- ggplot2::ggproto("FrameHyperbolicFinite",FrameBox,
     c(packets,list(emit_model_scene_3d(d,list(.emitter="GeomPath"),panel_params,self$space$model_ranges(self$model,panel_params))))
   }
 )
+
+# Justification setting each distance label beside its ring, outside it: the
+# label box stands 0.8 mm beyond the ring's page tangent at the label point,
+# on the side of the outward radius. A projected circle is convex, so the box
+# clears the whole ring at any angle and camera. The label of the centre
+# (radius zero) stands the same gap from the centre along that radius.
+ring_label_just_3d <- function(labels,r,model_xyz,ranges,panel_params) {
+  just <- as.matrix(labels[c("hjust","vjust")])
+  if(is.null(panel_params$camera)) return(just)
+  box <- function(xyz) sweep(sweep(xyz,2L,vapply(ranges[c("x","y","z")],`[`,numeric(1),1L)),2L,
+    vapply(ranges[c("x","y","z")],diff,numeric(1)),"/")
+  page <- page_projector_3d(panel_params)
+  label_styles <- styles_3d(labels,seq_len(nrow(labels)),"text",list())$styles
+  extent <- text_room_3d(text_extent_mm_3d(label_styles))
+  fontsize <- style_fontsize_3d(label_styles)
+  step <- 1e-3
+  for(i in seq_along(r)) {
+    radial <- page(box(model_xyz(c(r[i],r[i]+step*max(r[i],1)),-pi/2)))
+    mark <- if(r[i]>0) page(box(model_xyz(r[i],-pi/2+c(-step,step))))
+      else radial[c(1L,1L),]+outer(c(-1,1),c(radial[1L,2L]-radial[2L,2L],radial[2L,1L]-radial[1L,1L]))
+    if(!all(is.finite(c(mark,radial)))) next
+    centre <- text_beside_mark_3d(mark,extent[i,],text_gap_mm_3d(fontsize[i])+paint_metrics_3d(data.frame(linewidth=.3))$width_mm/2,
+      prefer=radial[2L,]-radial[1L,],free_side=FALSE)
+    just[i,] <- text_just_at_3d(centre+(mark[1L,]+mark[2L,])/2-page(box(model_xyz(r[i],-pi/2)))[1L,],extent[i,])
+  }
+  just
+}
 
 #' Finite hyperbolic ball and sheet coordinates
 #'

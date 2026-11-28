@@ -245,7 +245,7 @@ scene_draw_formals_3d <- function() {
     na.rm = FALSE, occlusion = "depth", shade = FALSE, hidden = "hide",
     method = "grid", max_edge = Inf, wireframe = FALSE,
     lineend = "butt", linejoin = "round", linemitre = 10,
-    arrow = NULL, arrow.fill = NULL, start_gap = 0, end_gap = 0, parse = FALSE, check_overlap = FALSE,
+    arrow = NULL, arrow.fill = NULL, start_gap = 0, end_gap = 0, parse = FALSE, check_overlap = FALSE, clear = FALSE,
     size.unit = "mm", rule = "evenodd", base = 0, cap = "both",
     width = NULL, depth = NULL, onto = "zmin", .project = NULL,
     render = "marker", edl = 1, raster = FALSE, cast_shadow = NULL, clip_planes = NULL, .key_context = NULL)
@@ -360,8 +360,12 @@ emit_scene_3d <- function(data, params, panel_params, layer_id) {
     attr(packet, "parent") <- NULL
   }
   if ((!is.null(panel_params$space_context) && !camera_free) || isTRUE(attr(packet, "draw_time"))) attr(packet, "draw_recipe") <- recipe
-  if (model_space) return(packet)
-  frame_packet_3d(frame, packet, panel_params$camera$clip_data)
+  if (!model_space) packet <- frame_packet_3d(frame, packet, panel_params$camera$clip_data)
+  if (isTRUE(params$clear) && length(packet$text$offset)) {
+    attr(packet, "clear_text") <- TRUE
+    attr(packet, "check_overlap") <- isTRUE(params$check_overlap)
+  }
+  packet
 }
 
 `%or3d%` <- function(x, y) if (is.null(x)) y else x
@@ -793,7 +797,8 @@ register_geom_3d(ggplot2::GeomPoint, emit_points_3d, positions = mark_positions_
 register_geom_3d(ggplot2::GeomPath, emit_paths_3d, positions = mark_positions_3d, tween = "path")
 register_geom_3d(ggplot2::GeomLine, emit_paths_3d, positions = mark_positions_3d, tween = "path")
 register_geom_3d(ggplot2::GeomSegment, emit_segments_3d, positions = c("nudge", "jitter", "dodge"), tween = "row")
-register_geom_3d(ggplot2::GeomText, emit_text_3d, aesthetics = text_halo_aesthetics_3d, positions = mark_positions_3d, tween = "row")
+register_geom_3d(ggplot2::GeomText, emit_text_3d, aesthetics = text_halo_aesthetics_3d, parameters = list(clear = TRUE),
+  positions = mark_positions_3d, tween = "row")
 # geom_blank() and expand_limits() train scales and draw nothing.
 register_geom_3d(ggplot2::GeomBlank, function(data, params, panel_params) {
   new_scene_packet(vertices = list(x = numeric(), y = numeric(), z = numeric()))

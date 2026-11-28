@@ -30,8 +30,6 @@ normalise_maps_3d <- function(maps, panel_params) {
   maps / span
 }
 
-model_scale_3d <- function(panel_params) panel_params$camera$aspect / max(panel_params$camera$aspect)
-
 # Directions in normalised scale space carried into aspect-scaled model space
 # at each centre.
 model_directions_3d <- function(frame, centre, direction, scale) {

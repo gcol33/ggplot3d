@@ -329,7 +329,7 @@ p + geom_point_3d(size = 3) +
   geom_refline_3d(xintercept = 1, yintercept = 1, colour = "#B5342B") +
   geom_abline_3d(point = c(0, 0, 1), direction = c(1, 1, 1),
                  colour = "#2E6F9E", linetype = 2) +
-  annotate_3d("text", x = 1, y = 1, z = 3, label = "reference", size = 5, hjust = -0.1) +
+  annotate_3d("text", x = 1, y = 1, z = 3, label = "reference", size = 5) +
   coord_3d()
 ```
 

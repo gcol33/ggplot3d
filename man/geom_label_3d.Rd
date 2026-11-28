@@ -150,6 +150,10 @@ frame's labels from their offsets in the previous frame, matched by label
 text, so labels keep their side of the point while the camera moves.
 \code{\link[=view_3d]{view_3d()}} does not show repelled labels.
 
+Repelled labels also keep clear of the axis labels and of the labels of
+\code{\link[=geom_text_3d]{geom_text_3d()}} and \code{\link[=geom_label_3d]{geom_label_3d()}} layers. Boxes of \code{geom_label_3d()}
+move clear of the scene like \code{\link[=geom_text_3d]{geom_text_3d()}} labels (argument \code{clear}).
+
 Extra aesthetics of the repel layers: \code{point.size} (size of the data points
 to keep clear of, in the units of the \code{size} aesthetic of points, default
 1.5), \code{segment.colour}, \code{segment.size}, \code{segment.alpha} and

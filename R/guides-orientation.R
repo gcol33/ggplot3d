@@ -74,13 +74,10 @@ GuideOrientation3D <- ggplot2::ggproto("GuideOrientation3D", ggplot2::Guide,
     list(position = p$position, side = max(grid::convertUnit(p$size, "mm", valueOnly = TRUE), 2 * extent + 4),
       inset = 2, extent = extent, text = text, fontsize = fontsize)
   },
-  draw_panel_3d = function(self, furniture, theme) {
-    p <- self$params
-    viewport <- furniture$viewport
-    basis <- frame_basis_3d(furniture$camera, viewport)
-    direction <- p$directions %*% basis$basis
+  # The square placed in its corner of the panel: the corner resolved, and its
+  # lower left corner in page millimetres.
+  placed_corner_3d = function(self, furniture, theme) {
     corner <- self$corner_3d(theme)
-    text <- corner$text; fontsize <- corner$fontsize; extent <- corner$extent; side <- corner$side
     fit <- furniture$overlay$fit
     if (identical(corner$position, "auto")) {
       frame <- furniture$overlay$frame %or3d% FrameBox
@@ -90,6 +87,24 @@ GuideOrientation3D <- ggplot2::ggproto("GuideOrientation3D", ggplot2::Guide,
       corner$position <- if (nrow(box) < 3L || nrow(box) < nrow(frame$bounds())) "bottomleft" else
         corner_position_3d(corner, box[grDevices::chull(box), , drop = FALSE], fit$viewport, fit$reserve)
     }
+    page <- guide_text_bounds_3d(fit)
+    if (corner$side + 2 * corner$inset > min(page[3:4])) stop("Panel is too small for the orientation guide.", call. = FALSE)
+    corner$left <- if (endsWith(corner$position, "left")) corner$inset else page[3L] - corner$side - corner$inset
+    corner$bottom <- if (startsWith(corner$position, "bottom")) corner$inset else page[4L] - corner$side - corner$inset
+    corner
+  },
+  # The placed square as an obstacle for axis text, in page millimetres.
+  obstacles_3d = function(self, furniture, theme) {
+    corner <- self$placed_corner_3d(furniture, theme)
+    list(boxes = matrix(c(corner$left, corner$bottom, corner$left + corner$side, corner$bottom + corner$side), 1L))
+  },
+  draw_panel_3d = function(self, furniture, theme) {
+    p <- self$params
+    viewport <- furniture$viewport
+    basis <- frame_basis_3d(furniture$camera, viewport)
+    direction <- p$directions %*% basis$basis
+    corner <- self$placed_corner_3d(furniture, theme)
+    text <- corner$text; fontsize <- corner$fontsize; extent <- corner$extent; side <- corner$side
     # Each label stands just beyond its arm's tip, the gap measured from the
     # edge of its own rectangle; the arms are as long as the square allows
     # with every label inside it, so a foreshortened arm leaves the others
@@ -99,7 +114,7 @@ GuideOrientation3D <- ggplot2::ggproto("GuideOrientation3D", ggplot2::Guide,
       g <- grid::textGrob(label, gp = gp)
       c(grid::convertWidth(grid::grobWidth(g), "mm", TRUE), grid::convertHeight(grid::grobHeight(g), "mm", TRUE)) / 2
     }, numeric(2)))
-    gap <- 0.6
+    gap <- text_clearance_mm_3d(list(size = fontsize))
     unit_ends <- direction / max(1, max(sqrt(rowSums(direction^2))))
     reach <- sqrt(rowSums(unit_ends^2))
     heading <- unit_ends / pmax(reach, 1e-9)
@@ -132,13 +147,8 @@ GuideOrientation3D <- ggplot2::ggproto("GuideOrientation3D", ggplot2::Guide,
         side / 2 + ends[i, 2L] + offset[2L], default.units = "mm",
         gp = grid::gpar(col = p$colour[i], fontsize = fontsize, fontfamily = text$family %or3d% "", fontface = text$face %or3d% 1))
     }
-    width <- viewport$width_mm + sum(fit$reserve[c(2L, 4L)])
-    height <- viewport$height_mm + sum(fit$reserve[c(1L, 3L)])
-    if (side + 2 * corner$inset > min(width, height)) stop("Panel is too small for the orientation guide.", call. = FALSE)
-    left <- if (endsWith(corner$position, "left")) corner$inset else width - side - corner$inset
-    bottom <- if (startsWith(corner$position, "bottom")) corner$inset else height - side - corner$inset
     grid::gTree(children = do.call(grid::gList, children), directions = direction, size_mm = side,
-      vp = grid::viewport(grid::unit(left, "mm"), grid::unit(bottom, "mm"),
+      vp = grid::viewport(grid::unit(corner$left, "mm"), grid::unit(corner$bottom, "mm"),
         grid::unit(side, "mm"), grid::unit(side, "mm"), just = c(0, 0)), name = "orientation-guide-3d")
   }
 )

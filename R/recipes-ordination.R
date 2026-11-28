@@ -46,8 +46,9 @@ ordination_groups_3d <- function(sites, groups) {
 #' A named list returned by that function can also be supplied directly.
 #' Each arrow-tip label sits beyond its tip on the side the arrow points to on
 #' the page, as [vegan::ordiArrowTextXY()] places biplot labels, a millimetre
-#' clear of every arrowhead and of the other labels, and like all text it is
-#' drawn over the scene.
+#' clear of every arrowhead, of the other labels and of the site points, arrow
+#' shafts and other points and lines of the plot, and like all text it is
+#' drawn over the scene. Group regions are surfaces and do not move labels.
 #' @param model A prcomp fit, a vegan ordination fit, or a list with sites and
 #'   optional species score matrices.
 #' @param choices Three ordination axes.
@@ -105,8 +106,9 @@ biplot_3d <- function(model, choices = 1:3, groups = NULL, region = c("none", "e
 # the side the arrow points to. With the panel size known at draw time, each
 # box then slides along that direction until it stands `gap` millimetres clear
 # of every projected cone head (head_length and head_width as in
-# geom_quiver_3d()) and of the labels placed before it; the anchor stays at the
-# tip and the move is carried by the justification.
+# geom_quiver_3d()), of the points and lines of the other layers and of the
+# labels placed before it; the anchor stays at the tip and the move is carried
+# by the justification.
 GeomArrowLabel3D <- ggplot2::ggproto("GeomArrowLabel3D", ggplot2::GeomText,
   required_aes = c("x", "y", "z", "xend", "yend", "zend", "label"))
 
@@ -138,6 +140,11 @@ emit_arrow_labels_3d <- function(data, params, panel_params) {
     c(apply(xy, 2L, min), apply(xy, 2L, max))
   }))
   boxes <- boxes %or3d% matrix(numeric(), 0L, 4L)
+  if (length(panel_params$scene_marks)) {
+    marks <- scene_obstacles_3d(panel_params$scene_marks, page_projector_3d(panel_params, mapped = TRUE),
+      camera$pre %or3d% diag(4))
+    boxes <- rbind(boxes, marks)
+  }
   tab <- packet$text
   styles <- packet$styles[match(tab$style_id, packet$styles$style_id), , drop = FALSE]
   extent <- text_room_3d(text_extent_mm_3d(styles))

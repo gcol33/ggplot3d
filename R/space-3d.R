@@ -192,7 +192,10 @@ space_subdivision_3d <- function(context) {
   basis <- frame_basis_3d(context$camera, context$viewport)
   visible <- if (is.function(context$space$visible)) function(X) context$space$visible(X, context$model, context$ranges)
   cull <- if (is.function(context$space$cull)) function(corners) context$space$cull(corners, context$model, context$ranges)
-  # Edge snapping and interior interpolation share the screen-error budget.
+  # Edge snapping and interior interpolation share the error budget. The
+  # error is measured on the page and toward the eye: a chord that stays on
+  # its curve on the page can still leave it in depth, where its order
+  # against other geometry is decided.
   list(tolerance = context$tolerance / 2, strict = TRUE, max_level = context$max_depth, cull = cull,
     projective = isTRUE(context$space$chart_is_projective(context$model)) && isTRUE(context$frame$linear),
     triangle = if (is.function(context$space$triangle)) function(P0, P1, P2, a, b) context$space$triangle(P0, P1, P2, a, b),
@@ -208,7 +211,7 @@ space_subdivision_3d <- function(context) {
         do.call(cbind, space_packet_coordinates_3d(X[keep, , drop = FALSE], context)))
       out
     },
-    metric = function(xyzw) screen_positions_homogeneous_3d(xyzw, context$camera, basis))
+    metric = function(xyzw) screen_positions_homogeneous_3d(xyzw, context$camera, basis, depth = TRUE))
 }
 
 space_packet_3d <- function(packet, context) {
@@ -229,11 +232,15 @@ space_packet_3d <- function(packet, context) {
 # final size are emitted again from their recipe: geodesic error in a
 # coordinate space, millimetre cross sections of swept surfaces.
 resolve_draw_packets_3d <- function(packets, camera, viewport) {
+  # Annotations placed at draw time see the other packets of the panel, so
+  # their text can stand clear of the scene's marks.
+  settled <- Filter(function(packet) !isTRUE(attr(packet, "draw_time")), packets)
   lapply(packets, function(packet) {
     recipe <- attr(packet, "draw_recipe")
     if (is.null(recipe)) return(packet)
     recipe$panel_params$camera <- camera
     recipe$panel_params$viewport <- viewport
+    recipe$panel_params$scene_marks <- settled
     if (!is.null(recipe$panel_params$space_context)) {
       recipe$panel_params$space_context$camera <- camera
       recipe$panel_params$space_context$viewport <- viewport

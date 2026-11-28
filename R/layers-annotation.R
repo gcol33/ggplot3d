@@ -102,7 +102,7 @@ place_overlay_3d.scene_annotation_grob <- function(grob, context) {
 #' @examples
 #' d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d() +
-#'   annotate_3d("text", x = 2, y = 2, z = 3, label = "peak") +
+#'   annotate_3d("text", x = 3, y = 2, z = 3, label = "peak") +
 #'   annotate_3d("segment", x = 1, y = 1, z = 0, xend = 1, yend = 1, zend = 2) +
 #'   coord_3d()
 #' @export
@@ -134,7 +134,7 @@ annotation_geom_3d <- function(geom) {
 register_geom_3d(ggplot2::GeomRect, emit_rects_3d, tween = "row")
 register_geom_3d(ggplot2::GeomLabel, emit_labels_3d,
   parameters = list(label.padding = grid::unit(0.25, "lines"), label.r = grid::unit(0.15, "lines"),
-    border.colour = NULL, text.colour = NULL), positions = mark_positions_3d, tween = "row")
+    border.colour = NULL, text.colour = NULL, clear = TRUE), positions = mark_positions_3d, tween = "row")
 register_geom_3d(ggplot2::GeomCustomAnn,
   annotation_emitter_3d(function(params) params$grob),
   parameters = list(grob = NULL, xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf),

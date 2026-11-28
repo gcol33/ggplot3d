@@ -45,9 +45,6 @@ SpaceGlobe <- ggplot2::ggproto("SpaceGlobe", Space3D,
 FrameGlobe <- ggplot2::ggproto("FrameGlobe", Frame3D,
   name = "globe", linear = FALSE, space_frame = FrameBox,
   radius = 1, exaggeration = 1, graticule = c(30, 30), inner = TRUE,
-  # The height axis runs out from the surface, often nearly toward the eye;
-  # its title stays level instead of turning along so short an edge.
-  upright_titles = TRUE,
   bind = function(self, panel_params) ggplot2::ggproto(NULL, self,
     ranges = panel_params$ranges, model_ranges = self$space$model_ranges("embedded", panel_params)),
   map = function(self, xyz) {

@@ -61,6 +61,10 @@ GeomLabelRepel3D <- ggplot2::ggproto("GeomLabelRepel3D", ggplot2::GeomLabel)
 #' text, so labels keep their side of the point while the camera moves.
 #' [view_3d()] does not show repelled labels.
 #'
+#' Repelled labels also keep clear of the axis labels and of the labels of
+#' [geom_text_3d()] and [geom_label_3d()] layers. Boxes of `geom_label_3d()`
+#' move clear of the scene like [geom_text_3d()] labels (argument `clear`).
+#'
 #' Extra aesthetics of the repel layers: `point.size` (size of the data points
 #' to keep clear of, in the units of the `size` aesthetic of points, default
 #' 1.5), `segment.colour`, `segment.size`, `segment.alpha` and
@@ -201,13 +205,6 @@ repel_emitter_3d <- function(boxed) {
       state_key = paste(panel_params$panel_id, data$.layer[1L] %or3d% 0L),
       cl = c("scene_repel_grob", "scene_overlay_grob"))
   }
-}
-
-# Width and height of the axis-aligned box that holds a rotated rectangle.
-rotated_extent_3d <- function(extent, angle) {
-  radians <- angle * pi / 180
-  cbind(abs(extent[, 1L] * cos(radians)) + abs(extent[, 2L] * sin(radians)),
-        abs(extent[, 1L] * sin(radians)) + abs(extent[, 2L] * cos(radians)))
 }
 
 # Leader from the edge of a label box to the edge of its point's disc.

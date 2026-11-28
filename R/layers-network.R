@@ -95,11 +95,6 @@ network_mapping_3d <- function(mapping, defaults) {
 
 # Positions are normalised to the unit cube; the model box has side lengths
 # proportional to the camera aspect, with the longest side of length one.
-model_scale_3d <- function(panel_params) {
-  aspect <- panel_params$camera$aspect %or3d% c(1, 1, 1)
-  aspect / max(aspect)
-}
-
 # Points along each edge, as an array of edges x points x 3. A nonzero
 # curvature bends the edge into a circular arc in the plane spanned by the
 # chord and the horizontal direction perpendicular to it (the x direction for
@@ -290,15 +285,6 @@ geom_node_3d <- function(mapping = NULL, data = NULL, stat = "identity", positio
 
 # Evaluates expr with the random number generator seeded, then restores the
 # caller's generator state.
-with_seed_3d <- function(seed, expr) {
-  if (is.null(seed)) return(expr)
-  had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-  old <- if (had) get(".Random.seed", envir = globalenv(), inherits = FALSE)
-  on.exit(if (had) assign(".Random.seed", old, envir = globalenv()) else rm(".Random.seed", envir = globalenv()))
-  set.seed(seed)
-  expr
-}
-
 layout_2d_3d <- function(from, to, nodes, layout) {
   graph <- igraph::graph_from_data_frame(data.frame(from = from, to = to), directed = FALSE,
                                          vertices = data.frame(name = nodes))

@@ -98,7 +98,7 @@ test_that("reference lines bend with a curvilinear frame", {
   expect_gt(max(out$packet$polylines$count), 2L)
 })
 
-test_that("brackets draw tips back toward both ends and a label past the middle", {
+test_that("brackets draw tips back toward both ends and a label at the middle", {
   pair <- data.frame(x = 1, xend = 3, y = 1, yend = 1, z = 6, label = "p < 0.05")
   out <- integration_packets(reference_base_3d() +
     geom_bracket_3d(ggplot2::aes(xend = xend, yend = yend, label = label), data = pair, offset = c(0, 0, 0.1)) +
@@ -112,7 +112,7 @@ test_that("brackets draw tips back toward both ends and a label past the middle"
   expect_equal(path[c(1, 4), 1L], (c(1, 3) - ranges$x[1L]) / diff(ranges$x))
   expect_length(packet$text$primitive_id, 1L)
   text_vertex <- packet$corners$vertex[packet$text$offset]
-  expect_equal(packet$vertices$z[text_vertex], z + 0.1 + 0.02 + 0.01)
+  expect_equal(packet$vertices$z[text_vertex], z + 0.1)
 })
 
 test_that("dimension lines carry arrowheads and plain extension lines", {

@@ -1,3 +1,15 @@
+## Resubmission
+
+This tarball replaces ggplot3d 0.1.0 uploaded on 2026-11-18, which is still in
+the incoming queue and has not been reviewed. The version stays 0.1.0 because
+the package is not yet on CRAN. Since that upload I fixed two rendering bugs:
+
+* Paths on the globe frame were split into too few pieces when the great
+  circle ran toward the viewer, so a route could be drawn inside the sphere.
+  The subdivision now bounds the error in depth as well as on the page.
+* Text labels could lie on top of the lines and points they name. Labels now
+  move to the nearest free place around their anchor (argument `clear`).
+
 ## New submission
 
 This is the first CRAN release of ggplot3d.

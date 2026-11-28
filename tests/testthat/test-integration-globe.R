@@ -37,3 +37,20 @@ test_that("globe sf data are reprojected to longitude latitude", {
   expect_equal(b$data[[1]]$z,c(0,0))
   expect_silent(stats_scene(p))
 })
+
+test_that("a globe path seen edge-on stays above the sphere along its chords", {
+  # The great circle from London to Johannesburg passes close to the viewing
+  # direction, so the route is nearly a straight line on the page.
+  d <- data.frame(lon = c(-0.1, 28), lat = c(51, -26), height = 0.02)
+  p <- ggplot2::ggplot(d, ggplot2::aes(lon, lat, z = height)) + geom_path_3d() + coord_globe_3d(centre = c(15, 15))
+  s <- stats_scene(p)$packet
+  v <- cbind(s$vertices$x, s$vertices$y, s$vertices$z)
+  radius <- function(m) sqrt(rowSums(sweep(m, 2L, c(0.5, 0.5, 0.5))^2))
+  face_rows <- unlist(lapply(seq_along(s$faces$offset), function(f) seq.int(s$faces$offset[f], length.out = s$faces$count[f])))
+  sphere <- max(radius(v[s$corners$vertex[face_rows], , drop = FALSE]))
+  route <- which(s$polylines$layer_id == 1L)
+  expect_length(route, 1L)
+  path <- v[s$corners$vertex[seq.int(s$polylines$offset[route], length.out = s$polylines$count[route])], , drop = FALSE]
+  chords <- (path[-1L, , drop = FALSE] + path[-nrow(path), , drop = FALSE]) / 2
+  expect_gt(min(radius(chords)), sphere)
+})
