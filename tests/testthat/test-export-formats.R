@@ -95,3 +95,30 @@ test_that("OBJ files write one object per node and an sRGB material library", {
   expect_equal(range(from_obj$y), range(from_stl$z), tolerance = 1e-6)
   expect_equal(range(from_obj$z), -rev(range(from_stl$y)), tolerance = 1e-6)
 })
+
+test_that("exported labels are placed as print places them for the file's camera", {
+  d <- data.frame(x = c(0, 1, 2), y = c(0, 1, 0), z = c(0, 1, 2), label = c("start", "middle", "end"))
+  text_of <- function(...) {
+    p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, label = label)) + geom_path_3d(linewidth = 2) +
+      geom_point_3d(size = 3) + geom_text_3d(...) + coord_3d()
+    scene <- export_scene_3d(p, 1L, export_options_3d(FALSE, "tube", "sphere", 1), 700, 500, 96)
+    Filter(Negate(is.null), lapply(scene$nodes, `[[`, "text"))[[1L]]
+  }
+  fixed <- text_of(clear = FALSE)
+  expect_equal(c(fixed$hjust, fixed$vjust), rep(0.5, 6))
+  cleared <- text_of()
+  expect_true(all(abs(cleared$vjust - 0.5) > 0.5 | abs(cleared$hjust - 0.5) > 0.5))
+})
+
+test_that("a path that returns to its start up to rounding exports as a closed tube", {
+  t <- seq(0, 2 * pi, length.out = 40)
+  xyz <- cbind(cos(t), sin(t), 0)
+  xyz[40L, ] <- xyz[1L, ] + c(1e-16, -1e-16, 0)
+  colour <- matrix(c(0, 0, 0, 1), 1L)
+  expect_no_error(tube <- export_tubes_3d(list(position = xyz, path = rep(1L, 40L), radius = 0.05, colour = colour)))
+  route <- data.frame(lon = c(-74, 140), lat = c(41, 36), height = 0.02)
+  p <- ggplot2::ggplot(route, ggplot2::aes(lon, lat, z = height)) + geom_path_3d() + coord_globe_3d(centre = c(-150, 35))
+  file <- tempfile(fileext = ".glb")
+  expect_no_error(export_3d(p, file))
+  expect_gt(file.size(file), 0)
+})

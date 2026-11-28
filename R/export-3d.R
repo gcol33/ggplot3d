@@ -231,7 +231,13 @@ export_capture_3d <- function(grob, panel, options, layer_names, mm = NULL) {
   scale <- resolved$model_scale * options$size
   light <- params$coord_params$light
   packets <- resolve_draw_packets_3d(selected$packets, furniture$camera, furniture$viewport)
-  packet <- merge_scene_packets(resolve_glyph_packets_3d(packets, furniture$camera, furniture$viewport), params$panel_id)
+  packets <- resolve_glyph_packets_3d(packets, furniture$camera, furniture$viewport)
+  # Labels are placed as print places them, for the camera the file carries as
+  # its default view.
+  frame_guide <- seq_along(packets) <= (selected$frame_packets %or3d% 0L)
+  packets <- clear_scene_labels_3d(packets, frame_guide, furniture_projector_3d(furniture, behind = "na"),
+    furniture$camera$pre %or3d% diag(4), panel_fill_3d(selected$theme))$packets
+  packet <- merge_scene_packets(packets, params$panel_id)
   packet <- splat_points_packet_3d(packet, furniture$camera, furniture$viewport)
   layer_key <- function(table) {
     known <- table$layer_id >= 1L & table$layer_id <= length(layer_names)
@@ -551,7 +557,12 @@ export_tubes_3d <- function(paths, sides = 8L) {
     same <- c(FALSE, rowSums(abs(diff(xyz))) == 0)
     xyz <- xyz[!same, , drop = FALSE]
     if (nrow(xyz) < 2L) return(NULL)
-    closed <- nrow(xyz) >= 4L && all(xyz[1L, ] == xyz[nrow(xyz), ])
+    # A path that returns to its start up to rounding (a parallel of the globe
+    # drawn from -180 to 180 degrees) is closed; its last point is set onto the
+    # first, so the tube's end ring and start ring are one ring.
+    n <- nrow(xyz)
+    closed <- n >= 4L && max(abs(xyz[1L, ] - xyz[n, ])) <= 64 * .Machine$double.eps * max(1, abs(xyz))
+    if (closed) xyz[n, ] <- xyz[1L, ]
     data <- curve_points_3d(stats::setNames(as.data.frame(xyz), c("x", "y", "z")), closed)
     surface <- sweep_surface_3d(data, rep(paths$radius[i], nrow(data)), rep(0, nrow(data)),
       sweep_profile_3d(NULL, sides, NULL), closed, "flat", NULL)

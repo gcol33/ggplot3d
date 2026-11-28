@@ -259,3 +259,20 @@ clear_text_3d <- function(packet, project, obstacles, halo = NA_character_, pre 
   attr(packet, "occupied") <- occupied
   packet
 }
+
+# The labels of the data layers drawn with clear = TRUE, placed for the camera
+# behind `project`, in layer order so each keeps clear of the labels placed
+# before it. `frame_guide` marks the frame's own packets, which are neither
+# cleared nor obstacles. Returns the packets, the obstacle boxes of the
+# scene's marks and the boxes the labels occupy.
+clear_scene_labels_3d <- function(packets, frame_guide, project, pre, halo) {
+  marks <- scene_obstacles_3d(packets[!frame_guide], project, pre)
+  occupied <- matrix(numeric(), 0L, 4L)
+  cleared <- !frame_guide & vapply(packets, function(p) isTRUE(attr(p, "clear_text")), logical(1))
+  for (i in which(cleared)) {
+    packets[[i]] <- clear_text_3d(packets[[i]], project, marks, halo, pre, around = TRUE, occupied = occupied,
+      overlap = !isTRUE(attr(packets[[i]], "check_overlap")))
+    occupied <- attr(packets[[i]], "occupied")
+  }
+  list(packets = packets, marks = marks, occupied = occupied)
+}

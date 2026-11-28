@@ -63,15 +63,9 @@ makeContent.scene_panel_grob <- function(x) {
   frame_guide <- seq_along(x$packets) <= (x$frame_packets %or3d% 0L)
   pre <- furniture$camera$pre %or3d% diag(4)
   project <- furniture_projector_3d(furniture, behind = "na")
-  cleared <- !frame_guide & vapply(x$packets, function(p) isTRUE(attr(p, "clear_text")), logical(1))
-  marks <- scene_obstacles_3d(x$packets[!frame_guide], project, pre)
   halo <- panel_fill_3d(x$theme)
-  occupied <- matrix(numeric(), 0L, 4L)
-  for (i in which(cleared)) {
-    x$packets[[i]] <- clear_text_3d(x$packets[[i]], project, marks, halo, pre, around = TRUE, occupied = occupied,
-      overlap = !isTRUE(attr(x$packets[[i]], "check_overlap")))
-    occupied <- attr(x$packets[[i]], "occupied")
-  }
+  labelled <- clear_scene_labels_3d(x$packets, frame_guide, project, pre, halo)
+  x$packets <- labelled$packets; marks <- labelled$marks; occupied <- labelled$occupied
   obstacles <- if (visible_frame) marks else matrix(numeric(), 0L, 4L)
   furniture$packet <- clear_text_3d(furniture$packet, project, obstacles, halo, pre)
   x$packets[frame_guide] <- lapply(x$packets[frame_guide], clear_text_3d, project = project, obstacles = obstacles, halo = halo, pre = pre)
