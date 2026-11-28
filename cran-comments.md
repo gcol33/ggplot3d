@@ -6,7 +6,8 @@ earlier today (2026-11-28), did not pass the incoming pretest on Debian:
 
 * Examples with CPU (user + system) or elapsed time > 5s:
   `annotation_raster_3d` 4.96 s user, 0.076 s system. The example drew two
-  textured image planes. It now draws one; the two-plane variant is in
+  textured image planes. It now draws one image on part of a side; the
+  two-plane variant is in
   `\donttest{}`.
 
 The version stays 0.1.0 because the package is not yet on CRAN. Since the
