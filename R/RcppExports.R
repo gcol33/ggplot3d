@@ -105,6 +105,10 @@ png_crc32_cpp <- function(bytes) {
     .Call(`_ggplot3d_png_crc32_cpp`, bytes)
 }
 
+base64_encode_cpp <- function(bytes) {
+    .Call(`_ggplot3d_base64_encode_cpp`, bytes)
+}
+
 print_union_cpp <- function(meshes, texts) {
     .Call(`_ggplot3d_print_union_cpp`, meshes, texts)
 }

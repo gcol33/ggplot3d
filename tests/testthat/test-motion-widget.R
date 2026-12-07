@@ -206,3 +206,17 @@ test_that("repetitive material fields travel as a dictionary", {
   rows <- decode_materials(table)
   expect_equal(t(vapply(rows, `[[`, numeric(4), "fill")), fill, ignore_attr = TRUE)
 })
+
+test_that("viewer normals travel as octahedral int16 pairs within 2e-4 radians", {
+  set.seed(5)
+  m <- matrix(stats::rnorm(3000), ncol = 3L)
+  m <- rbind(m / sqrt(rowSums(m^2)), diag(3), -diag(3), c(0, 0.6, -0.8))
+  table <- ggplot3d:::view_material_table_3d(list(normal = structure(list(rows = m), class = "view_normals_3d")), nrow(m))
+  expect_identical(table$columns$normal$type, "oct16")
+  decoded <- do.call(rbind, lapply(decode_materials(table), `[[`, "normal"))
+  angle <- acos(pmin(1, rowSums(decoded * m)))
+  expect_lt(max(angle), 2e-4)
+  missing <- m; missing[2L, ] <- NA
+  table <- ggplot3d:::view_material_table_3d(list(normal = structure(list(rows = missing), class = "view_normals_3d")), nrow(m))
+  expect_null(decode_materials(table)[[2L]]$normal)
+})

@@ -1,16 +1,6 @@
 .base64_alphabet_3d <- "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
-base64_3d <- function(bytes) {
-  n <- length(bytes)
-  if (!n) return("")
-  pad <- (3L - n %% 3L) %% 3L
-  b <- matrix(as.integer(c(bytes, raw(pad))), 3L)
-  v <- b[1L, ] * 65536L + b[2L, ] * 256L + b[3L, ]
-  index <- rbind(v %/% 262144L, (v %/% 4096L) %% 64L, (v %/% 64L) %% 64L, v %% 64L)
-  out <- charToRaw(.base64_alphabet_3d)[index + 1L]
-  if (pad) out[length(out) - seq_len(pad) + 1L] <- charToRaw("=")
-  rawToChar(out)
-}
+base64_3d <- function(bytes) base64_encode_cpp(bytes)
 
 base64_decode_3d <- function(text) {
   text <- gsub("[[:space:]]", "", text)

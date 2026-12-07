@@ -528,6 +528,7 @@ view_style_columns_3d <- function(styles) {
   if (all(c("normal_x", "normal_y", "normal_z") %in% names(styles))) {
     normal <- unname(cbind(as.numeric(styles$normal_x), as.numeric(styles$normal_y), as.numeric(styles$normal_z)))
     normal[!is.finite(rowSums(normal)) | rowSums(normal^2) == 0, ] <- NA_real_
+    normal <- structure(list(rows = normal), class = "view_normals_3d")
   }
   linetype <- get("linetype", 1)
   dash_groups <- row_groups_3d(list(if (is.list(linetype)) vapply(linetype, as.character, "") else linetype, metrics$width_mm))
@@ -536,8 +537,8 @@ view_style_columns_3d <- function(styles) {
     dash[is.finite(dash)]
   })
   halo <- get("halo_colour", NA_character_)
-  out <- list(fill = view_rgba_rows_3d(get("fill", NA_character_), zero = TRUE),
-    colour = view_rgba_rows_3d(get("colour", NA_character_), zero = TRUE),
+  out <- list(fill = view_colour_column_3d(get("fill", NA_character_)),
+    colour = view_colour_column_3d(get("colour", NA_character_)),
     shape = get("shape", 19), width_mm = metrics$width_mm, border_mm = metrics$border_mm,
     linetype = linetype, shade = get("shade", FALSE), normal = normal,
     label = view_labels_3d(style_value_3d(styles, "label", "")),
@@ -549,12 +550,36 @@ view_style_columns_3d <- function(styles) {
   Filter(Negate(is.null), out)
 }
 
+# A colour field: RGBA rows of the distinct colours with a per-row index
+# when they repeat (a quarter of the rows or fewer), else RGBA rows; missing
+# colours are zero rows.
+view_colour_column_3d <- function(colour) {
+  distinct <- unique(colour)
+  if (length(distinct) * 4L > length(colour)) return(view_rgba_rows_3d(colour, zero = TRUE))
+  rgba <- view_rgba_rows_3d(distinct, zero = TRUE)
+  structure(list(values = lapply(seq_along(distinct), function(i) rgba[i, ]), index = match(colour, distinct)),
+    class = "view_dictionary_3d")
+}
+
 # Colours as RGBA rows in [0, 1]; missing colours are zero rows or NA rows.
 view_rgba_rows_3d <- function(colour, zero) {
   out <- matrix(if (zero) 0 else NA_real_, length(colour), 4L)
   given <- !is.na(colour)
   if (any(given)) out[given, ] <- t(grDevices::col2rgb(colour[given], alpha = TRUE)) / 255
   out
+}
+
+# Unit vectors (rows) in octahedral coordinates (Cigolle, Donow, Evangelakos,
+# Mara, McGuire and Meyer 2014) quantised to int16: the vector over its L1
+# norm, the lower hemisphere folded over the diagonals of the upper one.
+octahedral_3d <- function(m) {
+  p <- m / rowSums(abs(m))
+  sign1 <- function(v) ifelse(v >= 0, 1, -1)
+  low <- p[, 3L] < 0
+  x <- p[, 1L]; y <- p[, 2L]
+  x[low] <- (1 - abs(p[low, 2L])) * sign1(p[low, 1L])
+  y[low] <- (1 - abs(p[low, 1L])) * sign1(p[low, 2L])
+  round(cbind(x, y) * 32767)
 }
 
 # The viewer's materials as one columnar table of `n` style rows. Each field
@@ -568,6 +593,11 @@ view_material_table_3d <- function(columns, n) {
 
 view_material_field_3d <- function(x, n) {
   if (!n) return(list(rows = list()))
+  if (inherits(x, "view_normals_3d")) {
+    m <- x$rows
+    if (anyNA(m) || n == 1L || all(vapply(1:3, function(j) all(m[, j] == m[1L, j]), logical(1)))) x <- m
+    else return(list(type = "oct16", width = 3L, b64 = base64_3d(writeBin(as.integer(t(octahedral_3d(m))), raw(), size = 2L, endian = "little"))))
+  }
   if (inherits(x, "view_dictionary_3d")) {
     if (length(x$values) == 1L) return(list(const = x$values[[1L]]))
     return(list(dictionary = x$values, index = view_column_3d(x$index - 1L)))
@@ -629,21 +659,6 @@ view_column_3d <- function(x) {
   bytes <- switch(type, u8 = as.raw(as.integer(x)), i32 = writeBin(x, raw(), size = 4L, endian = "little"),
     f32 = writeBin(as.double(x), raw(), size = 4L, endian = "little"))
   list(type = type, b64 = base64_3d(bytes))
-}
-
-# Groups of identical rows over equal-length columns without missing values:
-# per row its group, numbered in order of first occurrence, and the first row
-# of each group in increasing order.
-row_groups_3d <- function(columns) {
-  n <- length(columns[[1L]])
-  o <- do.call(order, c(unname(columns), list(method = "radix")))
-  same <- rep(TRUE, max(0L, n - 1L))
-  for (column in columns) { sorted <- column[o]; same <- same & sorted[-1L] == sorted[-n] }
-  first <- c(TRUE, !same)[seq_len(n)]
-  representative <- o[first]
-  id <- integer(n)
-  id[o] <- rank(representative, ties.method = "first")[cumsum(first)]
-  list(id = id, first = sort(representative))
 }
 
 # The vertex table with coincident vertices merged and corners renumbered.

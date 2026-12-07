@@ -387,6 +387,16 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// base64_encode_cpp
+Rcpp::String base64_encode_cpp(Rcpp::RawVector bytes);
+RcppExport SEXP _ggplot3d_base64_encode_cpp(SEXP bytesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::RawVector >::type bytes(bytesSEXP);
+    rcpp_result_gen = Rcpp::wrap(base64_encode_cpp(bytes));
+    return rcpp_result_gen;
+END_RCPP
+}
 // print_union_cpp
 List print_union_cpp(List meshes, List texts);
 RcppExport SEXP _ggplot3d_print_union_cpp(SEXP meshesSEXP, SEXP textsSEXP) {
@@ -1050,6 +1060,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_parametric_bisect_cpp", (DL_FUNC) &_ggplot3d_parametric_bisect_cpp, 6},
     {"_ggplot3d_parametric_face_normals_cpp", (DL_FUNC) &_ggplot3d_parametric_face_normals_cpp, 2},
     {"_ggplot3d_png_crc32_cpp", (DL_FUNC) &_ggplot3d_png_crc32_cpp, 1},
+    {"_ggplot3d_base64_encode_cpp", (DL_FUNC) &_ggplot3d_base64_encode_cpp, 1},
     {"_ggplot3d_print_union_cpp", (DL_FUNC) &_ggplot3d_print_union_cpp, 2},
     {"_ggplot3d_print_mesh_cpp", (DL_FUNC) &_ggplot3d_print_mesh_cpp, 4},
     {"_ggplot3d_print_zip_cpp", (DL_FUNC) &_ggplot3d_print_zip_cpp, 2},

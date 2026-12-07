@@ -150,6 +150,14 @@ StatSurface3D <- ggplot2::ggproto("StatSurface3D", ggplot2::Stat,
     params$max_edge <- check_positive_3d(params$max_edge %or3d% Inf, "max_edge", infinite = TRUE)
     params
   },
+  # The output of a group keeps every input column, so for a single group
+  # ggplot2's per-group recycling of constant columns has nothing to add.
+  compute_panel = function(self, data, scales, ...) {
+    if (length(unique(data$group)) != 1L) return(ggplot2::ggproto_parent(ggplot2::Stat, self)$compute_panel(data, scales, ...))
+    out <- self$compute_group(data, scales, ...)
+    if (!nrow(out)) return(ggplot2::ggproto_parent(ggplot2::Stat, self)$compute_panel(data, scales, ...))
+    out
+  },
   compute_group = function(data, scales, method = "grid", max_edge = Inf, shading = "flat") {
     if (any(vapply(scales[c("x", "y", "z")], function(s) s$is_discrete(), logical(1)))) stop("Surfaces require continuous x/y/z scales.", call. = FALSE)
     triangles <- surface_triangles_3d(data, method, max_edge)
@@ -205,8 +213,11 @@ check_face_materials_3d <- function(data, rows, face, params, label) {
     if (paste0(".band_", name) %in% names(data)) next
     if (name == "fill" && identical(params$shading, "smooth")) next
     value <- data[[name]][rows]
-    keys <- match(value, unique(value))
-    if (any(same & keys[-1L] != keys[-length(keys)])) stop(label, " materials must be constant per face; a fill that varies per vertex needs shading = \"smooth\".", call. = FALSE)
+    a <- value[-1L]; b <- value[-length(value)]
+    # Neighbours differ as match() tells values apart: NA equals NA, NaN only NaN.
+    differ <- (a != b) %in% TRUE | xor(is.na(a), is.na(b))
+    if (is.double(value)) differ <- differ | xor(is.nan(a), is.nan(b))
+    if (any(same & differ)) stop(label, " materials must be constant per face; a fill that varies per vertex needs shading = \"smooth\".", call. = FALSE)
   }
   invisible(TRUE)
 }

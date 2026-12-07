@@ -78,6 +78,16 @@ decode_materials <- function(table) {
   for (key in names(table$columns)) {
     column <- table$columns[[key]]
     values <- if ("const" %in% names(column)) rep(list(column$const), table$n)
+      else if (identical(column$type, "oct16")) {
+        bytes <- decode_base64(column$b64)
+        q <- matrix(readBin(bytes, "integer", n = length(bytes) / 2L, size = 2L, endian = "little") / 32767, ncol = 2L, byrow = TRUE)
+        z <- 1 - abs(q[, 1L]) - abs(q[, 2L])
+        low <- z < 0
+        x <- ifelse(low, (1 - abs(q[, 2L])) * ifelse(q[, 1L] >= 0, 1, -1), q[, 1L])
+        y <- ifelse(low, (1 - abs(q[, 1L])) * ifelse(q[, 2L] >= 0, 1, -1), q[, 2L])
+        v <- cbind(x, y, z) / sqrt(x^2 + y^2 + z^2)
+        lapply(seq_len(table$n), function(i) unname(v[i, ]))
+      }
       else if (!is.null(column$dictionary)) column$dictionary[decode_column(column$index) + 1L]
       else if (!is.null(column$b64)) {
         x <- matrix(decode_column(column), ncol = column$width, byrow = TRUE)

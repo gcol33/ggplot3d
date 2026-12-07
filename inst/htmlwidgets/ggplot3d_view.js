@@ -50,6 +50,17 @@
       } else if (c.dictionary) {
         const index = column(c.index);
         rows.forEach((r, i) => { const v = c.dictionary[index[i]]; r[key] = Array.isArray(v) ? v.slice() : v; });
+      } else if (c.type === 'oct16') {
+        // Octahedral unit vectors as int16 pairs.
+        const s = atob(c.b64), bytes = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+        const q = new Int16Array(bytes.buffer);
+        rows.forEach((r, i) => {
+          let x = q[2*i]/32767, y = q[2*i+1]/32767;
+          const z = 1-Math.abs(x)-Math.abs(y);
+          if (z < 0) { const fx = (1-Math.abs(y))*(x >= 0 ? 1 : -1), fy = (1-Math.abs(x))*(y >= 0 ? 1 : -1); x = fx; y = fy; }
+          const l = Math.hypot(x, y, z); r[key] = [x/l, y/l, z/l];
+        });
       } else if (c.b64 != null) {
         const x = column(c), w = c.width;
         rows.forEach((r, i) => { r[key] = w === 1 ? x[i] : Array.from(x.subarray(i*w, i*w+w)); });

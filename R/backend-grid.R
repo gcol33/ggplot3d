@@ -936,7 +936,7 @@ postpone_strokes_3d <- function(scene, order, arrowed, region_id) {
   if (!is.null(faces$coverage_opaque)) opaque_face <- opaque_face & faces$coverage_opaque
   wall[wall] <- opaque_face[src[wall]]
   if (!any(stroke[order]) || !any(wall[order])) return(list(order = order, moved = integer()))
-  centreline <- tuple_ids_3d(src, f$parent_primitive_id, f$style_id, f$path_start_mm, f$path_end_mm, f$count, f$hidden)
+  centreline <- row_groups_3d(list(src, f$parent_primitive_id, f$style_id, f$path_start_mm, f$path_end_mm, f$count, f$hidden))$id
   centreline[f$mask_count == 0L] <- -which(f$mask_count == 0L)
   n <- length(order)
   position <- integer(length(f$kind)); position[order] <- seq_len(n)
@@ -975,7 +975,7 @@ postpone_strokes_3d <- function(scene, order, arrowed, region_id) {
   rows <- order[moving]
   at <- seq_len(n) + 0; at[moving] <- place - 0.5
   ranked <- order(place, moving)
-  paint <- tuple_ids_3d(place, f$style_id[rows], f$opacity[rows], f$hidden[rows], region_id[rows])[ranked]
+  paint <- row_groups_3d(list(place, f$style_id[rows], f$opacity[rows], f$hidden[rows], region_id[rows]))$id[ranked]
   run <- integer(length(moving))
   run[ranked] <- cumsum(c(TRUE, paint[-1L] != paint[-length(paint)]))
   run_at <- path_source <- path_parent <- integer(n); path_start <- numeric(n)

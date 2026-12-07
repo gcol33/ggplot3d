@@ -416,18 +416,10 @@ styles_3d <- function(data, rows, kinds, params, normals = NULL, sheets = NULL) 
   if (!is.null(normals)) styles[c("normal_x", "normal_y", "normal_z")] <- as.data.frame(normals)
   if (!is.null(params$alpha_mode)) styles$alpha_mode <- rep(check_choice_3d(params$alpha_mode, c("face", "surface"), "alpha_mode"), length(rows))
   if (!is.null(sheets)) styles$sheet <- sheets
-  keys <- lapply(styles[setdiff(names(styles), "style_id")], function(x) match(x, unique(x)))
-  order <- do.call(order, c(keys, list(method = "radix")))
-  a <- head(order, -1L); b <- tail(order, -1L)
-  changed <- rep(FALSE, length(a))
-  for (key in keys) changed <- changed | key[a] != key[b]
-  first <- c(TRUE, changed)
-  group <- integer(length(rows)); group[order] <- cumsum(first)
-  representatives <- sort(order[first], method = "radix")
-  lookup <- integer(length(representatives))
-  lookup[group[representatives]] <- seq_along(representatives)
-  index <- lookup[group]
-  styles <- styles[representatives, , drop = FALSE]
+  groups <- row_groups_3d(as.list(styles[setdiff(names(styles), "style_id")]))
+  representatives <- groups$first
+  index <- groups$id
+  styles <- slice_rows_3d(styles, representatives)
   styles$style_id <- seq_len(nrow(styles))
   chosen <- ifelse(kinds == "faces", styles$fill[index], styles$colour[index])
   filled <- kinds == "markers" & styles$shape[index] %in% 21:25 & !is.na(styles$fill[index])

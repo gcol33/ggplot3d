@@ -23,20 +23,6 @@ slice_rows_3d <- function(df, rows) {
   out
 }
 
-# Ids 1..k of the distinct tuples formed by equal-length vectors, numbered in
-# order of first appearance. Values are compared exactly.
-tuple_ids_3d <- function(...) {
-  id <- NULL
-  for (column in list(...)) {
-    k <- match(column, unique(column))
-    if (is.null(id)) id <- k else {
-      pair <- id * (max(k) + 1) + k
-      id <- match(pair, unique(pair))
-    }
-  }
-  id
-}
-
 # Minimum (or maximum) of x within each group of `group`, for every element.
 group_extreme_3d <- function(x, group, maximum = FALSE) {
   o <- order(group, if (maximum) -x else x, method = "radix")
@@ -78,4 +64,31 @@ check_choices_3d <- function(value, choices, name) {
 model_scale_3d <- function(panel_params) {
   aspect <- panel_params$camera$aspect %or3d% c(1, 1, 1)
   aspect / max(aspect)
+}
+
+# Groups of identical rows over equal-length columns: per row its group,
+# numbered in order of first occurrence, and the first row of each group in
+# increasing order. Missing values equal each other, NaN only NaN, as match()
+# compares them. List columns are compared by element.
+row_groups_3d <- function(columns) {
+  columns <- lapply(columns, function(column) if (is.list(column)) match(column, unique(column)) else column)
+  n <- length(columns[[1L]])
+  o <- do.call(order, c(unname(columns), list(method = "radix")))
+  same <- rep(TRUE, max(0L, n - 1L))
+  for (column in columns) {
+    sorted <- column[o]; a <- sorted[-1L]; b <- sorted[-n]
+    equal <- a == b
+    missing <- is.na(equal)
+    if (any(missing)) {
+      both <- is.na(a[missing]) & is.na(b[missing])
+      if (is.double(column)) both <- both & is.nan(a[missing]) == is.nan(b[missing])
+      equal[missing] <- both
+    }
+    same <- same & equal
+  }
+  first <- c(TRUE, !same)[seq_len(n)]
+  representative <- o[first]
+  id <- integer(n)
+  id[o] <- rank(representative, ties.method = "first")[cumsum(first)]
+  list(id = id, first = sort(representative))
 }

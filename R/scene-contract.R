@@ -261,11 +261,11 @@ validate_scene_packet <- function(packet) {
     scene_assert(length(unique(lengths(tab))) == 1L,
                  paste(name, "has unequal column lengths"))
     for (column in names(spec)) {
-      scene_assert(identical(typeof(tab[[column]]), spec[[column]]) &&
-                     is.null(dim(tab[[column]])) && !is.object(tab[[column]]) &&
-                     all(is.finite(tab[[column]]) | (spec[[column]] == "double" & column %in% names(extra) &
-                       is.na(tab[[column]]) & !is.nan(tab[[column]]))),
-                   paste(name, column, "has invalid type or non-finite values"))
+      x <- tab[[column]]
+      ok <- identical(typeof(x), spec[[column]]) && is.null(dim(x)) && !is.object(x)
+      # Optional double columns may hold NA (not supplied) but not NaN or Inf.
+      if (ok) ok <- if (is.double(x)) all(is.finite(x)) || (column %in% names(extra) && all(is.finite(x) | (is.na(x) & !is.nan(x)))) else !anyNA(x)
+      scene_assert(ok, paste(name, column, "has invalid type or non-finite values"))
     }
   }
   v <- packet$vertices
