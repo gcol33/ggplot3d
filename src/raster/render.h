@@ -5,6 +5,7 @@
 #include "texture.h"
 #include "../shade/read.h"
 #include "../raymarch/volume.h"
+#include <array>
 #include <numeric>
 #include <atomic>
 #include <mutex>
@@ -547,7 +548,21 @@ static inline void order_fragments(const Scene& scene,Fragment* f,std::size_t k,
 }
 
 // IEC 61966-2-1 sRGB transfer function and its inverse.
-static inline double srgb_decode(double v) {return v<=0.04045 ? v/12.92:std::pow((v+0.055)/1.055,2.4);}
+static inline double srgb_decode_formula(double v) {return v<=0.04045 ? v/12.92:std::pow((v+0.055)/1.055,2.4);}
+// Channels of 8-bit colours (k/255 exactly) read the decoded value from a
+// table of the same formula; any other value is decoded directly.
+static inline double srgb_decode(double v) {
+  static const std::array<double,256> table=[] {
+    std::array<double,256> t{};
+    for(int k=0;k<256;++k) t[k]=srgb_decode_formula(k/255.0);
+    return t;
+  }();
+  if(v>=0 && v<=1) {
+    const int k=static_cast<int>(v*255.0+0.5);
+    if(v==k/255.0) return table[k];
+  }
+  return srgb_decode_formula(v);
+}
 static inline double srgb_encode(double v) {return v<=0.0031308 ? 12.92*v:1.055*std::pow(v,1/2.4)-0.055;}
 static inline Colour linear_colour(const Colour& c) {return {srgb_decode(c.r),srgb_decode(c.g),srgb_decode(c.b),c.a};}
 
