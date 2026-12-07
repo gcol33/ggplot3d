@@ -127,8 +127,8 @@ test_that("the viewer receives the encoded flag and vertex lighting", {
   expect_equal(light$encoded, 1)
   expect_equal(view_lights_3d(light_3d())$encoded, 0)
   table <- material_table_3d(material_3d(lighting = "vertex"))
-  materials <- view_materials_3d(list(list()), data.frame(material_id = 1L), table)
-  expect_true(materials[[1L]]$vertex)
+  materials <- view_materials_3d(data.frame(material_id = 1L), table)
+  expect_true(materials$vertex)
   expect_match(shade_glsl_cpp(8L), "uEncoded", fixed = TRUE)
 })
 

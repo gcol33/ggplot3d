@@ -128,13 +128,13 @@ test_that("physical material mapping is shared by shading and the viewer", {
   material <- material_3d(roughness = .5, metallic = .7, transmission = .2, emission = "red", emission_strength = 2)
   table <- ggplot3d:::material_table_3d(material)
   kernel <- ggplot3d:::kernel_materials_3d(table)
-  viewer <- ggplot3d:::view_materials_3d(list(list()), data.frame(material_id = 1L), table)[[1]]
+  viewer <- ggplot3d:::view_materials_3d(data.frame(material_id = 1L), table)
   expect_equal(kernel$shininess, 30)
   expect_equal(kernel$diffuse, .24)
   expect_equal(kernel$specular_colour, .3)
   expect_equal(kernel$emission[1, ], c(2, 0, 0))
-  expect_equal(viewer$material, c(kernel$ambient, kernel$diffuse, kernel$specular, kernel$shininess))
-  expect_equal(viewer$emission, c(2, 0, 0))
+  expect_equal(viewer$material[1L, ], c(kernel$ambient, kernel$diffuse, kernel$specular, kernel$shininess))
+  expect_equal(viewer$emission[1L, ], c(2, 0, 0))
   expect_no_error(new_scene_packet(materials = table))
   table$roughness <- -1
   expect_error(new_scene_packet(materials = table), "roughness")

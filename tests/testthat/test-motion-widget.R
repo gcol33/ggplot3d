@@ -27,21 +27,22 @@ test_that("viewer serializes one mapped model scene with furniture and camera", 
   for (name in c("scene", "furniture")) {
     scene <- panel[[name]]
     expect_identical(scene$schema_version, 2L)
-    expect_length(scene$materials, scene$style_count)
+    expect_identical(scene$materials$n, as.integer(scene$style_count))
     expect_null(scene$styles)
     for (table in names(schemas)) {
-      expect_identical(names(scene[[table]]), names(schemas[[table]]))
+      expect_identical(names(scene[[table]]), setdiff(names(schemas[[table]]), if (table == "corners") "source_row"))
       types <- vapply(scene[[table]], `[[`, character(1), "type")
-      expect_identical(unname(types), unname(c(double = "f32", integer = "i32", logical = "u8")[schemas[[table]]]))
+      expect_identical(unname(types), unname(c(double = "f32", integer = "i32", logical = "u8")[schemas[[table]][names(scene[[table]])]]))
     }
   }
   expect_gt(length(decode_column(panel$scene$faces$offset)), 0)
   expect_gt(length(decode_column(panel$scene$polylines$offset)), 0)
   expect_gt(length(decode_column(panel$scene$markers$offset)), 0)
   expect_gt(length(decode_column(panel$scene$text$offset)), 0)
-  expect_true(all(vapply(panel$scene$materials, function(s) length(s$colour) == 4, logical(1))))
-  expect_true(any(vapply(panel$scene$materials, function(s)
-    identical(s$fill, ggplot3d:::view_rgba_3d("#2878A0")), logical(1))))
+  materials <- decode_materials(panel$scene$materials)
+  expect_true(all(vapply(materials, function(s) length(s$colour) == 4, logical(1))))
+  expect_true(any(vapply(materials, function(s)
+    isTRUE(all.equal(s$fill, ggplot3d:::view_rgba_3d("#2878A0"), tolerance = 1e-6)), logical(1))))
   expect_length(panel$axes, 3L)
   expect_identical(w$x$capabilities$opaque_visibility, "depth-buffer")
   expect_identical(w$x$capabilities$transparency, "weighted-blended")
@@ -64,7 +65,11 @@ test_that("binary columns round-trip the merged scene packet", {
   w <- view_3d(p, width = 300, height = 300, panel = 1)
   packet <- ggplot3d:::merge_scene_packets(ggplot3d:::motion_panels_3d(ggplot2::ggplotGrob(p))[[1L]]$packets, 1L)
   scene <- w$x$panels[[1L]]$scene
-  for (table in c("vertices", "corners", "polylines", "markers")) {
+  corner_xyzw <- function(vertices, corners) sapply(vertices, function(v) v[corners$vertex])
+  decoded_vertices <- lapply(scene$vertices, decode_column)
+  decoded_corners <- list(vertex = decode_column(scene$corners$vertex))
+  expect_equal(corner_xyzw(decoded_vertices, decoded_corners), corner_xyzw(packet$vertices, packet$corners), tolerance = 1e-6)
+  for (table in c("polylines", "markers")) {
     for (column in names(packet[[table]])) {
       value <- packet[[table]][[column]]
       decoded <- decode_column(scene[[table]][[column]])
@@ -171,4 +176,33 @@ test_that("viewers in one link group carry the group name", {
   script <- paste(readLines(system.file("htmlwidgets", "ggplot3d_view.js", package = "ggplot3d")), collapse = "
 ")
   expect_match(script, "linkGroups", fixed = TRUE)
+})
+
+test_that("viewer columns travel compactly and decode to the same values", {
+  for (x in list(rep(2.5, 5), 3:9, c(4L, 4L, 4L), c(TRUE, TRUE), c(0.1, 0.7, 0.2), c(1L, 5L, 2L), integer(), 7L)) {
+    column <- ggplot3d:::view_column_3d(x)
+    expected <- if (is.double(x)) readBin(writeBin(x, raw(), size = 4L), "double", length(x), size = 4L) else x
+    expect_equal(decode_column(column), expected)
+  }
+  expect_null(ggplot3d:::view_column_3d(3:9)$b64)
+  expect_null(ggplot3d:::view_column_3d(rep(2.5, 5))$b64)
+})
+
+test_that("coincident viewer vertices are merged without moving any corner", {
+  packet <- list(vertices = list(x = c(0, 1, 0, 1, 0.5), y = c(0, 0, 0, 0, 1), z = rep(0, 5), w = rep(1, 5)),
+    corners = list(vertex = c(1L, 2L, 5L, 3L, 4L, 5L), source_row = 1:6))
+  shared <- ggplot3d:::view_shared_vertices_3d(packet)
+  expect_length(shared$vertices$x, 3L)
+  position <- function(p) cbind(p$vertices$x, p$vertices$y, p$vertices$z)[p$corners$vertex, ]
+  expect_identical(position(shared), position(packet))
+  expect_identical(shared$corners$vertex, c(1L, 2L, 3L, 1L, 2L, 3L))
+})
+
+test_that("repetitive material fields travel as a dictionary", {
+  fill <- rbind(c(1, 0, 0, 1), c(0, 0, 1, 1))[rep(1:2, 10), ]
+  table <- ggplot3d:::view_material_table_3d(list(fill = fill, shade = rep(TRUE, 20L)), 20L)
+  expect_length(table$columns$fill$dictionary, 2L)
+  expect_identical(table$columns$shade$const, TRUE)
+  rows <- decode_materials(table)
+  expect_equal(t(vapply(rows, `[[`, numeric(4), "fill")), fill, ignore_attr = TRUE)
 })

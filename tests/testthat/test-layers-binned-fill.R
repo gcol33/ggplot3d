@@ -141,10 +141,9 @@ test_that("vector, raster and viewer share the same band faces and smooth paint"
   skip_if_not_installed("jsonlite")
   out <- stats_scene(band_hill())
   packet <- out$packet
-  view <- view_packet_3d(packet)
-  decode_int <- function(column) readBin(jsonlite::base64_dec(column$b64), "integer", n = 1e6, size = 4L, endian = "little")
-  expect_identical(decode_int(view$faces$count), packet$faces$count)
-  expect_identical(decode_int(view$corners$vertex), packet$corners$vertex)
+  view <- view_packet_3d(packet, share_vertices = FALSE)
+  expect_identical(decode_column(view$faces$count), packet$faces$count)
+  expect_identical(decode_column(view$corners$vertex), packet$corners$vertex)
   viewport <- new_scene_viewport(101.6, 101.6, dpi = 100)
   camera <- new_camera_3d(elevation = 90, azimuth = -90)
   scene <- scene_compile(packet, camera, viewport)

@@ -15,10 +15,7 @@ crossing_packet <- function() {
 
 # Corner colours of a viewer payload, decoded from its float32 columns.
 view_corner_colours <- function(view) {
-  do.call(cbind, lapply(c("red", "green", "blue"), function(name) {
-    bytes <- base64_decode_3d(view$corners[[name]]$b64)
-    readBin(bytes, "double", size = 4L, n = length(bytes) %/% 4L, endian = "little")
-  }))
+  do.call(cbind, lapply(c("red", "green", "blue"), function(name) decode_column(view$corners[[name]])))
 }
 
 top_view <- function() new_camera_3d(elevation = 90, azimuth = -90)

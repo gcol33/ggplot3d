@@ -163,7 +163,7 @@ test_that("the viewer receives textures, texture coordinates and texture layers"
   expect_length(scene$textures, 1L)
   expect_false(scene$textures[[1L]]$interpolate)
   expect_true(all(c("u", "v") %in% names(scene$corners)))
-  layers <- vapply(scene$materials, `[[`, 0L, "texture")
+  layers <- vapply(decode_materials(scene$materials), function(m) as.integer(m$texture), 0L)
   expect_true(any(layers == 0L))
   b <- viewer_browser(list(w), 320, 320)
   on.exit(b$close(), add = TRUE)

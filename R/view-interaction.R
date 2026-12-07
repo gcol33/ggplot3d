@@ -26,19 +26,14 @@ view_layers_3d <- function(built, shared, tooltip) {
     linked[i] <<- keyed
     text <- if (!is.null(d$tooltip)) as.character(d$tooltip)
       else if (tooltip) view_default_tooltip_3d(layer$computed_mapping, labels, d, input, rows, built)
+    # Without a shared key or data_id, the key of a row is "<layer>:<row>",
+    # which the viewer builds from the rows it receives.
     key <- if (keyed) as.character(shared$key())[rows]
       else if (!is.null(d$data_id)) as.character(d$data_id)
-      else paste0(i, ":", if (is.null(rows)) view_panel_rows_3d(d$PANEL) else rows)
     list(rows = rows, text = text, key = key, panel = d$PANEL, crosstalk = keyed)
   })
   scene_assert(is.null(shared) || any(linked), "No layer of the plot uses the data of the SharedData object")
   tables
-}
-
-view_panel_rows_3d <- function(panel) {
-  out <- integer(length(panel))
-  for (p in unique(panel)) out[panel == p] <- seq_len(sum(panel == p))
-  out
 }
 
 view_same_data_3d <- function(input, origin) {
@@ -55,7 +50,7 @@ view_panel_layers_3d <- function(tables, panel_id) {
     rows <- if (is.null(t$rows)) seq_along(here) else as.integer(t$rows[here])
     keep <- here[!duplicated(rows)]
     rows <- rows[!duplicated(rows)]
-    list(layer = i, rows = I(rows), key = I(t$key[keep]),
+    list(layer = i, rows = as.integer(rows), key = if (is.null(t$key)) NULL else I(t$key[keep]),
       tooltip = if (is.null(t$text)) NULL else I(t$text[keep]), crosstalk = t$crosstalk)
   })
   Filter(Negate(is.null), out)

@@ -145,7 +145,10 @@ view_3d <- function(plot, data = NULL, width = 640L, height = 640L, panel = NULL
     view <- view_panel_3d(selected, path, fps)
     size <- c(selected$outer_viewport$width_mm, selected$outer_viewport$height_mm)
     view$rect_mm <- c(if (is.null(panel)) selected$device_origin_in * 25.4 else c(0, 0), size)
-    view$layers <- view_panel_layers_3d(layers, selected$panel_params$panel_id)
+    view$layers <- lapply(view_panel_layers_3d(layers, selected$panel_params$panel_id), function(layer) {
+      layer$rows <- view_column_3d(layer$rows)
+      layer
+    })
     view
   })
   grDevices::dev.off(device)
@@ -293,7 +296,9 @@ view_panel_3d <- function(selected, path = NULL, fps = 30) {
   raw_camera[c("distance", "near", "far")] <- lapply(raw_camera[c("distance", "near", "far")],
     function(value) if (is.na(value) || !is.finite(value)) NULL else value)
   packet <- light_material_packet_3d(packet, as_lights_3d(params$coord_params$light))
-  list(id = params$panel_id, scene = view_packet_3d(packet, params$camera$pre), glyphs = view_glyphs_3d(packets),
+  glyphs <- view_glyphs_3d(packets)
+  # Glyph rows index the emitted vertices, so a scene with glyphs keeps them.
+  list(id = params$panel_id, scene = view_packet_3d(packet, params$camera$pre, share_vertices = !length(glyphs)), glyphs = glyphs,
     clear_layers = I(as.integer(cleared)), overlap_layers = I(as.integer(overlap)),
     furniture = furniture_view, axes = unname(axes),
     bounds = unname(lapply(seq_len(nrow(frame$bounds())), function(i) unname(frame$bounds()[i, ]))),
@@ -367,13 +372,14 @@ view_path_3d <- function(path, fps, params, viewport, bounds) {
 view_furniture_tags_3d <- function(frame, furniture, materials) {
   panes <- frame$panes()
   names(panes) <- vapply(panes, `[[`, character(1), "name")
-  for (i in seq_along(furniture$tags)) {
-    tag <- furniture$tags[[i]]
-    if (is.null(tag)) next
+  tags <- lapply(seq_len(materials$n), function(i) {
+    tag <- if (i <= length(furniture$tags)) furniture$tags[[i]]
+    if (is.null(tag)) return(NULL)
     at <- matrix(tag$at, 1L)
     normals <- lapply(tag$panes, function(name) unname(pane_normals_3d(frame, panes[[name]], at, furniture$camera)[1L, ]))
-    materials[[i]]$frame <- list(type = tag$type, panes = as.list(tag$panes), normals = normals)
-  }
+    list(type = tag$type, panes = as.list(tag$panes), normals = normals)
+  })
+  if (!all(vapply(tags, is.null, logical(1)))) materials$columns$frame <- view_material_field_3d(tags, materials$n)
   materials
 }
 
@@ -405,6 +411,7 @@ view_rgba_3d <- function(colour) {
 }
 
 view_labels_3d <- function(labels) {
+  if (is.atomic(labels)) return(unname(as.character(labels)))
   vapply(seq_along(labels), function(i) {
     if (is.expression(labels) || is.language(labels[[i]])) paste(deparse(labels[[i]]), collapse = " ")
     else as.character(labels[[i]])
@@ -429,7 +436,7 @@ view_line_style_3d <- function(element) {
 # The viewer has no homogeneous clipper: it receives finite vertices with the
 # camera pre already applied. Quadrics with a bounded image are ray cast in
 # the browser and travel as quadric rows; the others become inscribed meshes.
-view_packet_3d <- function(packet, pre = diag(4)) {
+view_packet_3d <- function(packet, pre = diag(4), share_vertices = TRUE) {
   cast <- view_quadrics_3d(packet$quadrics, pre)
   quadrics <- NULL
   if (length(cast$rows)) {
@@ -438,42 +445,25 @@ view_packet_3d <- function(packet, pre = diag(4)) {
     packet <- subset_quadrics_3d(packet, setdiff(seq_along(packet$quadrics$kind), cast$rows))
   }
   packet <- scene_finite_packet_3d(packet, pre)
+  if (share_vertices) packet <- view_shared_vertices_3d(packet)
   if (!is.null(quadrics)) {
     last <- max(0L, unlist(lapply(packet[primitive_kinds_3d], `[[`, "primitive_id")))
     packet$quadrics <- c(list(primitive_id = last + seq_along(cast$rows)), quadrics,
       list(to_box = as.double(cast$to_box), to_local = as.double(cast$to_local)))
   }
   styles <- packet$styles
-  metrics <- paint_metrics_3d(styles)
-  materials <- lapply(seq_len(nrow(styles)), function(i) {
-    s <- styles[i, , drop = FALSE]
-    get <- function(key, default) style_value_3d(s, key, default)[[1L]]
-    normal <- if (all(c("normal_x", "normal_y", "normal_z") %in% names(s)))
-      unname(as.numeric(unlist(s[1L, c("normal_x", "normal_y", "normal_z")], use.names = FALSE))) else NULL
-    if (!length(normal) || any(!is.finite(normal)) || sum(normal^2) == 0) normal <- NULL
-    dash <- dash_pattern_3d(get("linetype", 1), metrics$width_mm[i])
-    dash <- dash[is.finite(dash)]
-    list(fill = view_rgba_3d(get("fill", NA_character_)),
-      colour = view_rgba_3d(get("colour", NA_character_)),
-      shape = get("shape", 19), width_mm = metrics$width_mm[i],
-      border_mm = metrics$border_mm[i],
-      linetype = get("linetype", 1), shade = get("shade", FALSE),
-      normal = normal,
-      label = view_labels_3d(list(get("label", "")))[[1L]],
-      fontsize = get("fontsize", get("size", 3.88) * 72.27 / 25.4),
-      family = get("family", "sans-serif"), fontface = get("fontface", 1),
-      halo_colour = if (is.na(get("halo_colour", NA_character_))) NULL else view_rgba_3d(get("halo_colour", NA_character_)),
-      anchor = get(".anchor", FALSE),
-      alpha_mode = get("alpha_mode", "face"),
-      dash = dash)
-  })
-  materials <- view_materials_3d(materials, styles, packet$materials)
   textures <- panel_textures_3d(styles)
-  for (i in seq_along(materials)) materials[[i]]$texture <- textures$index[i] - 1L
-  face_styles <- styles[match(packet$faces$style_id, styles$style_id), , drop = FALSE]
+  columns <- c(view_style_columns_3d(styles), view_materials_3d(styles, packet$materials),
+    list(texture = textures$index - 1L))
+  face_row <- match(packet$faces$style_id, styles$style_id)
+  sheet_columns <- intersect(c("colour", "fill", "alpha_mode", "sheet"), names(styles))
+  face_styles <- structure(lapply(styles[sheet_columns], `[`, face_row), names = sheet_columns,
+    row.names = c(NA_integer_, -length(face_row)), class = "data.frame")
   sheet <- as.integer(surface_sheets_3d(face_styles, packet$faces$layer_id, packet$faces$opacity))
   packet$styles <- NULL
-  packet$materials <- unname(materials)
+  packet$materials <- view_material_table_3d(columns, nrow(styles))
+  # The viewer identifies rows by primitive; corner source rows stay behind.
+  packet$corners$source_row <- NULL
   for (table in names(scene_schemas())) packet[[table]] <- lapply(packet[[table]], view_column_3d)
   packet <- unclass(packet)
   packet$face_sheet <- view_column_3d(sheet)
@@ -508,22 +498,100 @@ view_max_lights_3d <- 8L
 # shininess), (specular colour reflectance, linear back colour or -1), the
 # style (id, quantised specular, bands or frame, break count), its two
 # parameter rows, and whether it is lit at the vertices.
-view_materials_3d <- function(materials, styles, table) {
-  kernel <- kernel_materials_3d(table)
+# Style rows without a material (index 0) get NA rows, which travel as null.
+view_materials_3d <- function(styles, table) {
   index <- material_index_3d(styles)
-  for (i in seq_along(materials)) {
-    k <- index[i]
-    if (k == 0L) next
-    back <- kernel$back[k, ]
-    materials[[i]]$material <- c(kernel$ambient[k], kernel$diffuse[k], kernel$specular[k], kernel$shininess[k])
-    materials[[i]]$material2 <- c(kernel$specular_colour[k], if (all(is.finite(back))) back else c(-1, 0, 0))
-    materials[[i]]$style <- c(kernel$style[k], kernel$steps[k], kernel$bands[k], kernel$breaks[k])
-    materials[[i]]$style_a <- kernel$a[k, ]
-    materials[[i]]$style_b <- kernel$b[k, ]
-    materials[[i]]$emission <- kernel$emission[k, ]
-    materials[[i]]$vertex <- identical(table$lighting[k], "vertex")
+  k <- ifelse(index > 0L, index, NA_integer_)
+  if (!any(index > 0L)) return(list())
+  kernel <- kernel_materials_3d(table)
+  back <- kernel$back[k, , drop = FALSE]
+  none <- !is.na(k) & !stats::complete.cases(back)
+  back[none, ] <- rep(c(-1, 0, 0), each = sum(none))
+  list(material = cbind(kernel$ambient[k], kernel$diffuse[k], kernel$specular[k], kernel$shininess[k]),
+    material2 = cbind(kernel$specular_colour[k], back),
+    style = cbind(kernel$style[k], kernel$steps[k], kernel$bands[k], kernel$breaks[k]),
+    style_a = kernel$a[k, , drop = FALSE], style_b = kernel$b[k, , drop = FALSE],
+    emission = kernel$emission[k, , drop = FALSE],
+    vertex = table$lighting[k] %in% "vertex")
+}
+
+# Per style row, the paint the viewer needs, as columns: RGBA rows, scalar
+# vectors, and lists for ragged values (dash patterns, labels).
+view_style_columns_3d <- function(styles) {
+  n <- nrow(styles)
+  metrics <- paint_metrics_3d(styles)
+  get <- function(key, default) {
+    value <- style_value_3d(styles, key, default)
+    if (is.list(value) && all(vapply(value, function(x) is.atomic(x) && length(x) == 1L, logical(1)))) unlist(value) else value
   }
-  materials
+  normal <- NULL
+  if (all(c("normal_x", "normal_y", "normal_z") %in% names(styles))) {
+    normal <- unname(cbind(as.numeric(styles$normal_x), as.numeric(styles$normal_y), as.numeric(styles$normal_z)))
+    normal[!is.finite(rowSums(normal)) | rowSums(normal^2) == 0, ] <- NA_real_
+  }
+  linetype <- get("linetype", 1)
+  dash_groups <- row_groups_3d(list(if (is.list(linetype)) vapply(linetype, as.character, "") else linetype, metrics$width_mm))
+  patterns <- lapply(dash_groups$first, function(i) {
+    dash <- dash_pattern_3d(linetype[[i]], metrics$width_mm[i])
+    dash[is.finite(dash)]
+  })
+  halo <- get("halo_colour", NA_character_)
+  out <- list(fill = view_rgba_rows_3d(get("fill", NA_character_), zero = TRUE),
+    colour = view_rgba_rows_3d(get("colour", NA_character_), zero = TRUE),
+    shape = get("shape", 19), width_mm = metrics$width_mm, border_mm = metrics$border_mm,
+    linetype = linetype, shade = get("shade", FALSE), normal = normal,
+    label = view_labels_3d(style_value_3d(styles, "label", "")),
+    fontsize = get("fontsize", get("size", 3.88) * 72.27 / 25.4),
+    family = get("family", "sans-serif"), fontface = get("fontface", 1),
+    halo_colour = view_rgba_rows_3d(halo, zero = FALSE),
+    anchor = get(".anchor", FALSE), alpha_mode = get("alpha_mode", "face"),
+    dash = structure(list(values = patterns, index = dash_groups$id), class = "view_dictionary_3d"))
+  Filter(Negate(is.null), out)
+}
+
+# Colours as RGBA rows in [0, 1]; missing colours are zero rows or NA rows.
+view_rgba_rows_3d <- function(colour, zero) {
+  out <- matrix(if (zero) 0 else NA_real_, length(colour), 4L)
+  given <- !is.na(colour)
+  if (any(given)) out[given, ] <- t(grDevices::col2rgb(colour[given], alpha = TRUE)) / 255
+  out
+}
+
+# The viewer's materials as one columnar table of `n` style rows. Each field
+# is a constant shared by every row, a dictionary of distinct values with a
+# per-row index, a float32 column of fixed width, or a list with null for
+# rows without a value (NA rows of a matrix or vector). A field given as a
+# view_dictionary_3d (values and 1-based index) is already grouped.
+view_material_table_3d <- function(columns, n) {
+  list(n = as.integer(n), columns = lapply(columns, view_material_field_3d, n = n))
+}
+
+view_material_field_3d <- function(x, n) {
+  if (!n) return(list(rows = list()))
+  if (inherits(x, "view_dictionary_3d")) {
+    if (length(x$values) == 1L) return(list(const = x$values[[1L]]))
+    return(list(dictionary = x$values, index = view_column_3d(x$index - 1L)))
+  }
+  if (is.list(x)) {
+    if (all(vapply(x, identical, logical(1), x[[1L]]))) return(list(const = x[[1L]]))
+    return(list(rows = x))
+  }
+  if (is.factor(x)) x <- as.character(x)
+  m <- if (is.matrix(x)) x else matrix(x, ncol = 1L)
+  missing <- rowSums(is.na(m)) == ncol(m)
+  same <- if (n == 1L) TRUE else all(vapply(seq_len(ncol(m)), function(j) {
+    v <- m[, j]; if (anyNA(v)) all(is.na(v)) else all(v == v[1L])
+  }, logical(1)))
+  if (same) return(list(const = if (missing[1L]) NULL else unname(m[1L, ])))
+  if ((is.numeric(m) || is.logical(m)) && !anyNA(m)) {
+    groups <- row_groups_3d(lapply(seq_len(ncol(m)), function(j) as.double(m[, j])))
+    if (length(groups$first) * 4L <= n) {
+      return(list(width = ncol(m), dictionary = lapply(groups$first, function(i) unname(m[i, ])),
+        index = view_column_3d(groups$id - 1L)))
+    }
+    return(list(type = "f32", width = ncol(m), b64 = base64_3d(writeBin(as.double(t(m)), raw(), size = 4L, endian = "little"))))
+  }
+  list(rows = lapply(seq_len(n), function(i) if (missing[i]) NULL else unname(m[i, ])))
 }
 
 # Lights for the viewer, which resolves camera-space vectors per frame:
@@ -544,11 +612,49 @@ view_lights_3d <- function(light) {
     encoded = transfer$encoded, viewer = light$viewer %or3d% 0, shadow = transfer$shadow, highlight = transfer$highlight)
 }
 
-# A numeric column as a base64 typed array: little-endian float32 for
-# doubles, int32 for integers and uint8 for logicals.
+# A numeric column as a typed array: little-endian float32 for doubles,
+# int32 for integers and uint8 for logicals. A column of one repeated value
+# travels as that value, an integer arithmetic sequence as its first value
+# and step; any other column as base64 bytes.
 view_column_3d <- function(x) {
-  if (is.logical(x)) return(list(type = "u8", b64 = base64_3d(as.raw(as.integer(x)))))
-  if (is.integer(x)) return(list(type = "i32", b64 = base64_3d(writeBin(x, raw(), size = 4L, endian = "little"))))
-  list(type = "f32", b64 = base64_3d(writeBin(as.double(x), raw(), size = 4L, endian = "little")))
+  type <- if (is.logical(x)) "u8" else if (is.integer(x)) "i32" else "f32"
+  n <- length(x)
+  if (n > 1L && !anyNA(x) && all(is.finite(as.double(x)))) {
+    if (all(x == x[1L])) return(list(type = type, n = n, first = as.double(x[1L]), step = 0))
+    if (type == "i32") {
+      d <- x[2L] - x[1L]
+      if (all(diff(x) == d)) return(list(type = type, n = n, first = x[1L], step = d))
+    }
+  }
+  bytes <- switch(type, u8 = as.raw(as.integer(x)), i32 = writeBin(x, raw(), size = 4L, endian = "little"),
+    f32 = writeBin(as.double(x), raw(), size = 4L, endian = "little"))
+  list(type = type, b64 = base64_3d(bytes))
+}
+
+# Groups of identical rows over equal-length columns without missing values:
+# per row its group, numbered in order of first occurrence, and the first row
+# of each group in increasing order.
+row_groups_3d <- function(columns) {
+  n <- length(columns[[1L]])
+  o <- do.call(order, c(unname(columns), list(method = "radix")))
+  same <- rep(TRUE, max(0L, n - 1L))
+  for (column in columns) { sorted <- column[o]; same <- same & sorted[-1L] == sorted[-n] }
+  first <- c(TRUE, !same)[seq_len(n)]
+  representative <- o[first]
+  id <- integer(n)
+  id[o] <- rank(representative, ties.method = "first")[cumsum(first)]
+  list(id = id, first = sort(representative))
+}
+
+# The vertex table with coincident vertices merged and corners renumbered.
+# Vertices keep the order of their first occurrence.
+view_shared_vertices_3d <- function(packet) {
+  v <- packet$vertices
+  if (length(v$x) < 2L) return(packet)
+  groups <- row_groups_3d(v[c("x", "y", "z", "w")])
+  if (length(groups$first) == length(v$x)) return(packet)
+  packet$vertices <- lapply(v, `[`, groups$first)
+  packet$corners$vertex <- groups$id[packet$corners$vertex]
+  packet
 }
 

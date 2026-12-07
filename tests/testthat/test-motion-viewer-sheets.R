@@ -17,7 +17,7 @@ test_that("viewer packets carry alpha_mode and the sheet key of every face", {
     styles <- packet$styles[match(packet$faces$style_id, packet$styles$style_id), , drop = FALSE]
     expected <- as.integer(ggplot3d:::surface_sheets_3d(styles, packet$faces$layer_id, packet$faces$opacity))
     expect_identical(decode_column(view$face_sheet), expected)
-    expect_identical(vapply(view$materials, `[[`, "", "alpha_mode"), rep(mode, 3L))
+    expect_identical(vapply(decode_materials(view$materials), `[[`, "", "alpha_mode"), rep(mode, 3L))
   }
   expect_identical(decode_column(ggplot3d:::view_packet_3d(viewer_sheet_packet("surface"))$face_sheet), c(1L, 1L, 2L))
   expect_true(all(decode_column(ggplot3d:::view_packet_3d(viewer_sheet_packet("face"))$face_sheet) == 0L))
@@ -46,7 +46,7 @@ test_that("widget scenes label isosurface sheets as the static backends do", {
   sheet <- decode_column(scene$face_sheet)
   expect_length(sheet, length(decode_column(scene$faces$offset)))
   expect_setequal(unique(sheet), 1:2)
-  expect_true(all(vapply(scene$materials, `[[`, "", "alpha_mode") == "surface"))
+  expect_true(all(vapply(decode_materials(scene$materials), `[[`, "", "alpha_mode") == "surface"))
   scene <- view_3d(viewer_spheres_plot("face"), panel = 1)$x$panels[[1L]]$scene
   expect_true(all(decode_column(scene$face_sheet) == 0L))
 })

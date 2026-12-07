@@ -30,6 +30,19 @@ per backend (`vector`, `raster`, `splat`); `point-backends-2026-11-13.csv`
 holds the measurements behind the vector marker limit. The two raster rows at
 1e5 points come from separate runs (0.54 s and 1.15 s).
 
+`viewer-bench.R` compares the interactive viewer with rgl on the same surface
+grid (100, 316 and 1000 cells, so 2e4, 2e5 and 2e6 triangles): the time to
+build the widget, the size of the saved HTML (without its shared libraries),
+the time until the first frame, and, while the camera turns by one degree per
+animation frame for five seconds, the frame rate and the CPU time of one
+redraw call. It runs headless Chrome through chromote with the GPU allowed and
+records the WebGL renderer string with every row, so a software fallback shows
+in the table. The display refresh rate caps the frame rate.
+
+```powershell
+& 'C:/Program Files/R/R-4.6.1/bin/Rscript.exe' bench/viewer-bench.R <outdir> 100 316 1000
+```
+
 The matrix runner scores every fixture diagnostically. Testthat additionally
 gates acceptance on the returned `exact_visibility` and `footprint_clipping`
 capabilities. `referee-matrix.csv` preserves both results. Each failure saves an

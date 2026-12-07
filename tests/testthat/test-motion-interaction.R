@@ -22,7 +22,7 @@ test_that("each panel carries the source rows, keys and tooltips of its primitiv
     geom_point_3d() + coord_3d() + ggplot2::facet_wrap(~am)
   w <- view_3d(p, panel = 2)
   layer <- w$x$panels[[1L]]$layers[[1L]]
-  rows <- as.integer(layer$rows)
+  rows <- decode_column(layer$rows)
   expect_identical(sort(rows), which(cars$am == 1))
   expect_identical(as.character(layer$key), cars$model[rows])
   expect_identical(as.character(layer$tooltip), cars$model[rows])
@@ -40,10 +40,10 @@ test_that("default tooltips list mapped values by their labels", {
   p <- ggplot2::ggplot(cars, ggplot2::aes(wt, mpg, z = hp, colour = factor(cyl))) +
     geom_point_3d() + coord_3d() + ggplot2::labs(z = "Power")
   layer <- view_3d(p, panel = 1)$x$panels[[1L]]$layers[[1L]]
-  row <- as.integer(layer$rows)[1L]
+  row <- decode_column(layer$rows)[1L]
   expect_identical(layer$tooltip[[1L]], sprintf("wt: %s\nmpg: %s\nPower: %s\nfactor(cyl): %s",
     signif(cars$wt[row], 4), signif(cars$mpg[row], 4), cars$hp[row], cars$cyl[row]))
-  expect_identical(layer$key[[1L]], paste0("1:", row))
+  expect_null(layer$key)
   expect_null(view_3d(p, panel = 1, tooltip = FALSE)$x$panels[[1L]]$layers[[1L]]$tooltip)
 })
 
@@ -79,7 +79,7 @@ test_that("SharedData keys link the layers that draw its rows", {
   layers <- w$x$panels[[1L]]$layers
   expect_true(layers[[1L]]$crosstalk)
   expect_false(layers[[2L]]$crosstalk)
-  expect_identical(as.character(layers[[1L]]$key), cars$model[as.integer(layers[[1L]]$rows)])
+  expect_identical(as.character(layers[[1L]]$key), cars$model[decode_column(layers[[1L]]$rows)])
   expect_identical(w$x$selection$group, "cars-test")
   expect_true(any(vapply(w$dependencies, function(d) d$name == "crosstalk", logical(1))))
   other <- crosstalk::SharedData$new(iris)
@@ -94,7 +94,7 @@ test_that("the viewer learns which text layers keep clear of the scene", {
   cleared <- panel(base + geom_text_3d(check_overlap = TRUE, bg.colour = "white") + geom_label_3d() + coord_3d())
   expect_setequal(as.integer(cleared$clear_layers), 2:3)
   expect_identical(as.integer(cleared$overlap_layers), 2L)
-  halo <- Filter(function(m) !is.null(m$halo_colour), cleared$scene$materials)
+  halo <- Filter(function(m) !is.null(m$halo_colour), decode_materials(cleared$scene$materials))
   expect_gt(length(halo), 0L)
   fixed <- panel(base + geom_text_3d(clear = FALSE) + coord_3d())
   expect_length(fixed$clear_layers, 0L)

@@ -226,7 +226,7 @@ test_that("the viewer receives frame-generic furniture and axis candidates", {
   w <- view_3d(p, panel = 1)
   expect_identical(w$x$schema_version, 4L)
   view <- w$x$panels[[1L]]
-  tagged <- Filter(function(m) !is.null(m$frame), view$furniture$materials)
+  tagged <- Filter(function(m) !is.null(m$frame), decode_materials(view$furniture$materials))
   expect_gt(length(tagged), 0L)
   expect_true(all(vapply(tagged, function(m) all(lengths(m$frame$normals) == 3L), logical(1))))
   expect_true(all(vapply(view$axes, function(a) length(a$candidates$options) >= 1L, logical(1))))

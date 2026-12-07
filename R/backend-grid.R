@@ -387,6 +387,7 @@ surface_sheets_3d <- function(styles, layer_id, opacity) {
   surface <- opacity < 1 & is.na(style_value_3d(styles, "colour", NA_character_)) &
     !is.na(style_value_3d(styles, "fill", NA_character_)) &
     style_value_3d(styles, "alpha_mode", "face") == "surface"
+  if (!any(surface, na.rm = TRUE)) return(integer(length(surface)))
   key <- paste(layer_id, style_value_3d(styles, "sheet", 1L))
   ifelse(surface, match(key, unique(key[surface])), 0L)
 }

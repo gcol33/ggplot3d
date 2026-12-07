@@ -58,11 +58,31 @@ viewer_click <- function(browser, id, x, y, modifiers = 0L) {
 
 # Columns of a viewer packet decoded from base64 typed arrays.
 decode_column <- function(column) {
+  if (!is.null(column$n) && is.null(column$b64)) {
+    x <- column$first + column$step * (seq_len(column$n) - 1)
+    return(switch(column$type, f32 = x, i32 = as.integer(x), u8 = x != 0))
+  }
   bytes <- if (nzchar(column$b64)) decode_base64(column$b64) else raw()
   switch(column$type,
     f32 = readBin(bytes, "double", n = length(bytes) / 4L, size = 4L, endian = "little"),
     i32 = readBin(bytes, "integer", n = length(bytes) / 4L, size = 4L, endian = "little"),
     u8 = as.logical(as.integer(bytes)))
+}
+
+# Viewer materials decoded from their columnar table into one list per style row.
+decode_materials <- function(table) {
+  rows <- replicate(table$n, list(), simplify = FALSE)
+  for (key in names(table$columns)) {
+    column <- table$columns[[key]]
+    values <- if ("const" %in% names(column)) rep(list(column$const), table$n)
+      else if (!is.null(column$dictionary)) column$dictionary[decode_column(column$index) + 1L]
+      else if (!is.null(column$b64)) {
+        x <- matrix(decode_column(column), ncol = column$width, byrow = TRUE)
+        lapply(seq_len(table$n), function(i) x[i, ])
+      } else column$rows
+    for (i in seq_len(table$n)) if (!is.null(values[[i]])) rows[[i]][[key]] <- values[[i]]
+  }
+  rows
 }
 
 decode_base64 <- function(text) {
