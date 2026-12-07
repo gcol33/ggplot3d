@@ -68,27 +68,34 @@ model_scale_3d <- function(panel_params) {
 
 # Groups of identical rows over equal-length columns: per row its group,
 # numbered in order of first occurrence, and the first row of each group in
-# increasing order. Missing values equal each other, NaN only NaN, as match()
-# compares them. List columns are compared by element.
+# increasing order. Values compare as match() compares them: NA equals NA,
+# NaN only NaN, list elements by value.
 row_groups_3d <- function(columns) {
-  columns <- lapply(columns, function(column) if (is.list(column)) match(column, unique(column)) else column)
+  # List columns, and columns with missing values (which ordering leaves
+  # interleaved with NaN), are compared through their match() codes.
+  columns <- lapply(columns, function(column) if (is.list(column) || anyNA(column)) match(column, unique(column)) else column)
   n <- length(columns[[1L]])
+  # A column with one value throughout cannot split a group.
+  columns <- columns[!vapply(columns, constant_column_3d, logical(1))]
+  if (!length(columns)) return(list(id = rep.int(1L, n), first = if (n) 1L else integer()))
   o <- do.call(order, c(unname(columns), list(method = "radix")))
   same <- rep(TRUE, max(0L, n - 1L))
   for (column in columns) {
-    sorted <- column[o]; a <- sorted[-1L]; b <- sorted[-n]
-    equal <- a == b
-    missing <- is.na(equal)
-    if (any(missing)) {
-      both <- is.na(a[missing]) & is.na(b[missing])
-      if (is.double(column)) both <- both & is.nan(a[missing]) == is.nan(b[missing])
-      equal[missing] <- both
-    }
-    same <- same & equal
+    sorted <- column[o]
+    same <- same & sorted[-1L] == sorted[-n]
   }
   first <- c(TRUE, !same)[seq_len(n)]
   representative <- o[first]
   id <- integer(n)
   id[o] <- rank(representative, ties.method = "first")[cumsum(first)]
   list(id = id, first = sort(representative))
+}
+
+# Whether every element equals the first, as match() compares: NA equals NA,
+# NaN only NaN.
+constant_column_3d <- function(x) {
+  if (length(x) < 2L) return(TRUE)
+  first <- x[1L]
+  if (is.na(first)) all(is.na(x)) && (!is.double(x) || all(is.nan(x) == is.nan(first)))
+  else !anyNA(x) && all(x == first)
 }

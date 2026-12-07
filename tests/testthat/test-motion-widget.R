@@ -263,3 +263,14 @@ test_that("a widget with compressed columns draws the same pixels as without", {
   expect_gt(sum(px$packed$rgba[, 4L] > 0), 1000)
   expect_identical(px$packed$rgba, px$plain$rgba)
 })
+
+test_that("row groups ignore constant columns and keep match() semantics", {
+  set.seed(2)
+  a <- sample(c(1, 2, NA, NaN), 200, TRUE); b <- rep("k", 200); d <- rep(NA_real_, 200); e <- sample(3L, 200, TRUE)
+  g <- ggplot3d:::row_groups_3d(list(a, b, d, e))
+  key <- paste(match(a, unique(a)), e)
+  expect_identical(g$id, match(key, unique(key)))
+  expect_identical(g$first, which(!duplicated(key)))
+  expect_identical(ggplot3d:::row_groups_3d(list(b, d))$id, rep(1L, 200))
+  expect_identical(ggplot3d:::row_groups_3d(list(c(NA, NaN, NA)))$id, c(1L, 2L, 1L))
+})
