@@ -64,7 +64,9 @@
 #'   background, layers (the source rows, keys and tooltips of its
 #'   primitives) and, with `path`, the sampled camera views. Geometry is
 #'   transferred once; camera interaction and playback stay in the browser.
-#' @details Requires htmlwidgets and a browser with WebGL 2. Opaque geometry
+#' @details Requires htmlwidgets and a browser with WebGL 2 and the
+#'   `DecompressionStream` API (current Chrome, Edge, Firefox and Safari),
+#'   which unpacks the compressed scene columns. Opaque geometry
 #'   uses a depth buffer. Transparent geometry uses
 #'   weighted blended order-independent transparency in linear light, an
 #'   approximation requiring WebGL 2's `EXT_color_buffer_float` extension.

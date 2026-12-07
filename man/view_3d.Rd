@@ -100,7 +100,9 @@ stroke segments, marker footprints) and identifies the primitive under the
 pointer from an offscreen id image, by the same \code{primitive_id} the raster
 backend returns in its id buffer.
 
-Requires htmlwidgets and a browser with WebGL 2. Opaque geometry
+Requires htmlwidgets and a browser with WebGL 2 and the
+\code{DecompressionStream} API (current Chrome, Edge, Firefox and Safari),
+which unpacks the compressed scene columns. Opaque geometry
 uses a depth buffer. Transparent geometry uses
 weighted blended order-independent transparency in linear light, an
 approximation requiring WebGL 2's \code{EXT_color_buffer_float} extension.
