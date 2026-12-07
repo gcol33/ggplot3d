@@ -1046,6 +1046,16 @@
     }
   }
 
+  // Proxy messages for a viewer that has not rendered yet wait on its element.
+  if (HTMLWidgets.shinyMode && window.Shiny && window.Shiny.addCustomMessageHandler) {
+    window.Shiny.addCustomMessageHandler('ggplot3d-proxy', message => {
+      const el = document.getElementById(message.id);
+      if (!el) return;
+      if (el.ggplot3d) el.ggplot3d.apply(message);
+      else (el.ggplot3dPending = el.ggplot3dPending || []).push(message);
+    });
+  }
+
   HTMLWidgets.widget({
     name: 'ggplot3d_view', type: 'output',
     factory: function (el, width, height) {
@@ -1946,8 +1956,19 @@
             select: keys => setSelection(keys, true),
             getSelection: () => Array.from(selected),
             redraw: draw,
-            turn: move, play: start, pause: stop, setPathFrame: pathFrame, playing: () => playback !== null
+            turn: move, play: start, pause: stop, setPathFrame: pathFrame, playing: () => playback !== null,
+            // Messages of view3dProxy(): camera, select, play, pause, frame.
+            apply: message => {
+              const a = message.args || {};
+              if (message.method === 'camera') { stop(); el.ggplot3d.setCamera(a.values, a.panel); }
+              else if (message.method === 'select') setSelection(arr(a.keys), true);
+              else if (message.method === 'play') { if (pathOf() && !playback) start(); }
+              else if (message.method === 'pause') stop();
+              else if (message.method === 'frame') { stop(); if (pathOf()) pathFrame(Math.min(a.frame, arr(pathOf().azimuth).length-1)); }
+            }
           };
+          (el.ggplot3dPending || []).forEach(el.ggplot3d.apply);
+          el.ggplot3dPending = [];
           draw();
         }, resize
       };

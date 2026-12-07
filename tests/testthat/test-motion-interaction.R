@@ -1,4 +1,3 @@
-cars_3d <- function() data.frame(mtcars, model = rownames(mtcars), row.names = NULL)
 
 test_that("tooltip and data_id map without warnings, groups or scales", {
   d <- data.frame(x = 1:6, y = c(1, 2, 1, 2, 1, 2), z = 1:6, lab = letters[1:6])

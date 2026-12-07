@@ -516,11 +516,17 @@ camera_3d <- function(preset = c("default", "isometric", "dimetric", "trimetric"
   overrides <- list(projection = projection, azimuth = azimuth, elevation = elevation, roll = roll,
     distance = distance, fov = fov, zoom = zoom, target = target, oblique = oblique, up = up)
   for (name in names(overrides)) if (!is.null(overrides[[name]])) values[[name]] <- overrides[[name]]
+  resolve_camera_values_3d(values)
+  values
+}
+
+# The cameras that coord_3d() camera arguments `values` describe, with
+# coord_3d()'s defaults for the rest; one per panel of facet_views_3d().
+resolve_camera_values_3d <- function(values) {
   defaults <- formals(coord_3d)[c(camera_view_names_3d, "aspect", "near", "far", "clip_data")]
   defaults <- lapply(defaults, eval, envir = environment(coord_3d))
   defaults$clip <- TRUE
   lapply(camera_panel_args_3d(utils::modifyList(defaults, values)), camera_from_args_3d)
-  values
 }
 
 Coord3D <- ggplot2::ggproto("Coord3D", ggplot2::Coord,

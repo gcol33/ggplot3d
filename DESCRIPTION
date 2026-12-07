@@ -225,4 +225,5 @@ Collate:
     'tween-3d.R'
     'view-3d.R'
     'view-interaction.R'
+    'view-proxy.R'
     'zzz.R'

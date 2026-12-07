@@ -16,7 +16,8 @@
   cues, clipping planes, edges and outlines.
 * Faceting by slices and views, curvilinear frames (cylindrical, spherical,
   globe, simplex, hyperbolic), animation (`animate_3d()`, camera paths),
-  an interactive viewer (`view_3d()`) and export to mesh and vector formats
+  an interactive viewer (`view_3d()`, steered from a Shiny server with
+  `view3dProxy()`) and export to mesh and vector formats
   (`export_3d()`).
 * Mesh tools: reading, normals, smoothing, subdivision, decimation,
   remeshing, curvature and geodesics.

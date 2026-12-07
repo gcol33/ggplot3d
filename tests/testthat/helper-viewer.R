@@ -1,3 +1,6 @@
+# mtcars with its row names as a model column.
+cars_3d <- function() data.frame(mtcars, model = rownames(mtcars), row.names = NULL)
+
 # Opens saved widgets in headless Chrome and evaluates JavaScript there.
 # Skips when chromote or a Chrome binary is unavailable.
 viewer_browser <- function(widgets, width = 800, height = 600) {

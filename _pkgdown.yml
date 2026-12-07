@@ -295,6 +295,7 @@ reference:
   - view_3d
   - view3dOutput
   - renderView3d
+  - view3dProxy
 - title: Animation and camera paths
   contents:
   - animate_3d
