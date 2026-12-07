@@ -152,16 +152,25 @@ static inline void prepare_geometry(Scene& scene) {
       const bool weighted=kind==1 && scene.corner.any();
       for(Index j=0;j<table.count[row];++j) {
         Index corner=table.offset[row]+j;
-        polygon.push_back(corner_vertex(points,corner,scene.packet.corners.vertex[corner]));
-        if(!weighted) polygon.back().weights.clear();
+        if(weighted) polygon.push_back(corner_vertex(points,corner,scene.packet.corners.vertex[corner]));
+        else {
+          const auto& x=points[scene.packet.corners.vertex[corner]];
+          polygon.push_back({{x[0],x[1],x[2]},{},x[3]});
+        }
       }
       if(kind==1) {
         // A face through infinity takes its normal from its clipped ring.
         const bool unbounded=outside_chart(polygon);
         if(!unbounded) {
-          Polygon chart=polygon;
-          dehomogenise(chart);
-          scene.normals[row]=face_normal(chart,p);
+          // Division by w = 1 changes nothing, so affine rings need no copy.
+          bool affine=true;
+          for(const auto& v:polygon) affine=affine && v.w==1;
+          if(affine) scene.normals[row]=face_normal(polygon,p);
+          else {
+            Polygon chart=polygon;
+            dehomogenise(chart);
+            scene.normals[row]=face_normal(chart,p);
+          }
         }
         bool outside=false,clipped=false;
         for(const auto& plane:planes) for(const auto& v:polygon)
