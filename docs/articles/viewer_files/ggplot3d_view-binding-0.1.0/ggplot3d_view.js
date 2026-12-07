@@ -20,13 +20,44 @@
   const MAX_SHEET_PASSES = 32;
 
   // Table columns arrive as base64 little-endian typed arrays.
+  // A column of one value, or an integer sequence, arrives as first and step.
+  const TYPED = {f32: Float32Array, i32: Int32Array, u8: Uint8Array};
   function column(c) {
+    if (c != null && typeof c === 'object' && !Array.isArray(c) && c.n != null && c.b64 == null && TYPED[c.type]) {
+      const out = new TYPED[c.type](c.n);
+      if (c.step) for (let i = 0; i < c.n; i++) out[i] = c.first+c.step*i;
+      else out.fill(c.first);
+      return out;
+    }
     if (c == null || typeof c !== 'object' || Array.isArray(c) || c.b64 == null) return arr(c);
     const s = atob(c.b64), bytes = new Uint8Array(s.length);
     for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
     if (c.type === 'f32') return new Float32Array(bytes.buffer);
     if (c.type === 'i32') return new Int32Array(bytes.buffer);
     return bytes;
+  }
+
+  // Materials arrive as one columnar table: per field a constant, a float32
+  // column of fixed width, or a list of rows. Rows become plain objects once.
+  function materialRows(t) {
+    if (Array.isArray(t)) return t;
+    const rows = Array.from({length: t.n}, () => ({}));
+    Object.keys(t.columns).forEach(key => {
+      const c = t.columns[key];
+      if ('const' in c) {
+        const v = c.const;
+        rows.forEach(r => { r[key] = Array.isArray(v) ? v.slice() : v; });
+      } else if (c.dictionary) {
+        const index = column(c.index);
+        rows.forEach((r, i) => { const v = c.dictionary[index[i]]; r[key] = Array.isArray(v) ? v.slice() : v; });
+      } else if (c.b64 != null) {
+        const x = column(c), w = c.width;
+        rows.forEach((r, i) => { r[key] = w === 1 ? x[i] : Array.from(x.subarray(i*w, i*w+w)); });
+      } else if (c.rows) {
+        rows.forEach((r, i) => { r[key] = c.rows[i]; });
+      }
+    });
+    return rows;
   }
 
   function cameraBasis(c, vp, framing) {
@@ -719,6 +750,7 @@
     ['vertices','corners','faces','polylines','markers','text','footprints','footprint_vertices','quadrics'].forEach(name => {
       if (packet[name]) Object.keys(packet[name]).forEach(key => { packet[name][key] = column(packet[name][key]); });
     });
+    packet.materials = materialRows(packet.materials);
     const sheet = packet.face_sheet = column(packet.face_sheet);
     const vx = packet.vertices.x, vy = packet.vertices.y, vz = packet.vertices.z, corner = packet.corners.vertex;
     // Optional corner normals and encoded colours of smooth layers.
@@ -891,7 +923,11 @@
       p.vertexCount = V.count-p.vertexStart; p.elementCount = E.length-p.elementStart;
       if (!p.elementCount) p.skip = true;
     });
-    const scene = {prims, dashed, kinds: {}, glyphs, glyphFaces: prims.filter(p => p.glyph && p.kind === FACE && !p.skip)};
+    // Furniture and labels are filtered once here, so a frame's work scales
+    // with them and the translucent primitives, not with the whole scene.
+    const scene = {prims, dashed, kinds: {}, glyphs, glyphFaces: prims.filter(p => p.glyph && p.kind === FACE && !p.skip),
+      furniture: prims.filter(p => p.furniture && !p.skip && p.kind !== TEXT),
+      labels: prims.filter(p => p.kind === TEXT && !p.furniture && !p.skip)};
     KINDS.forEach(k => {
       const V = vertices[k], vao = gl.createVertexArray(), buffer = gl.createBuffer();
       gl.bindVertexArray(vao);
@@ -1010,6 +1046,16 @@
     }
   }
 
+  // Proxy messages for a viewer that has not rendered yet wait on its element.
+  if (HTMLWidgets.shinyMode && window.Shiny && window.Shiny.addCustomMessageHandler) {
+    window.Shiny.addCustomMessageHandler('ggplot3d-proxy', message => {
+      const el = document.getElementById(message.id);
+      if (!el) return;
+      if (el.ggplot3d) el.ggplot3d.apply(message);
+      else (el.ggplot3dPending = el.ggplot3dPending || []).push(message);
+    });
+  }
+
   HTMLWidgets.widget({
     name: 'ggplot3d_view', type: 'output',
     factory: function (el, width, height) {
@@ -1126,7 +1172,7 @@
       // labels that are visible for picking.
       function prepare(V) {
         const S = V.scene;
-        const furniture = S.prims.filter(p => p.furniture && !p.skip && p.kind !== TEXT && furnitureVisible(V, p));
+        const furniture = S.furniture.filter(p => furnitureVisible(V, p));
         const fill = {}; KINDS.forEach(k => { fill[k] = 0; });
         const push = p => { const g = S.kinds[p.kind]; g.frameData.set(g.elements.subarray(p.elementStart, p.elementStart+p.elementCount), fill[p.kind]); fill[p.kind] += p.elementCount; };
         V.furnitureRanges = [0, 1, 2].map(part => {
@@ -1156,7 +1202,7 @@
         });
         // Labels lie over all scene geometry, back to front by anchor depth.
         V.prims = S.prims;
-        V.labels = S.prims.filter(p => p.kind === TEXT && !p.furniture && !p.hidden && !p.skip && visiblePoint(V, p.points[0]))
+        V.labels = S.labels.filter(p => !p.hidden && visiblePoint(V, p.points[0]))
           .map(p => [project(V, p.points[0])[2], p]).sort((a, b) => b[0]-a[0]).map(e => e[1]);
         const textStart = fill[TEXT];
         V.labels.forEach(push);
@@ -1881,16 +1927,17 @@
             if (panel.scene.schema_version !== 2) throw Error('Unsupported ggplot3d scene schema');
             const scene = buildScene(gl, panel, () => schedule()), entries = new Map(), crosstalkKeys = new Set();
             arr(panel.layers).forEach(l => {
-              const rows = arr(l.rows), keys = arr(l.key), tips = arr(l.tooltip), map = new Map();
+              // Rows without a key are keyed "<layer>:<row>".
+              const rows = column(l.rows), keys = l.key == null ? null : arr(l.key), tips = arr(l.tooltip), map = new Map();
               rows.forEach((r, j) => map.set(r, j));
-              entries.set(l.layer, {map, keys, tips, crosstalk: !!l.crosstalk});
+              entries.set(l.layer, {map, rows, keys, layer: l.layer, tips, crosstalk: !!l.crosstalk});
               if (l.crosstalk) keys.forEach(k => crosstalkKeys.add(String(k)));
             });
             scene.prims.forEach(p => {
               if (p.furniture) return;
               const entry = entries.get(p.layer), j = entry ? entry.map.get(p.source) : undefined;
               if (j === undefined) return;
-              p.key = entry.keys[j] == null ? null : String(entry.keys[j]);
+              p.key = !entry.keys ? entry.layer+':'+entry.rows[j] : entry.keys[j] == null ? null : String(entry.keys[j]);
               p.tooltip = entry.tips[j] == null ? null : String(entry.tips[j]);
               p.crosstalk = entry.crosstalk;
             });
@@ -1909,8 +1956,19 @@
             select: keys => setSelection(keys, true),
             getSelection: () => Array.from(selected),
             redraw: draw,
-            turn: move, play: start, pause: stop, setPathFrame: pathFrame, playing: () => playback !== null
+            turn: move, play: start, pause: stop, setPathFrame: pathFrame, playing: () => playback !== null,
+            // Messages of view3dProxy(): camera, select, play, pause, frame.
+            apply: message => {
+              const a = message.args || {};
+              if (message.method === 'camera') { stop(); el.ggplot3d.setCamera(a.values, a.panel); }
+              else if (message.method === 'select') setSelection(arr(a.keys), true);
+              else if (message.method === 'play') { if (pathOf() && !playback) start(); }
+              else if (message.method === 'pause') stop();
+              else if (message.method === 'frame') { stop(); if (pathOf()) pathFrame(Math.min(a.frame, arr(pathOf().azimuth).length-1)); }
+            }
           };
+          (el.ggplot3dPending || []).forEach(el.ggplot3d.apply);
+          el.ggplot3dPending = [];
           draw();
         }, resize
       };

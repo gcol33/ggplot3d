@@ -657,6 +657,13 @@ reports](https://gillescolling.com/ggplot3d/articles/documents.md).
 - [`view3dOutput()`](https://gillescolling.com/ggplot3d/reference/view_3d-shiny.md)
   [`renderView3d()`](https://gillescolling.com/ggplot3d/reference/view_3d-shiny.md)
   : Shiny bindings for the interactive 3D viewer
+- [`view3dProxy()`](https://gillescolling.com/ggplot3d/reference/view3dProxy.md)
+  [`view3d_camera()`](https://gillescolling.com/ggplot3d/reference/view3dProxy.md)
+  [`view3d_select()`](https://gillescolling.com/ggplot3d/reference/view3dProxy.md)
+  [`view3d_play()`](https://gillescolling.com/ggplot3d/reference/view3dProxy.md)
+  [`view3d_pause()`](https://gillescolling.com/ggplot3d/reference/view3dProxy.md)
+  [`view3d_frame()`](https://gillescolling.com/ggplot3d/reference/view3dProxy.md)
+  : Change a rendered viewer from the Shiny server
 
 ## Animation and camera paths
 

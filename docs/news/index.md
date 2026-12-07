@@ -28,7 +28,9 @@
   spherical, globe, simplex, hyperbolic), animation
   ([`animate_3d()`](https://gillescolling.com/ggplot3d/reference/animate_3d.md),
   camera paths), an interactive viewer
-  ([`view_3d()`](https://gillescolling.com/ggplot3d/reference/view_3d.md))
+  ([`view_3d()`](https://gillescolling.com/ggplot3d/reference/view_3d.md),
+  steered from a Shiny server with
+  [`view3dProxy()`](https://gillescolling.com/ggplot3d/reference/view3dProxy.md))
   and export to mesh and vector formats
   ([`export_3d()`](https://gillescolling.com/ggplot3d/reference/export_3d.md)).
 - Mesh tools: reading, normals, smoothing, subdivision, decimation,
