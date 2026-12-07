@@ -177,6 +177,33 @@ test_that("smooth image clipping carries only the union boundary", {
   expect_equal(sort(unname(area)), c(-1, 9))
 })
 
+union_area <- function(ring) {
+  sum(vapply(split(seq_along(ring$id), ring$id), function(i) {
+    j <- c(i[-1L], i[1L])
+    sum(ring$x[i] * ring$y[j] - ring$x[j] * ring$y[i]) / 2
+  }, numeric(1)))
+}
+
+test_that("the union of a folded triangulation covers every face once", {
+  # A 4 x 4 grid of triangles with mixed winding, one row folded back over
+  # its neighbour, and a triangle off the grid that overlaps it.
+  cells <- expand.grid(i = 0:3, j = 0:3)
+  tri <- list()
+  for (k in seq_len(nrow(cells))) {
+    i <- cells$i[k]; j <- cells$j[k]
+    yj <- function(j) if (j == 4) 2.5 else j
+    a <- c(i, yj(j)); b <- c(i + 1, yj(j)); c <- c(i + 1, yj(j + 1)); d <- c(i, yj(j + 1))
+    tri <- c(tri, list(rbind(a, b, c)), list(if (k %% 2) rbind(a, d, c) else rbind(a, c, d)))
+  }
+  tri <- c(tri, list(rbind(c(3.5, 2.5), c(5, 2.5), c(5, 4))))
+  x <- unlist(lapply(tri, function(t) t[, 1L])); y <- unlist(lapply(tri, function(t) t[, 2L]))
+  id <- rep(seq_along(tri), each = 3L)
+  ring <- ggplot3d:::grid_union_paths_cpp(x, y, id)
+  extra <- 0.5 * 1.5 * 1.5 - 0.5 * 0.5 * 0.5
+  expect_equal(union_area(ring), 4 * 3 + extra, tolerance = 1e-9)
+  expect_lt(length(ring$x), length(x) / 4)
+})
+
 test_that("smooth images use perspective-correct corner interpolation", {
   packet <- smooth_paint_packet(diag(3))
   packet$vertices$z <- c(0.1, 0.8, 0.4)

@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <vector>
 
@@ -29,6 +30,66 @@ Clipper2Lib::PathsD grid_paths(const Rcpp::NumericVector& x, const Rcpp::Numeric
     if (path.empty() || path.back() != point) path.push_back(point);
   }
   return paths;
+}
+
+// The nonzero union of rings equals that of the closed cycles left after
+// cancelling each directed edge against an equal reversed one, since the
+// two add nothing to the winding number anywhere. Counter-clockwise faces
+// of a triangulated region share their interior edges in opposite
+// directions, so the union is left with the region's outline and folds.
+// Cycles follow the input order of the remaining edges.
+Clipper2Lib::PathsD cancel_shared_edges(const Clipper2Lib::PathsD& rings) {
+  struct PointHash {
+    std::size_t operator()(const std::pair<std::uint64_t, std::uint64_t>& k) const {
+      return std::hash<std::uint64_t>()(k.first * 0x9E3779B97F4A7C15ULL ^ k.second);
+    }
+  };
+  std::unordered_map<std::pair<std::uint64_t, std::uint64_t>, std::uint32_t, PointHash> index;
+  std::vector<Clipper2Lib::PointD> points;
+  auto vertex = [&](const Clipper2Lib::PointD& p) {
+    std::pair<std::uint64_t, std::uint64_t> key;
+    double x = p.x == 0 ? 0 : p.x, y = p.y == 0 ? 0 : p.y;
+    std::memcpy(&key.first, &x, sizeof x); std::memcpy(&key.second, &y, sizeof y);
+    auto found = index.emplace(key, static_cast<std::uint32_t>(points.size()));
+    if (found.second) points.push_back(p);
+    return found.first->second;
+  };
+  std::vector<std::pair<std::uint32_t, std::uint32_t>> order;
+  for (const auto& ring : rings) {
+    for (std::size_t i = 0; i < ring.size(); ++i) {
+      std::uint32_t u = vertex(ring[i]), v = vertex(ring[(i + 1) % ring.size()]);
+      if (u != v) order.emplace_back(u, v);
+    }
+  }
+  auto key = [](std::uint32_t u, std::uint32_t v) { return (static_cast<std::uint64_t>(u) << 32) | v; };
+  std::unordered_map<std::uint64_t, std::int64_t> count;
+  count.reserve(order.size());
+  for (const auto& e : order) {
+    auto reverse = count.find(key(e.second, e.first));
+    if (reverse != count.end() && reverse->second > 0) --reverse->second;
+    else ++count[key(e.first, e.second)];
+  }
+  std::vector<std::vector<std::uint32_t>> next(points.size());
+  for (const auto& e : order) {
+    auto left = count.find(key(e.first, e.second));
+    if (left != count.end() && left->second > 0) { --left->second; next[e.first].push_back(e.second); }
+  }
+  for (auto& out : next) std::reverse(out.begin(), out.end());
+  Clipper2Lib::PathsD cycles;
+  for (std::uint32_t start = 0; start < next.size(); ++start) {
+    while (!next[start].empty()) {
+      Clipper2Lib::PathD cycle;
+      std::uint32_t at = start;
+      do {
+        cycle.push_back(points[at]);
+        std::uint32_t to = next[at].back();
+        next[at].pop_back();
+        at = to;
+      } while (at != start);
+      if (cycle.size() >= 3) cycles.push_back(std::move(cycle));
+    }
+  }
+  return cycles;
 }
 
 bool stroke_supported(const Clipper2Lib::PathD& path, double radius) {
@@ -238,7 +299,7 @@ Rcpp::List grid_union_paths_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rc
   using namespace Clipper2Lib;
   PathsD paths = grid_paths(x, y, id);
   for (auto& ring : paths) if (!IsPositive(ring)) std::reverse(ring.begin(), ring.end());
-  paths = Union(paths, FillRule::NonZero, 8);
+  paths = Union(cancel_shared_edges(paths), FillRule::NonZero, 8);
   std::vector<double> xx, yy;
   std::vector<int> ring_id;
   for (std::size_t k = 0; k < paths.size(); ++k) for (const auto& p : paths[k]) {
