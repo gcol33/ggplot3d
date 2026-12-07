@@ -801,6 +801,22 @@
     });
   }
 
+  // A face of a packet: its corners stay in the packet's columns, and
+  // `points` reads them on demand unless set (glyph faces set them).
+  class Face {
+    constructor(packet, cornerStart, cornerCount) { this.packet = packet; this.cornerStart = cornerStart; this.cornerCount = cornerCount; this.ownPoints = null; }
+    get points() {
+      if (this.ownPoints) return this.ownPoints;
+      const P = this.packet, out = [];
+      for (let j = 0; j < this.cornerCount; j++) {
+        const v = P.corners.vertex[this.cornerStart+j]-1;
+        out.push([P.vertices.x[v], P.vertices.y[v], P.vertices.z[v]]);
+      }
+      return out;
+    }
+    set points(value) { this.ownPoints = value; }
+  }
+
   function packetPrimitives(packet, furniture, glyphs = new Map()) {
     ['vertices','corners','faces','polylines','markers','text','footprints','footprint_vertices','quadrics'].forEach(name => {
       if (packet[name]) Object.keys(packet[name]).forEach(key => { packet[name][key] = column(packet[name][key]); });
@@ -812,30 +828,33 @@
     const cornerColumns = names => names.every(n => packet.corners[n]) ? names.map(n => packet.corners[n]) : null;
     const cornerNormal = cornerColumns(['normal_x', 'normal_y', 'normal_z']), cornerColour = cornerColumns(['red', 'green', 'blue']);
     const cornerUv = cornerColumns(['u', 'v']);
-    const cornerValue = (columns, c) => {
-      if (!columns) return null;
-      const v = columns.map(x => x[c]);
-      return v.every(Number.isFinite) ? v : null;
-    };
+    packet.cornerNormal = cornerNormal; packet.cornerColour = cornerColour; packet.cornerUv = cornerUv;
     const result = [];
     ['faces', 'polylines', 'markers', 'text'].forEach((name, kind) => {
       const t = packet[name];
       for (let i = 0; i < t.offset.length; i++) {
         const material = packet.materials[t.style_id[i]-1];
         if (material.anchor) continue;
-        const points = [], glyph = [], normals = [], colours = [], uvs = [];
+        if (kind === FACE) {
+          const p = new Face(packet, t.offset[i]-1, t.count[i]);
+          Object.assign(p, {kind, material, opacity: t.opacity[i], partition: t.partition[i], furniture, row: i, table: t,
+            primitiveId: t.primitive_id[i], layer: t.layer_id[i], source: t.source_row[i], sheet: sheet[i] || 0});
+          if (glyphs.size) {
+            const glyph = [];
+            for (let j = 0; j < p.cornerCount; j++) glyph.push(glyphs.get(corner[p.cornerStart+j]));
+            if (glyph.some(Boolean)) p.glyph = glyph;
+          }
+          result.push(p);
+          continue;
+        }
+        const points = [], glyph = [];
         for (let j = 0; j < t.count[i]; j++) {
-          const c = t.offset[i]+j-1, v = corner[c]-1;
+          const v = corner[t.offset[i]+j-1]-1;
           points.push([vx[v], vy[v], vz[v]]); glyph.push(glyphs.get(v+1));
-          if (kind === FACE) { normals.push(cornerValue(cornerNormal, c)); colours.push(cornerValue(cornerColour, c)); uvs.push(cornerValue(cornerUv, c)); }
         }
         const p = {kind, points, material, opacity: t.opacity[i], partition: t.partition[i], furniture, row: i, table: t, packet,
-          primitiveId: t.primitive_id[i], layer: t.layer_id[i], source: t.source_row[i], sheet: kind === FACE ? sheet[i] || 0 : 0};
+          primitiveId: t.primitive_id[i], layer: t.layer_id[i], source: t.source_row[i], sheet: 0};
         if (glyph.some(Boolean)) p.glyph = glyph;
-        if (normals.some(Boolean)) p.normals = normals;
-        if (colours.some(Boolean)) p.colours = colours;
-        if (uvs.some(Boolean)) p.uvs = uvs;
-        if (kind === FACE) p.normal = material.normal || cross(sub(points[1], points[0]), sub(points[2], points[0]));
         result.push(p);
       }
     });
@@ -854,6 +873,44 @@
         layer: q.layer_id[i], source: q.source_row[i], sheet: 0});
     }
     return result;
+  }
+
+  // Writes the corners of face p into the FACE vertex buffer V: position,
+  // the corner normal where all three components are finite (else the face
+  // normal: the material's, or that of the first three corners), the corner
+  // colour likewise (with the face's alpha), and texture coordinates when
+  // the material has a texture layer.
+  const finite3 = (cols, c) => cols && Number.isFinite(cols[0][c]) && Number.isFinite(cols[1][c]) && Number.isFinite(cols[2][c]);
+  function faceVertices(V, p, id, clip, materialRow) {
+    const P = p.packet, m = p.material, vx = P.vertices.x, vy = P.vertices.y, vz = P.vertices.z, corner = P.corners.vertex;
+    const N = P.cornerNormal, C = P.cornerColour, U = P.cornerUv, n = p.cornerCount, c0 = p.cornerStart;
+    const layer = m.texture >= 0 ? m.texture : -1, under = m.fill[3] > 0 ? 1 : 0, colour = p.colour;
+    let fx, fy, fz;
+    if (m.normal) { fx = m.normal[0]; fy = m.normal[1]; fz = m.normal[2]; }
+    else {
+      const a = corner[c0]-1, b = corner[c0+1]-1, d = corner[c0+2]-1;
+      const ux = vx[b]-vx[a], uy = vy[b]-vy[a], uz = vz[b]-vz[a], wx = vx[d]-vx[a], wy = vy[d]-vy[a], wz = vz[d]-vz[a];
+      fx = uy*wz-uz*wy; fy = uz*wx-ux*wz; fz = ux*wy-uy*wx;
+    }
+    if (V.count+n > V.capacity) V.allocate(Math.max(2*V.capacity, V.count+n));
+    const A = V.byName, f32 = V.f32, u32 = V.u32, u8 = V.u8, stride = V.stride;
+    const unit = x => Math.round(Math.max(0, Math.min(1, x))*255);
+    for (let j = 0; j < n; j++) {
+      const c = c0+j, v = corner[c]-1, row = (V.count++)*stride;
+      let o = (row+A.aPos.offset) >> 2; f32[o] = vx[v]; f32[o+1] = vy[v]; f32[o+2] = vz[v];
+      o = (row+A.aNormal.offset) >> 2;
+      if (finite3(N, c)) { f32[o] = N[0][c]; f32[o+1] = N[1][c]; f32[o+2] = N[2][c]; } else { f32[o] = fx; f32[o+1] = fy; f32[o+2] = fz; }
+      o = row+A.aColour.offset;
+      if (finite3(C, c)) { u8[o] = unit(C[0][c]); u8[o+1] = unit(C[1][c]); u8[o+2] = unit(C[2][c]); }
+      else { u8[o] = unit(colour[0]); u8[o+1] = unit(colour[1]); u8[o+2] = unit(colour[2]); }
+      u8[o+3] = unit(colour[3]);
+      u32[(row+A.aId.offset) >> 2] = id;
+      o = row+A.aFlags.offset; u8[o] = m.shade ? 1 : 0; u8[o+1] = clip; u8[o+2] = m.vertex ? 1 : 0; u8[o+3] = 0;
+      u32[(row+A.aMaterialRow.offset) >> 2] = materialRow;
+      o = (row+A.aTexture.offset) >> 2;
+      const uv = layer >= 0 && U && Number.isFinite(U[0][c]) && Number.isFinite(U[1][c]);
+      f32[o] = uv ? U[0][c] : 0; f32[o+1] = uv ? U[1][c] : 0; f32[o+2] = uv ? layer : -1; f32[o+3] = uv ? under : 0;
+    }
   }
 
   // Paint colour of a primitive before lighting and selection.
@@ -924,7 +981,7 @@
     const vertices = {}, elements = {};
     KINDS.forEach(k => { vertices[k] = new Vertices(LAYOUTS[k]); elements[k] = []; });
     let faceCorners = 0;
-    prims.forEach(p => { if (p.kind === FACE) faceCorners += p.points.length; });
+    prims.forEach(p => { if (p.kind === FACE) faceCorners += p.cornerCount; });
     vertices[FACE].allocate(Math.max(256, faceCorners));
     // Rows are found by the identity of the six arrays (shared when a field
     // is constant over the packet), then by their values.
@@ -957,14 +1014,9 @@
       const id = p.furniture ? 0 : i+1, clip = p.furniture || (p.kind === QUADRIC && p.table.clip_data && !p.table.clip_data[p.row]) ? 0 : 1, V = vertices[p.kind], E = elements[p.kind];
       p.vertexStart = V.count; p.elementStart = E.length;
       if (p.colour[3] <= 0 && p.kind !== TEXT) { p.skip = true; }
-      else if (p.kind === FACE && p.points.length >= 3) {
-        const shade = p.material.shade ? 1 : 0, row = materialRow(p.material);
-        const layer = p.material.texture >= 0 ? p.material.texture : -1, under = p.material.fill[3] > 0 ? 1 : 0;
-        const flags = [shade, clip, p.material.vertex ? 1 : 0, 0], untextured = [0, 0, -1, 0];
-        p.points.forEach((v, j) => V.add({aPos: v, aNormal: (p.normals && p.normals[j]) || p.normal,
-          aColour: p.colours && p.colours[j] ? p.colours[j].concat(p.colour[3]) : p.colour, aId: id, aFlags: flags,
-          aMaterialRow: row, aTexture: layer >= 0 && p.uvs && p.uvs[j] ? p.uvs[j].concat([layer, under]) : untextured}));
-        for (let j = 1; j < p.points.length-1; j++) E.push(p.vertexStart, p.vertexStart+j, p.vertexStart+j+1);
+      else if (p.kind === FACE && p.cornerCount >= 3) {
+        faceVertices(V, p, id, clip, materialRow(p.material));
+        for (let j = 1; j < p.cornerCount-1; j++) E.push(p.vertexStart, p.vertexStart+j, p.vertexStart+j+1);
       } else if (p.kind === STROKE && !['blank', '0'].includes(String(p.material.linetype))) {
         const t = p.table, width = t.width_mm[p.row] || p.material.width_mm;
         const lineCap = [0, 2, 1][t.cap[p.row]] || 0, join = t.join[p.row] === 0 ? 2 : 0;
