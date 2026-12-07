@@ -22,16 +22,49 @@
   // Table columns arrive as base64 little-endian typed arrays.
   // A column of one value, or an integer sequence, arrives as first and step.
   const TYPED = {f32: Float32Array, i32: Int32Array, u8: Uint8Array};
+  function base64Bytes(text) {
+    const s = atob(text), bytes = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+    return bytes;
+  }
+  // The bytes of a column; a compressed column holds them once inflate() ran.
+  function columnBytes(c) { return c.bytes || base64Bytes(c.b64); }
+
+  // Columns with `zip` hold zlib-compressed byte planes of elements of `zip`
+  // bytes. They are inflated together before the scene is built, and the
+  // promise resolves at once when there are none.
+  function inflate(x) {
+    const found = [];
+    (function walk(v) {
+      if (v == null || typeof v !== 'object') return;
+      if (Array.isArray(v)) { v.forEach(walk); return; }
+      if (v.zip != null && v.b64 != null && !v.bytes) { found.push(v); return; }
+      Object.keys(v).forEach(k => walk(v[k]));
+    })(x);
+    if (!found.length) return null;
+    return Promise.all(found.map(c => {
+      const stream = new Blob([base64Bytes(c.b64)]).stream().pipeThrough(new DecompressionStream('deflate'));
+      return new Response(stream).arrayBuffer().then(buffer => {
+        const planes = new Uint8Array(buffer), w = c.zip, n = planes.length/w;
+        let bytes = planes;
+        if (w > 1) {
+          bytes = new Uint8Array(planes.length);
+          for (let k = 0; k < w; k++) for (let i = 0, o = k*n; i < n; i++) bytes[i*w+k] = planes[o+i];
+        }
+        c.bytes = bytes; c.b64 = null;
+      });
+    }));
+  }
+
   function column(c) {
-    if (c != null && typeof c === 'object' && !Array.isArray(c) && c.n != null && c.b64 == null && TYPED[c.type]) {
+    if (c != null && typeof c === 'object' && !Array.isArray(c) && c.n != null && c.b64 == null && !c.bytes && TYPED[c.type]) {
       const out = new TYPED[c.type](c.n);
       if (c.step) for (let i = 0; i < c.n; i++) out[i] = c.first+c.step*i;
       else out.fill(c.first);
       return out;
     }
-    if (c == null || typeof c !== 'object' || Array.isArray(c) || c.b64 == null) return arr(c);
-    const s = atob(c.b64), bytes = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+    if (c == null || typeof c !== 'object' || Array.isArray(c) || (c.b64 == null && !c.bytes)) return arr(c);
+    const bytes = columnBytes(c);
     if (c.type === 'f32') return new Float32Array(bytes.buffer);
     if (c.type === 'i32') return new Int32Array(bytes.buffer);
     return bytes;
@@ -45,23 +78,23 @@
     Object.keys(t.columns).forEach(key => {
       const c = t.columns[key];
       if ('const' in c) {
-        const v = c.const;
-        rows.forEach(r => { r[key] = Array.isArray(v) ? v.slice() : v; });
+        // Constant and dictionary values are shared, frozen arrays.
+        const v = Array.isArray(c.const) ? Object.freeze(c.const) : c.const;
+        rows.forEach(r => { r[key] = v; });
       } else if (c.dictionary) {
         const index = column(c.index);
-        rows.forEach((r, i) => { const v = c.dictionary[index[i]]; r[key] = Array.isArray(v) ? v.slice() : v; });
+        const values = c.dictionary.map(v => Array.isArray(v) ? Object.freeze(v) : v);
+        rows.forEach((r, i) => { r[key] = values[index[i]]; });
       } else if (c.type === 'oct16') {
         // Octahedral unit vectors as int16 pairs.
-        const s = atob(c.b64), bytes = new Uint8Array(s.length);
-        for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
-        const q = new Int16Array(bytes.buffer);
+        const q = new Int16Array(columnBytes(c).buffer);
         rows.forEach((r, i) => {
           let x = q[2*i]/32767, y = q[2*i+1]/32767;
           const z = 1-Math.abs(x)-Math.abs(y);
           if (z < 0) { const fx = (1-Math.abs(y))*(x >= 0 ? 1 : -1), fy = (1-Math.abs(x))*(y >= 0 ? 1 : -1); x = fx; y = fy; }
           const l = Math.hypot(x, y, z); r[key] = [x/l, y/l, z/l];
         });
-      } else if (c.b64 != null) {
+      } else if (c.b64 != null || c.bytes) {
         const x = column(c), w = c.width;
         rows.forEach((r, i) => { r[key] = w === 1 ? x[i] : Array.from(x.subarray(i*w, i*w+w)); });
       } else if (c.rows) {
@@ -179,9 +212,12 @@
   // stream (opacity factor of selection dimming) and, for strokes, the dash
   // phase at each segment start follow as separate streams. Discs carry
   // their selection state inside the instance record.
+  // Face materials (material, material2, style, style_a, style_b, emission)
+  // are rows of six float texels, fetched by the vertex shader.
+  const MATERIAL_TEXTURE_WIDTH = 4096;
   const LAYOUTS = {
     [FACE]: [['aPos', 3, 'f32'], ['aNormal', 3, 'f32'], ['aColour', 4, 'u8n'], ['aId', 1, 'u32'], ['aFlags', 4, 'u8'],
-      ['aMaterial', 4, 'f32'], ['aMaterial2', 4, 'f32'], ['aStyle', 4, 'f32'], ['aStyleA', 4, 'f32'], ['aStyleB', 4, 'f32'], ['aTexture', 4, 'f32'], ['aEmission', 3, 'f32']],
+      ['aMaterialRow', 1, 'u32'], ['aTexture', 4, 'f32']],
     [STROKE]: [['aA', 3, 'f32'], ['aB', 3, 'f32'], ['aCorner', 4, 'f32'], ['aWidth', 1, 'f32'],
       ['aColour', 4, 'u8n'], ['aId', 1, 'u32'], ['aFlags', 4, 'u8']],
     [MARKER]: [['aPos', 3, 'f32'], ['aOffset', 2, 'f32'], ['aLocal', 2, 'f32'], ['aShape', 3, 'f32'],
@@ -268,8 +304,8 @@
     // [0, 1] it shows the fill alone.
     [FACE]: [`
       in vec3 aPos; in vec3 aNormal; in vec4 aColour; in uint aId; in vec4 aFlags; in float aState;
-      in vec4 aMaterial; in vec4 aMaterial2; in vec4 aStyle; in vec4 aStyleA; in vec4 aStyleB; in vec4 aTexture;
-      in vec3 aEmission; flat out vec3 vEmission;
+      in uint aMaterialRow; in vec4 aTexture; uniform highp sampler2D uMaterials;
+      flat out vec3 vEmission;
       ${VARYINGS}
       out vec3 vNormal; out vec3 vLinear; flat out float vShade; flat out vec4 vMaterial; flat out vec4 vMaterial2;
       flat out vec4 vStyle; flat out vec4 vStyleA; flat out vec4 vStyleB;
@@ -277,11 +313,19 @@
       uniform float uLight; uniform vec3 uRay;
       ${COLOUR_SPACE}
       SHADE_GLSL
+      // Row aMaterialRow of the material table: six texels in a row-major
+      // ${MATERIAL_TEXTURE_WIDTH}-texel-wide texture.
+      vec4 materialTexel(int k) {
+        int i = int(aMaterialRow)*6+k;
+        return texelFetch(uMaterials, ivec2(i % ${MATERIAL_TEXTURE_WIDTH}, i / ${MATERIAL_TEXTURE_WIDTH}), 0);
+      }
       void main() {
         float d; vec4 p = project(aPos, d);
         gl_Position = clipPosition(p.xy, p.z, p.w);
+        vec4 aMaterial = materialTexel(0), aMaterial2 = materialTexel(1), aStyle = materialTexel(2),
+          aStyleA = materialTexel(3), aStyleB = materialTexel(4);
         vNormal = aNormal/uScale; vLinear = toLinear(aColour.rgb); vShade = aFlags.x;
-        vEmission = aEmission;
+        vEmission = materialTexel(5).xyz;
         vMaterial = aMaterial; vMaterial2 = aMaterial2; vStyle = aStyle; vStyleA = aStyleA; vStyleB = aStyleB; vUv = aTexture.xy; vLayer = aTexture.zw;
         vColour = vec4(aColour.rgb, aColour.a*aState); vModel = aPos; vId = aId; vClip = aFlags.y;
         // Vertex lighting (Gouraud 1971): the lit colour at each corner,
@@ -815,9 +859,8 @@
   // Paint colour of a primitive before lighting and selection.
   function baseColour(p) {
     const m = p.material;
-    const c = (p.kind === FACE || p.kind === QUADRIC ? m.fill : (p.kind === MARKER || p.kind === DISC) && Number(m.shape) >= 21 ? m.fill : m.colour).slice();
-    c[3] = c[3] > 0 || (p.kind === FACE && m.texture >= 0) ? p.opacity : 0;
-    return c;
+    const c = p.kind === FACE || p.kind === QUADRIC ? m.fill : (p.kind === MARKER || p.kind === DISC) && Number(m.shape) >= 21 ? m.fill : m.colour;
+    return [c[0], c[1], c[2], c[3] > 0 || (p.kind === FACE && m.texture >= 0) ? p.opacity : 0];
   }
 
   // GPU geometry of one panel. Primitive i (0-based) carries pick id i+1;
@@ -880,6 +923,29 @@
     });
     const vertices = {}, elements = {};
     KINDS.forEach(k => { vertices[k] = new Vertices(LAYOUTS[k]); elements[k] = []; });
+    let faceCorners = 0;
+    prims.forEach(p => { if (p.kind === FACE) faceCorners += p.points.length; });
+    vertices[FACE].allocate(Math.max(256, faceCorners));
+    // Rows are found by the identity of the six arrays (shared when a field
+    // is constant over the packet), then by their values.
+    const materialRows = [], materialIndex = new Map(), materialOf = new Map();
+    const MATERIAL_FIELDS = ['material', 'material2', 'style', 'style_a', 'style_b', 'emission'];
+    const materialRow = m => {
+      let node = materialOf;
+      for (const f of MATERIAL_FIELDS) {
+        const v = m[f] === undefined ? null : m[f];
+        let next = node.get(v);
+        if (!next) node.set(v, next = new Map());
+        node = next;
+      }
+      if (node.has('row')) return node.get('row');
+      const values = [m.material || [1, 1, 0, 10], m.material2 || [1, -1, 0, 0], m.style || [0, 0, 0, 0],
+        m.style_a || [0, 0, 0, 0], m.style_b || [0, 0, 0, 0], (m.emission || [0, 0, 0]).concat(0)];
+      const key = values.join(';');
+      if (!materialIndex.has(key)) { materialIndex.set(key, materialRows.length); materialRows.push(values); }
+      node.set('row', materialIndex.get(key));
+      return materialIndex.get(key);
+    };
     const dashes = [], dashRows = new Map(), dashed = [];
     const dashRow = pattern => {
       const key = pattern.join(',');
@@ -892,15 +958,12 @@
       p.vertexStart = V.count; p.elementStart = E.length;
       if (p.colour[3] <= 0 && p.kind !== TEXT) { p.skip = true; }
       else if (p.kind === FACE && p.points.length >= 3) {
-        const shade = p.material.shade ? 1 : 0;
-        const material = p.material.material || [1, 1, 0, 10], material2 = p.material.material2 || [1, -1, 0, 0];
+        const shade = p.material.shade ? 1 : 0, row = materialRow(p.material);
         const layer = p.material.texture >= 0 ? p.material.texture : -1, under = p.material.fill[3] > 0 ? 1 : 0;
-        const style = p.material.style || [0, 0, 0, 0], styleA = p.material.style_a || [0, 0, 0, 0], styleB = p.material.style_b || [0, 0, 0, 0];
+        const flags = [shade, clip, p.material.vertex ? 1 : 0, 0], untextured = [0, 0, -1, 0];
         p.points.forEach((v, j) => V.add({aPos: v, aNormal: (p.normals && p.normals[j]) || p.normal,
-          aColour: p.colours && p.colours[j] ? p.colours[j].concat(p.colour[3]) : p.colour, aId: id, aFlags: [shade, clip, p.material.vertex ? 1 : 0, 0],
-          aMaterial: material, aMaterial2: material2, aStyle: style, aStyleA: styleA, aStyleB: styleB,
-          aEmission: p.material.emission || [0, 0, 0],
-          aTexture: layer >= 0 && p.uvs && p.uvs[j] ? p.uvs[j].concat([layer, under]) : [0, 0, -1, 0]}));
+          aColour: p.colours && p.colours[j] ? p.colours[j].concat(p.colour[3]) : p.colour, aId: id, aFlags: flags,
+          aMaterialRow: row, aTexture: layer >= 0 && p.uvs && p.uvs[j] ? p.uvs[j].concat([layer, under]) : untextured}));
         for (let j = 1; j < p.points.length-1; j++) E.push(p.vertexStart, p.vertexStart+j, p.vertexStart+j+1);
       } else if (p.kind === STROKE && !['blank', '0'].includes(String(p.material.linetype))) {
         const t = p.table, width = t.width_mm[p.row] || p.material.width_mm;
@@ -963,10 +1026,18 @@
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, 9, rows, 0, gl.RED, gl.FLOAT, texels);
     [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(f => gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST));
     scene.dashTexture = dashTexture;
+    const materialTexture = gl.createTexture(), texelCount = Math.max(1, 6*materialRows.length);
+    const materialWidth = Math.min(MATERIAL_TEXTURE_WIDTH, texelCount), materialHeight = Math.ceil(texelCount/MATERIAL_TEXTURE_WIDTH);
+    const materialTexels = new Float32Array(4*materialWidth*materialHeight);
+    materialRows.forEach((values, r) => values.forEach((v, k) => materialTexels.set(v, 4*(6*r+k))));
+    gl.bindTexture(gl.TEXTURE_2D, materialTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, materialWidth, materialHeight, 0, gl.RGBA, gl.FLOAT, materialTexels);
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(f => gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST));
+    scene.materialTexture = materialTexture;
     scene.textures = textureArray(gl, arr(panel.scene.textures), ready);
     scene.release = () => {
       KINDS.forEach(k => { const g = scene.kinds[k]; gl.deleteVertexArray(g.vao); [g.buffer, g.fixed, g.frame, ...g.streams.map(s => s.buffer)].forEach(b => gl.deleteBuffer(b)); });
-      gl.deleteTexture(dashTexture); gl.deleteTexture(scene.textures);
+      gl.deleteTexture(dashTexture); gl.deleteTexture(materialTexture); gl.deleteTexture(scene.textures);
     };
     return scene;
   }
@@ -1160,14 +1231,21 @@
           const coverageOpaque = p.kind !== FACE || !p.table.coverage_opaque || Boolean(p.table.coverage_opaque[p.row]);
           p.translucent = p.colour[3] < 1 || !coverageOpaque || outline || p.dimmed;
         });
+        // Opaque primitives per kind and partition, in primitive order.
+        const opaque = {};
+        KINDS.forEach(k => { opaque[k] = [[], [], []]; });
+        S.prims.forEach(p => {
+          if (p.furniture || p.skip || p.hidden || p.translucent || p.kind === TEXT) return;
+          const bucket = opaque[p.kind][p.partition];
+          if (bucket) bucket.push(p);
+        });
         KINDS.forEach(k => {
           const g = S.kinds[k], s = g.streams[0];
           if (s) { gl.bindBuffer(gl.ARRAY_BUFFER, s.buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.values); }
           let n = 0;
           [0, 1, 2].forEach(part => {
             const start = n;
-            S.prims.forEach(p => {
-              if (p.kind !== k || p.furniture || p.skip || p.hidden || p.translucent || p.partition !== part || k === TEXT) return;
+            opaque[k][part].forEach(p => {
               g.fixedData.set(g.elements.subarray(p.elementStart, p.elementStart+p.elementCount), n); n += p.elementCount;
             });
             g.fixedRanges[part] = [start, n-start];
@@ -1310,6 +1388,8 @@
         gl.uniform1i(prog.uniform('uDash'), 0);
         gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D_ARRAY, V.scene.textures);
         gl.uniform1i(prog.uniform('uTextures'), 5);
+        gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, V.scene.materialTexture);
+        gl.uniform1i(prog.uniform('uMaterials'), 6);
         gl.activeTexture(gl.TEXTURE0);
       }
       // Nearest camera depth of the panel box and its depth extent.
@@ -1918,8 +1998,16 @@
       }
 
       resize(width, height);
+      let renderToken = 0;
       return {
         renderValue: function (x) {
+          const token = ++renderToken, pending = inflate(x);
+          if (!pending) render(x);
+          else pending.then(() => { if (token === renderToken) render(x); }, error => console.error('ggplot3d:', error));
+        }, resize
+      };
+
+      function render(x) {
           if (x.schema_version !== 4) throw Error('Unsupported ggplot3d viewer schema');
           if (x.shade_glsl !== shadeGlsl || !programs[FACE]) {
             shadeGlsl = x.shade_glsl;
@@ -1981,8 +2069,7 @@
           (el.ggplot3dPending || []).forEach(el.ggplot3d.apply);
           el.ggplot3dPending = [];
           draw();
-        }, resize
-      };
+      }
     }
   });
 })();

@@ -596,7 +596,7 @@ view_material_field_3d <- function(x, n) {
   if (inherits(x, "view_normals_3d")) {
     m <- x$rows
     if (anyNA(m) || n == 1L || all(vapply(1:3, function(j) all(m[, j] == m[1L, j]), logical(1)))) x <- m
-    else return(list(type = "oct16", width = 3L, b64 = base64_3d(writeBin(as.integer(t(octahedral_3d(m))), raw(), size = 2L, endian = "little"))))
+    else return(c(list(type = "oct16", width = 3L), view_bytes_3d(writeBin(as.integer(t(octahedral_3d(m))), raw(), size = 2L, endian = "little"), 2L)))
   }
   if (inherits(x, "view_dictionary_3d")) {
     if (length(x$values) == 1L) return(list(const = x$values[[1L]]))
@@ -619,7 +619,7 @@ view_material_field_3d <- function(x, n) {
       return(list(width = ncol(m), dictionary = lapply(groups$first, function(i) unname(m[i, ])),
         index = view_column_3d(groups$id - 1L)))
     }
-    return(list(type = "f32", width = ncol(m), b64 = base64_3d(writeBin(as.double(t(m)), raw(), size = 4L, endian = "little"))))
+    return(c(list(type = "f32", width = ncol(m)), view_bytes_3d(writeBin(as.double(t(m)), raw(), size = 4L, endian = "little"), 4L)))
   }
   list(rows = lapply(seq_len(n), function(i) if (missing[i]) NULL else unname(m[i, ])))
 }
@@ -658,7 +658,21 @@ view_column_3d <- function(x) {
   }
   bytes <- switch(type, u8 = as.raw(as.integer(x)), i32 = writeBin(x, raw(), size = 4L, endian = "little"),
     f32 = writeBin(as.double(x), raw(), size = 4L, endian = "little"))
-  list(type = type, b64 = base64_3d(bytes))
+  c(list(type = type), view_bytes_3d(bytes, if (type == "u8") 1L else 4L))
+}
+
+# Bytes of a typed column as base64. Columns of 4 KiB or more are stored as
+# byte planes (the k-th byte of every element together, which groups the
+# slowly varying sign and exponent bytes of floats) compressed with zlib
+# (RFC 1950), when that is smaller; `zip` then gives the element size.
+view_bytes_3d <- function(bytes, size) {
+  n <- length(bytes)
+  if (n >= 4096L && n %% size == 0L) {
+    planes <- if (size > 1L) as.vector(t(matrix(bytes, size))) else bytes
+    packed <- memCompress(planes, type = "gzip")
+    if (length(packed) < 0.9 * n) return(list(zip = size, b64 = base64_3d(packed)))
+  }
+  list(b64 = base64_3d(bytes))
 }
 
 # The vertex table with coincident vertices merged and corners renumbered.

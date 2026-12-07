@@ -220,3 +220,46 @@ test_that("viewer normals travel as octahedral int16 pairs within 2e-4 radians",
   table <- ggplot3d:::view_material_table_3d(list(normal = structure(list(rows = missing), class = "view_normals_3d")), nrow(m))
   expect_null(decode_materials(table)[[2L]]$normal)
 })
+
+test_that("large viewer columns travel as compressed byte planes and decode exactly", {
+  set.seed(3)
+  for (x in list(stats::rnorm(5000), sample.int(300L, 5000L, TRUE), stats::runif(5000) > 0.5)) {
+    column <- ggplot3d:::view_column_3d(x)
+    expect_false(is.null(column$zip))
+    expected <- if (is.double(x)) readBin(writeBin(x, raw(), size = 4L), "double", length(x), size = 4L) else x
+    expect_identical(decode_column(column), expected)
+  }
+  noise <- as.raw(sample(0:255, 8000, TRUE))
+  expect_null(ggplot3d:::view_bytes_3d(noise, 1L)$zip)
+  expect_null(ggplot3d:::view_bytes_3d(raw(400), 4L)$zip)
+})
+
+# The widget payload with every compressed column stored as plain base64.
+unzip_payload <- function(v) {
+  if (!is.list(v)) return(v)
+  if (!is.null(v$zip) && !is.null(v$b64)) {
+    v$b64 <- ggplot3d:::base64_3d(decode_column_bytes(v))
+    v$zip <- NULL
+    return(v)
+  }
+  attrs <- attributes(v)
+  v[] <- lapply(v, unzip_payload)
+  attributes(v) <- attrs
+  v
+}
+
+test_that("a widget with compressed columns draws the same pixels as without", {
+  grid <- expand.grid(x = seq_len(nrow(volcano)), y = seq_len(ncol(volcano)))
+  grid$z <- as.vector(volcano)
+  p <- ggplot2::ggplot(grid, ggplot2::aes(x, y, z = z, fill = z)) + geom_surface_3d(colour = NA) + coord_3d()
+  packed <- view_3d(p, width = 300, height = 300, elementId = "packed")
+  expect_match(as.character(jsonlite::toJSON(packed$x, auto_unbox = TRUE, null = "null")), "\"zip\":", fixed = FALSE)
+  plain <- packed
+  plain$x <- unzip_payload(packed$x)
+  plain$elementId <- "plain"
+  b <- viewer_browser(list(packed, plain), width = 700, height = 400)
+  on.exit(b$close())
+  px <- viewer_canvas_pixels(b, c("packed", "plain"))
+  expect_gt(sum(px$packed$rgba[, 4L] > 0), 1000)
+  expect_identical(px$packed$rgba, px$plain$rgba)
+})

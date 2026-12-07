@@ -65,7 +65,7 @@ decode_column <- function(column) {
     x <- column$first + column$step * (seq_len(column$n) - 1)
     return(switch(column$type, f32 = x, i32 = as.integer(x), u8 = x != 0))
   }
-  bytes <- if (nzchar(column$b64)) decode_base64(column$b64) else raw()
+  bytes <- decode_column_bytes(column)
   switch(column$type,
     f32 = readBin(bytes, "double", n = length(bytes) / 4L, size = 4L, endian = "little"),
     i32 = readBin(bytes, "integer", n = length(bytes) / 4L, size = 4L, endian = "little"),
@@ -79,7 +79,7 @@ decode_materials <- function(table) {
     column <- table$columns[[key]]
     values <- if ("const" %in% names(column)) rep(list(column$const), table$n)
       else if (identical(column$type, "oct16")) {
-        bytes <- decode_base64(column$b64)
+        bytes <- decode_column_bytes(column)
         q <- matrix(readBin(bytes, "integer", n = length(bytes) / 2L, size = 2L, endian = "little") / 32767, ncol = 2L, byrow = TRUE)
         z <- 1 - abs(q[, 1L]) - abs(q[, 2L])
         low <- z < 0
@@ -96,6 +96,13 @@ decode_materials <- function(table) {
     for (i in seq_len(table$n)) if (!is.null(values[[i]])) rows[[i]][[key]] <- values[[i]]
   }
   rows
+}
+
+decode_column_bytes <- function(column) {
+  bytes <- if (nzchar(column$b64)) decode_base64(column$b64) else raw()
+  if (is.null(column$zip)) return(bytes)
+  planes <- memDecompress(bytes, type = "gzip")
+  if (column$zip == 1L) planes else as.vector(t(matrix(planes, ncol = column$zip)))
 }
 
 decode_base64 <- function(text) {
