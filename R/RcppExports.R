@@ -153,8 +153,8 @@ raster_ambient_cpp <- function(scene, context) {
     invisible(.Call(`_ggplot3d_raster_ambient_cpp`, scene, context))
 }
 
-raster_prepare_cpp <- function(packet, camera, viewport) {
-    .Call(`_ggplot3d_raster_prepare_cpp`, packet, camera, viewport)
+raster_prepare_cpp <- function(packet, camera, viewport, threads) {
+    .Call(`_ggplot3d_raster_prepare_cpp`, packet, camera, viewport, threads)
 }
 
 raster_draw_cpp <- function(scene, colours, dashes, width, height, antialias, id_pass, threads, buffers, linear, traced) {

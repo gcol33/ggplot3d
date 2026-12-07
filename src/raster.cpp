@@ -51,8 +51,8 @@ void raster_ambient_cpp(SEXP scene, SEXP context) {
 }
 
 // [[Rcpp::export(rng = false)]]
-Rcpp::List raster_prepare_cpp(Rcpp::List packet, Rcpp::List camera, Rcpp::List viewport) {
-  return ggplot3d::raster::prepare(packet, camera, viewport);
+Rcpp::List raster_prepare_cpp(Rcpp::List packet, Rcpp::List camera, Rcpp::List viewport, int threads) {
+  return ggplot3d::raster::prepare(packet, camera, viewport, threads);
 }
 
 // [[Rcpp::export(rng = false)]]

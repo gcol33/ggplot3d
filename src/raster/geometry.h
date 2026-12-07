@@ -3,6 +3,7 @@
 #include "../scene/clipping.h"
 #include "../shade/shade.h"
 #include "../scene/quadric.h"
+#include "parallel.h"
 #include <chrono>
 
 namespace ggplot3d { namespace raster {
@@ -135,7 +136,7 @@ struct Scene {
   }
 };
 
-static inline void prepare_geometry(Scene& scene) {
+static inline void prepare_geometry(Scene& scene, int threads) {
   const auto& p=scene.projection;
   auto planes=clipping_planes(p);
   const std::size_t slab_begin=p.camera.clip_data ? 6:0;
@@ -143,48 +144,76 @@ static inline void prepare_geometry(Scene& scene) {
   const auto points=homogeneous_points(scene.packet.vertices,p);
   scene.normals.resize(scene.packet.faces.count.size());
   scene.centres.assign(scene.packet.faces.count.size(),Vec3{NAN,NAN,NAN});
-  for(int kind=1;kind<=4;++kind) {
+  // The corners of a row as a homogeneous ring; face corners carry their
+  // corner weights when corner attributes are present.
+  auto ring=[&](int kind,Index row) {
+    const auto& table=scene.table(kind);
+    Polygon polygon; polygon.reserve(table.count[row]);
+    const bool weighted=kind==1 && scene.corner.any();
+    for(Index j=0;j<table.count[row];++j) {
+      Index corner=table.offset[row]+j;
+      if(weighted) polygon.push_back(corner_vertex(points,corner,scene.packet.corners.vertex[corner]));
+      else {
+        const auto& x=points[scene.packet.corners.vertex[corner]];
+        polygon.push_back({{x[0],x[1],x[2]},{},x[3]});
+      }
+    }
+    return polygon;
+  };
+  // Face `row`: sets its normal and clips its ring; false when nothing of it
+  // remains. Touches only row `row` of the scene, so faces run in parallel.
+  auto clip_face=[&](Index row,Polygon& polygon) {
+    // A face through infinity takes its normal from its clipped ring.
+    const bool unbounded=outside_chart(polygon);
+    if(!unbounded) {
+      // Division by w = 1 changes nothing, so affine rings need no copy.
+      bool affine=true;
+      for(const auto& v:polygon) affine=affine && v.w==1;
+      if(affine) scene.normals[row]=face_normal(polygon,p);
+      else {
+        Polygon chart=polygon;
+        dehomogenise(chart);
+        scene.normals[row]=face_normal(chart,p);
+      }
+    }
+    bool outside=false,clipped=false;
+    for(const auto& plane:planes) for(const auto& v:polygon)
+      outside=outside || signed_distance(plane,v)<0;
+    if(outside) polygon=clip_polygon(std::move(polygon),planes,clipped);
+    if(polygon.size()<3) return false;
+    dehomogenise(polygon);
+    if(unbounded) {
+      bool degenerate=false;
+      scene.normals[row]=face_normal(polygon,p,&degenerate);
+      if(degenerate) return false;
+    }
+    return true;
+  };
+  {
+    // Faces are clipped in blocks on `threads` workers, then appended in row
+    // order.
+    const auto& table=scene.table(1);
+    const Index n=static_cast<Index>(table.count.size()), block=4096;
+    const int tiles=static_cast<int>((n+block-1)/block);
+    std::vector<Polygon> rings(n);
+    std::vector<char> keep(n,0);
+    parallel_tiles(tiles,thread_count(threads,tiles),[&](int,int tile) {
+      const Index end=std::min<Index>(n,(tile+1)*block);
+      for(Index row=static_cast<Index>(tile)*block;row<end;++row) {
+        if(table.opacity[row]==0) continue;
+        Polygon polygon=ring(1,row);
+        if(clip_face(row,polygon)) {rings[row]=std::move(polygon); keep[row]=1;}
+      }
+    });
+    for(Index row=0;row<n;++row) if(keep[row]) {scene.append(1,row,rings[row]); Polygon().swap(rings[row]);}
+  }
+  for(int kind=2;kind<=4;++kind) {
     const auto& table=scene.table(kind);
     for(Index row=0;row<static_cast<Index>(table.count.size());++row) {
       if(row%4096==0) Rcpp::checkUserInterrupt();
       if(table.opacity[row]==0) continue;
-      Polygon polygon; polygon.reserve(table.count[row]);
-      const bool weighted=kind==1 && scene.corner.any();
-      for(Index j=0;j<table.count[row];++j) {
-        Index corner=table.offset[row]+j;
-        if(weighted) polygon.push_back(corner_vertex(points,corner,scene.packet.corners.vertex[corner]));
-        else {
-          const auto& x=points[scene.packet.corners.vertex[corner]];
-          polygon.push_back({{x[0],x[1],x[2]},{},x[3]});
-        }
-      }
-      if(kind==1) {
-        // A face through infinity takes its normal from its clipped ring.
-        const bool unbounded=outside_chart(polygon);
-        if(!unbounded) {
-          // Division by w = 1 changes nothing, so affine rings need no copy.
-          bool affine=true;
-          for(const auto& v:polygon) affine=affine && v.w==1;
-          if(affine) scene.normals[row]=face_normal(polygon,p);
-          else {
-            Polygon chart=polygon;
-            dehomogenise(chart);
-            scene.normals[row]=face_normal(chart,p);
-          }
-        }
-        bool outside=false,clipped=false;
-        for(const auto& plane:planes) for(const auto& v:polygon)
-          outside=outside || signed_distance(plane,v)<0;
-        if(outside) polygon=clip_polygon(std::move(polygon),planes,clipped);
-        if(polygon.size()<3) continue;
-        dehomogenise(polygon);
-        if(unbounded) {
-          bool degenerate=false;
-          scene.normals[row]=face_normal(polygon,p,&degenerate);
-          if(degenerate) continue;
-        }
-        scene.append(kind,row,polygon);
-      } else if(kind==2) {
+      Polygon polygon=ring(kind,row);
+      if(kind==2) {
         double cumulative=0;
         for(std::size_t j=1;j<polygon.size();++j) {
           const auto& a=polygon[j-1]; const auto& b=polygon[j];
@@ -284,14 +313,14 @@ static inline void read_corner_attributes(Scene& scene, const Rcpp::List& packet
   for(std::size_t i=0;i<scene.corner_w.size();++i) scene.corner_w[i]=points[scene.packet.corners.vertex[i]][3];
 }
 
-static inline Rcpp::List prepare(Rcpp::List packet, Rcpp::List camera, Rcpp::List viewport) {
+static inline Rcpp::List prepare(Rcpp::List packet, Rcpp::List camera, Rcpp::List viewport, int threads) {
   auto start=Clock::now();
   Viewport v{Rcpp::as<double>(viewport["width_mm"]),Rcpp::as<double>(viewport["height_mm"]),Rcpp::as<double>(viewport["dpi"])};
   require(std::isfinite(v.width_mm) && std::isfinite(v.height_mm) && std::isfinite(v.dpi) &&
           v.width_mm>0 && v.height_mm>0 && v.dpi>0,"invalid raster viewport");
   Rcpp::XPtr<Scene> scene(new Scene(read_packet(packet),read_camera(camera),v),true);
   read_corner_attributes(*scene,packet);
-  prepare_geometry(*scene);
+  prepare_geometry(*scene,threads);
   Rcpp::NumericMatrix normals(scene->normals.size(),3),centres(scene->centres.size(),3);
   for(std::size_t i=0;i<scene->normals.size();++i) for(int k=0;k<3;++k) {
     normals(i,k)=scene->normals[i][k];

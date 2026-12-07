@@ -539,14 +539,15 @@ BEGIN_RCPP
 END_RCPP
 }
 // raster_prepare_cpp
-Rcpp::List raster_prepare_cpp(Rcpp::List packet, Rcpp::List camera, Rcpp::List viewport);
-RcppExport SEXP _ggplot3d_raster_prepare_cpp(SEXP packetSEXP, SEXP cameraSEXP, SEXP viewportSEXP) {
+Rcpp::List raster_prepare_cpp(Rcpp::List packet, Rcpp::List camera, Rcpp::List viewport, int threads);
+RcppExport SEXP _ggplot3d_raster_prepare_cpp(SEXP packetSEXP, SEXP cameraSEXP, SEXP viewportSEXP, SEXP threadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< Rcpp::List >::type packet(packetSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type camera(cameraSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type viewport(viewportSEXP);
-    rcpp_result_gen = Rcpp::wrap(raster_prepare_cpp(packet, camera, viewport));
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(raster_prepare_cpp(packet, camera, viewport, threads));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1072,7 +1073,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_splat_resolve_cpp", (DL_FUNC) &_ggplot3d_splat_resolve_cpp, 3},
     {"_ggplot3d_splat_project_cpp", (DL_FUNC) &_ggplot3d_splat_project_cpp, 3},
     {"_ggplot3d_raster_ambient_cpp", (DL_FUNC) &_ggplot3d_raster_ambient_cpp, 2},
-    {"_ggplot3d_raster_prepare_cpp", (DL_FUNC) &_ggplot3d_raster_prepare_cpp, 3},
+    {"_ggplot3d_raster_prepare_cpp", (DL_FUNC) &_ggplot3d_raster_prepare_cpp, 4},
     {"_ggplot3d_raster_draw_cpp", (DL_FUNC) &_ggplot3d_raster_draw_cpp, 11},
     {"_ggplot3d_raster_canvas_cpp", (DL_FUNC) &_ggplot3d_raster_canvas_cpp, 6},
     {"_ggplot3d_raster_occlusion_cpp", (DL_FUNC) &_ggplot3d_raster_occlusion_cpp, 8},

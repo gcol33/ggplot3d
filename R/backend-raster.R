@@ -152,7 +152,7 @@ raster_traced_input_3d <- function(specs, camera, viewport, canvas, resolved, li
 }
 
 raster_setup_3d <- function(packet, camera, viewport, light = NULL, edl = 0) {
-  prepared <- raster_prepare_cpp(scene_engine_packet_3d(packet), camera, viewport)
+  prepared <- raster_prepare_cpp(scene_engine_packet_3d(packet), camera, viewport, raster_threads_3d())
   if (!is.null(light$occlusion)) raster_ambient_cpp(prepared$pointer, light$occlusion)
   colours <- raster_colours_3d(packet, prepared, light, edl)
   line <- packet$polylines
