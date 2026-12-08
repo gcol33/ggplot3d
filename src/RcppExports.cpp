@@ -1020,6 +1020,84 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// scene_finite_cpp
+bool scene_finite_cpp(Rcpp::NumericVector x, bool allow_na);
+RcppExport SEXP _ggplot3d_scene_finite_cpp(SEXP xSEXP, SEXP allow_naSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< bool >::type allow_na(allow_naSEXP);
+    rcpp_result_gen = Rcpp::wrap(scene_finite_cpp(x, allow_na));
+    return rcpp_result_gen;
+END_RCPP
+}
+// scene_int_range_cpp
+bool scene_int_range_cpp(Rcpp::IntegerVector x, double lo, double hi);
+RcppExport SEXP _ggplot3d_scene_int_range_cpp(SEXP xSEXP, SEXP loSEXP, SEXP hiSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< double >::type lo(loSEXP);
+    Rcpp::traits::input_parameter< double >::type hi(hiSEXP);
+    rcpp_result_gen = Rcpp::wrap(scene_int_range_cpp(x, lo, hi));
+    return rcpp_result_gen;
+END_RCPP
+}
+// scene_dbl_range_cpp
+bool scene_dbl_range_cpp(Rcpp::NumericVector x, double lo, double hi, bool allow_na);
+RcppExport SEXP _ggplot3d_scene_dbl_range_cpp(SEXP xSEXP, SEXP loSEXP, SEXP hiSEXP, SEXP allow_naSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< double >::type lo(loSEXP);
+    Rcpp::traits::input_parameter< double >::type hi(hiSEXP);
+    Rcpp::traits::input_parameter< bool >::type allow_na(allow_naSEXP);
+    rcpp_result_gen = Rcpp::wrap(scene_dbl_range_cpp(x, lo, hi, allow_na));
+    return rcpp_result_gen;
+END_RCPP
+}
+// scene_ranges_cpp
+bool scene_ranges_cpp(Rcpp::IntegerVector offset, Rcpp::IntegerVector count, int minimum, double corners);
+RcppExport SEXP _ggplot3d_scene_ranges_cpp(SEXP offsetSEXP, SEXP countSEXP, SEXP minimumSEXP, SEXP cornersSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type offset(offsetSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type count(countSEXP);
+    Rcpp::traits::input_parameter< int >::type minimum(minimumSEXP);
+    Rcpp::traits::input_parameter< double >::type corners(cornersSEXP);
+    rcpp_result_gen = Rcpp::wrap(scene_ranges_cpp(offset, count, minimum, corners));
+    return rcpp_result_gen;
+END_RCPP
+}
+// scene_nonzero_cpp
+bool scene_nonzero_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z, Rcpp::NumericVector w);
+RcppExport SEXP _ggplot3d_scene_nonzero_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP wSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z(zSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w(wSEXP);
+    rcpp_result_gen = Rcpp::wrap(scene_nonzero_cpp(x, y, z, w));
+    return rcpp_result_gen;
+END_RCPP
+}
+// scene_unique_ids_cpp
+bool scene_unique_ids_cpp(Rcpp::IntegerVector ids);
+RcppExport SEXP _ggplot3d_scene_unique_ids_cpp(SEXP idsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type ids(idsSEXP);
+    rcpp_result_gen = Rcpp::wrap(scene_unique_ids_cpp(ids));
+    return rcpp_result_gen;
+END_RCPP
+}
 // voxel_faces_cpp
 Rcpp::IntegerMatrix voxel_faces_cpp(Rcpp::IntegerVector n, Rcpp::IntegerVector material, Rcpp::LogicalVector translucent, bool greedy);
 RcppExport SEXP _ggplot3d_voxel_faces_cpp(SEXP nSEXP, SEXP materialSEXP, SEXP translucentSEXP, SEXP greedySEXP) {
@@ -1108,6 +1186,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_shade_glsl_cpp", (DL_FUNC) &_ggplot3d_shade_glsl_cpp, 1},
     {"_ggplot3d_streamlines_cpp", (DL_FUNC) &_ggplot3d_streamlines_cpp, 12},
     {"_ggplot3d_sweep_frames_cpp", (DL_FUNC) &_ggplot3d_sweep_frames_cpp, 3},
+    {"_ggplot3d_scene_finite_cpp", (DL_FUNC) &_ggplot3d_scene_finite_cpp, 2},
+    {"_ggplot3d_scene_int_range_cpp", (DL_FUNC) &_ggplot3d_scene_int_range_cpp, 3},
+    {"_ggplot3d_scene_dbl_range_cpp", (DL_FUNC) &_ggplot3d_scene_dbl_range_cpp, 4},
+    {"_ggplot3d_scene_ranges_cpp", (DL_FUNC) &_ggplot3d_scene_ranges_cpp, 4},
+    {"_ggplot3d_scene_nonzero_cpp", (DL_FUNC) &_ggplot3d_scene_nonzero_cpp, 4},
+    {"_ggplot3d_scene_unique_ids_cpp", (DL_FUNC) &_ggplot3d_scene_unique_ids_cpp, 1},
     {"_ggplot3d_voxel_faces_cpp", (DL_FUNC) &_ggplot3d_voxel_faces_cpp, 4},
     {NULL, NULL, 0}
 };

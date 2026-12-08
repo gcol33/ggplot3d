@@ -345,19 +345,19 @@ validate_scene_packet <- function(packet) {
       x <- tab[[column]]
       ok <- identical(typeof(x), spec[[column]]) && is.null(dim(x)) && !is.object(x)
       # Optional double columns may hold NA (not supplied) but not NaN or Inf.
-      if (ok) ok <- if (is.double(x)) all(is.finite(x)) || (column %in% names(extra) && all(is.finite(x) | (is.na(x) & !is.nan(x)))) else !anyNA(x)
+      if (ok) ok <- if (is.double(x)) scene_finite_cpp(x, column %in% names(extra)) else !anyNA(x)
       scene_assert(ok, paste(name, column, "has invalid type or non-finite values"))
     }
   }
   v <- packet$vertices
-  scene_assert(all(v$w != 0 | v$x != 0 | v$y != 0 | v$z != 0),
+  scene_assert(scene_nonzero_cpp(v$x, v$y, v$z, v$w),
                "vertices must not be the zero vector: ideal vertices (w = 0) need a nonzero direction")
   for (name in c("corners", "faces")) {
     colours <- intersect(face_fill_columns_3d, names(packet[[name]]))
-    scene_assert(all(vapply(packet[[name]][colours], function(x) all(is.na(x) | (x >= 0 & x <= 1)), logical(1))),
+    scene_assert(all(vapply(packet[[name]][colours], scene_dbl_range_cpp, logical(1), lo = 0, hi = 1, allow_na = TRUE)),
                  paste(sub("s$", "", name), "colours must lie in [0, 1]"))
   }
-  scene_assert(all(packet$faces$sheet >= 0L), "face sheets must be nonnegative")
+  scene_assert(is.null(packet$faces$sheet) || scene_int_range_cpp(packet$faces$sheet, 0, Inf), "face sheets must be nonnegative")
   # A face's fill lives in the faces table; a fill on its style is not drawn,
   # so a face whose style is filled must carry its own fill or corner colours.
   styled <- packet$styles$fill
@@ -370,23 +370,21 @@ validate_scene_packet <- function(packet) {
   }
   nv <- length(packet$vertices$x)
   nc <- length(packet$corners$vertex)
-  scene_assert(all(packet$corners$vertex >= 1L & packet$corners$vertex <= nv) &&
-                 all(packet$corners$source_row >= 0L), "invalid corner references")
+  scene_assert(scene_int_range_cpp(packet$corners$vertex, 1, nv) &&
+                 scene_int_range_cpp(packet$corners$source_row, 0, Inf), "invalid corner references")
   ids <- integer()
   for (name in c("faces", "polylines", "markers", "text")) {
     tab <- packet[[name]]
     ids <- c(ids, tab$primitive_id)
     minimum <- switch(name, faces = 3L, polylines = 2L, 1L)
-    scene_assert(all(tab$count >= minimum) &&
-                   all(tab$offset >= 1L & as.double(tab$offset) + tab$count - 1 <= nc),
-                 paste(name, "has invalid corner ranges"))
+    scene_assert(scene_ranges_cpp(tab$offset, tab$count, minimum, nc), paste(name, "has invalid corner ranges"))
     if (name %in% c("markers", "text")) {
-      scene_assert(all(tab$count == 1L), paste(name, "requires one anchor"))
+      scene_assert(scene_int_range_cpp(tab$count, 1, 1), paste(name, "requires one anchor"))
     }
-    scene_assert(all(tab$layer_id >= 0L & tab$source_row >= 0L) &&
-                   all(tab$style_id >= 1L & tab$style_id <= packet$style_count) &&
-                   all(tab$role %in% 0:3) && all(tab$partition %in% 0:2) &&
-                   all(tab$opacity >= 0 & tab$opacity <= 1),
+    scene_assert(scene_int_range_cpp(tab$layer_id, 0, Inf) && scene_int_range_cpp(tab$source_row, 0, Inf) &&
+                   scene_int_range_cpp(tab$style_id, 1, packet$style_count) &&
+                   scene_int_range_cpp(tab$role, 0, 3) && scene_int_range_cpp(tab$partition, 0, 2) &&
+                   scene_dbl_range_cpp(tab$opacity, 0, 1, FALSE),
                  paste(name, "has invalid metadata"))
   }
   q <- packet$quadrics
@@ -406,7 +404,7 @@ validate_scene_packet <- function(packet) {
   scene_assert(all(m$transform_4 == 0 & m$transform_8 == 0 & m$transform_12 == 0 & m$transform_16 == 1) &&
                  all(determinant != 0),
                "quadric transforms must be affine with an invertible linear part")
-  scene_assert(all(ids >= 1L) && !anyDuplicated(ids),
+  scene_assert(scene_unique_ids_cpp(ids),
                "primitive_id must be positive and unique across the panel")
   line <- packet$polylines
   scene_assert(all(line$mask_width_mm >= line$width_mm),

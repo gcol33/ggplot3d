@@ -293,6 +293,30 @@ sweep_frames_cpp <- function(xyz, closed, hint) {
     .Call(`_ggplot3d_sweep_frames_cpp`, xyz, closed, hint)
 }
 
+scene_finite_cpp <- function(x, allow_na) {
+    .Call(`_ggplot3d_scene_finite_cpp`, x, allow_na)
+}
+
+scene_int_range_cpp <- function(x, lo, hi) {
+    .Call(`_ggplot3d_scene_int_range_cpp`, x, lo, hi)
+}
+
+scene_dbl_range_cpp <- function(x, lo, hi, allow_na) {
+    .Call(`_ggplot3d_scene_dbl_range_cpp`, x, lo, hi, allow_na)
+}
+
+scene_ranges_cpp <- function(offset, count, minimum, corners) {
+    .Call(`_ggplot3d_scene_ranges_cpp`, offset, count, minimum, corners)
+}
+
+scene_nonzero_cpp <- function(x, y, z, w) {
+    .Call(`_ggplot3d_scene_nonzero_cpp`, x, y, z, w)
+}
+
+scene_unique_ids_cpp <- function(ids) {
+    .Call(`_ggplot3d_scene_unique_ids_cpp`, ids)
+}
+
 voxel_faces_cpp <- function(n, material, translucent, greedy) {
     .Call(`_ggplot3d_voxel_faces_cpp`, n, material, translucent, greedy)
 }
