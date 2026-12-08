@@ -164,7 +164,8 @@ svg_primitive_3d <- function(scene, row, viewport, fill, opacity, masks, layers,
   }
   layer <- f$layer_id[row]; source <- f$source_row[row]
   information <- Filter(function(x) x$layer == layer, layers)
-  tooltip <- if (length(information)) information[[1L]]$tooltip[match(source, information[[1L]]$rows)] else NULL
+  lines <- if (length(information)) information[[1L]]$tooltip
+  tooltip <- if (length(lines)) view_tooltip_text_3d(lines, match(source, information[[1L]]$rows)) else NULL
   if (!length(tooltip) || is.na(tooltip)) tooltip <- paste("Layer", layer, "row", source)
   attrs <- list(class = if (layer > 0) "gg3d-primitive" else "gg3d-furniture",
     id = paste0(prefix, "f", row), `data-layer` = layer, `data-row` = source,

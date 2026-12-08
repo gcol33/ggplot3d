@@ -127,3 +127,18 @@ viewer_canvas_pixels <- function(b, ids) {
     list(w = p$w, h = p$h, rgba = matrix(unlist(p$p), ncol = 4L, byrow = TRUE))
   })
 }
+
+# Tooltip strings of a viewer layer, joined from its lines as the viewer
+# joins them; NA where a mapped tooltip is missing.
+decode_tooltip <- function(lines) {
+  if (is.null(lines)) return(NULL)
+  parts <- lapply(lines, function(line) {
+    index <- decode_column(line$index)
+    value <- as.character(line$levels)[ifelse(index < 0L, NA, index + 1L)]
+    if (is.null(line$label)) value else paste0(line$label, ": ", value)
+  })
+  out <- do.call(paste, c(parts, sep = "\n"))
+  missing <- Reduce(`|`, lapply(lines, function(line) decode_column(line$index) < 0L))
+  out[missing] <- NA_character_
+  out
+}

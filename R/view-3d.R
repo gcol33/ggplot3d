@@ -149,6 +149,7 @@ view_3d <- function(plot, data = NULL, width = 640L, height = 640L, panel = NULL
     view$rect_mm <- c(if (is.null(panel)) selected$device_origin_in * 25.4 else c(0, 0), size)
     view$layers <- lapply(view_panel_layers_3d(layers, selected$panel_params$panel_id), function(layer) {
       layer$rows <- view_column_3d(layer$rows)
+      layer$tooltip <- view_tooltip_column_3d(layer$tooltip)
       layer
     })
     view

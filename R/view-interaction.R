@@ -24,7 +24,7 @@ view_layers_3d <- function(built, shared, tooltip) {
     input <- if (is.null(rows)) NULL else layer$layer_data(built$plot$data)
     keyed <- !is.null(origin) && !is.null(input) && view_same_data_3d(input, origin)
     linked[i] <<- keyed
-    text <- if (!is.null(d$tooltip)) as.character(d$tooltip)
+    text <- if (!is.null(d$tooltip)) list(view_tooltip_line_3d(NULL, as.character(d$tooltip)))
       else if (tooltip) view_default_tooltip_3d(layer$computed_mapping, labels, d, input, rows, built)
     # Without a shared key or data_id, the key of a row is "<layer>:<row>",
     # which the viewer builds from the rows it receives.
@@ -51,7 +51,8 @@ view_panel_layers_3d <- function(tables, panel_id) {
     keep <- here[!duplicated(rows)]
     rows <- rows[!duplicated(rows)]
     list(layer = i, rows = as.integer(rows), key = if (is.null(t$key)) NULL else I(t$key[keep]),
-      tooltip = if (is.null(t$text)) NULL else I(t$text[keep]), crosstalk = t$crosstalk)
+      tooltip = if (is.null(t$text)) NULL else lapply(t$text, function(line) {line$index <- line$index[keep]; line}),
+      crosstalk = t$crosstalk)
   })
   Filter(Negate(is.null), out)
 }
@@ -69,11 +70,41 @@ view_default_tooltip_3d <- function(mapping, labels, d, input, rows, built) {
     if (is.null(value)) return(NULL)
     label <- labels[[aesthetic]]
     label <- if (is.null(label) || !length(label)) aesthetic else view_labels_3d(list(label))
-    paste0(label, ": ", view_format_values_3d(value))
+    view_tooltip_line_3d(label, value)
   })
   lines <- Filter(Negate(is.null), lines)
-  if (!length(lines)) return(NULL)
-  do.call(paste, c(lines, sep = "\n"))
+  if (!length(lines)) NULL else lines
+}
+
+# A tooltip line of a layer: its label (NULL for a mapped tooltip, shown
+# alone) and its values as distinct formatted strings with a 1-based index
+# per row; a missing mapped tooltip has index NA. Each distinct value is
+# formatted once.
+view_tooltip_line_3d <- function(label, value) {
+  distinct <- unique(value)
+  text <- if (is.null(label)) as.character(distinct) else view_format_values_3d(distinct)
+  levels <- unique(text[!is.na(text)])
+  list(label = label, levels = levels, index = match(text, levels)[match(value, distinct)])
+}
+
+# Tooltip strings of rows `j` of a layer's tooltip lines, NA where a mapped
+# tooltip is missing.
+view_tooltip_text_3d <- function(lines, j) {
+  parts <- lapply(lines, function(line) {
+    value <- line$levels[line$index[j]]
+    if (is.null(line$label)) value else paste0(line$label, ": ", value)
+  })
+  out <- do.call(paste, c(parts, sep = "\n"))
+  out[Reduce(`|`, lapply(lines, function(line) is.na(line$index[j])))] <- NA_character_
+  out
+}
+
+# The viewer's form of tooltip lines: levels as strings and 0-based indices,
+# -1 where missing, as a typed column.
+view_tooltip_column_3d <- function(lines) {
+  if (is.null(lines)) return(NULL)
+  lapply(lines, function(line) list(label = line$label, levels = I(line$levels),
+    index = view_column_3d(ifelse(is.na(line$index), -1L, line$index - 1L))))
 }
 
 view_aes_value_3d <- function(quo, aesthetic, d, input, rows, built) {

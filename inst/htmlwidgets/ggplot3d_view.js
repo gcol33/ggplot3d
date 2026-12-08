@@ -146,13 +146,15 @@
   }
 
   // Input rows of one layer: the unique source rows that carry a selection
-  // key and tooltip. Rows without a key are keyed "<layer>:<row>". A source
+  // key and tooltip. A tooltip is one or more lines, each a label and
+  // distinct values indexed per row, joined when asked for. Rows without a key are keyed "<layer>:<row>". A source
   // row is found at its own position when the rows run 1, 2, ..., else by a
   // map built on first use.
   class LayerRows {
     constructor(l) {
       this.layer = l.layer; this.rows = column(l.rows); this.keys = l.key == null ? null : arr(l.key);
-      this.tips = arr(l.tooltip); this.crosstalk = !!l.crosstalk; this.map = null;
+      this.tips = l.tooltip == null ? null : arr(l.tooltip).map(t => ({label: t.label, levels: arr(t.levels), index: column(t.index)}));
+      this.crosstalk = !!l.crosstalk; this.map = null;
     }
     index(source) {
       if (this.rows[source-1] === source) return source-1;
@@ -160,7 +162,16 @@
       return this.map.get(source);
     }
     key(j) { return !this.keys ? this.layer+':'+this.rows[j] : this.keys[j] == null ? null : String(this.keys[j]); }
-    tooltip(j) { return this.tips[j] == null ? null : String(this.tips[j]); }
+    tooltip(j) {
+      if (!this.tips) return null;
+      const parts = [];
+      for (const t of this.tips) {
+        const k = t.index[j];
+        if (k == null || k < 0) return null;
+        parts.push(t.label == null ? String(t.levels[k]) : t.label+': '+t.levels[k]);
+      }
+      return parts.join('\n');
+    }
   }
 
   // Selection key, tooltip and crosstalk link of a primitive of view V, or

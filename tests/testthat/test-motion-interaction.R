@@ -24,7 +24,7 @@ test_that("each panel carries the source rows, keys and tooltips of its primitiv
   rows <- decode_column(layer$rows)
   expect_identical(sort(rows), which(cars$am == 1))
   expect_identical(as.character(layer$key), cars$model[rows])
-  expect_identical(as.character(layer$tooltip), cars$model[rows])
+  expect_identical(decode_tooltip(layer$tooltip), cars$model[rows])
   expect_false(layer$crosstalk)
   scene <- w$x$panels[[1L]]$scene
   source <- decode_column(scene$markers$source_row)
@@ -40,7 +40,7 @@ test_that("default tooltips list mapped values by their labels", {
     geom_point_3d() + coord_3d() + ggplot2::labs(z = "Power")
   layer <- view_3d(p, panel = 1)$x$panels[[1L]]$layers[[1L]]
   row <- decode_column(layer$rows)[1L]
-  expect_identical(layer$tooltip[[1L]], sprintf("wt: %s\nmpg: %s\nPower: %s\nfactor(cyl): %s",
+  expect_identical(decode_tooltip(layer$tooltip)[[1L]], sprintf("wt: %s\nmpg: %s\nPower: %s\nfactor(cyl): %s",
     signif(cars$wt[row], 4), signif(cars$mpg[row], 4), cars$hp[row], cars$cyl[row]))
   expect_null(layer$key)
   expect_null(view_3d(p, panel = 1, tooltip = FALSE)$x$panels[[1L]]$layers[[1L]]$tooltip)
@@ -56,12 +56,13 @@ test_that("tooltips of computed layers read computed values and positions", {
   built <- ggplot2::ggplot_build(p)
   w <- view_3d(p, panel = 1)
   layer <- w$x$panels[[1L]]$layers[[1L]]
-  expect_gt(length(layer$tooltip), 0L)
-  expect_true(all(grepl("^x: .*\ny: .*\nz: .*\ndensity: ", layer$tooltip)))
+  tooltip <- decode_tooltip(layer$tooltip)
+  expect_gt(length(tooltip), 0L)
+  expect_true(all(grepl("^x: .*\ny: .*\nz: .*\ndensity: ", tooltip)))
   data <- built$data[[1L]]
   expect_null(data$.source)
   first <- data$PANEL == 1L
-  expect_identical(layer$tooltip[[1L]], sprintf("x: %s\ny: %s\nz: %s\ndensity: %s",
+  expect_identical(tooltip[[1L]], sprintf("x: %s\ny: %s\nz: %s\ndensity: %s",
     signif(data$x[first][1L], 4), signif(data$y[first][1L], 4), signif(data$z[first][1L], 4),
     signif(data$density[first][1L], 4)))
 })
@@ -97,4 +98,19 @@ test_that("the viewer learns which text layers keep clear of the scene", {
   expect_gt(length(halo), 0L)
   fixed <- panel(base + geom_text_3d(clear = FALSE) + coord_3d())
   expect_length(fixed$clear_layers, 0L)
+})
+
+test_that("tooltip lines store each distinct value once and keep missing tooltips missing", {
+  skip_on_cran()
+  skip_if_not_installed("htmlwidgets")
+  d <- data.frame(x = 1:6, y = 1, z = 1, lab = c("a", "b", NA, "a", "b", "a"))
+  p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, tooltip = lab)) + geom_point_3d() + coord_3d()
+  layer <- view_3d(p, panel = 1)$x$panels[[1L]]$layers[[1L]]
+  rows <- decode_column(layer$rows)
+  expect_identical(decode_tooltip(layer$tooltip), d$lab[rows])
+  expect_setequal(as.character(layer$tooltip[[1L]]$levels), c("a", "b"))
+  q <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d() + coord_3d()
+  lines <- view_3d(q, panel = 1)$x$panels[[1L]]$layers[[1L]]$tooltip
+  expect_length(lines[[2L]]$levels, 1L)
+  expect_identical(decode_tooltip(lines), sprintf("x: %s\ny: 1\nz: 1", d$x[decode_column(view_3d(q, panel = 1)$x$panels[[1L]]$layers[[1L]]$rows)]))
 })
