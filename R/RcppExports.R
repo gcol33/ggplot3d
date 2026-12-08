@@ -105,6 +105,18 @@ face_colour_codes_cpp <- function(red, green, blue, alpha) {
     .Call(`_ggplot3d_face_colour_codes_cpp`, red, green, blue, alpha)
 }
 
+normalise_column_cpp <- function(x, lo, hi, span) {
+    .Call(`_ggplot3d_normalise_column_cpp`, x, lo, hi, span)
+}
+
+face_means_cpp <- function(x, faces) {
+    .Call(`_ggplot3d_face_means_cpp`, x, faces)
+}
+
+corner_rows_cpp <- function(faces, edges) {
+    .Call(`_ggplot3d_corner_rows_cpp`, faces, edges)
+}
+
 parametric_grid_cpp <- function(n, closed, twist, xyz, u, v) {
     .Call(`_ggplot3d_parametric_grid_cpp`, n, closed, twist, xyz, u, v)
 }

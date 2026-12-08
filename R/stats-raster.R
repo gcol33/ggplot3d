@@ -67,8 +67,8 @@ StatSpatRaster3D <- ggplot2::ggproto("StatSpatRaster3D", StatGeometry3D,
     out <- data[rows, , drop = FALSE]
     out$.face <- rep(seq_len(nrow(triangles)), each = 3L)
     out$.corner <- rep.int(1:3, nrow(triangles))
-    out$value <- rep(rowMeans(matrix(data$value[triangles], ncol = 3L)), each = 3L)
-    out$z_mean <- rep(rowMeans(matrix(data$z[triangles], ncol = 3L)), each = 3L)
+    out$value <- rep(face_means_3d(data$value, triangles), each = 3L)
+    out$z_mean <- rep(face_means_3d(data$z, triangles), each = 3L)
     out
   }
 )

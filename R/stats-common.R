@@ -121,9 +121,9 @@ stats_corners_3d <- function(data, triangles) {
   out$.face <- rep(seq_len(nrow(triangles)), each = 3L)
   out$.corner <- rep.int(1:3, nrow(triangles))
   out$.vertex <- as.vector(t(triangles))
-  out$z_mean <- rep(rowMeans(matrix(data$z[triangles], ncol = 3L)), each = 3L)
+  out$z_mean <- rep(face_means_3d(data$z, triangles), each = 3L)
   for (name in intersect(c("density", "ndensity", "count", "se"), names(out)))
-    out[[name]] <- rep(rowMeans(matrix(data[[name]][triangles], ncol = 3L)), each = 3L)
+    out[[name]] <- rep(face_means_3d(data[[name]], triangles), each = 3L)
   out
 }
 

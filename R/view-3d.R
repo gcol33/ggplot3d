@@ -459,12 +459,16 @@ view_packet_3d <- function(packet, pre = diag(4), share_vertices = TRUE) {
   columns <- c(view_style_columns_3d(styles), view_materials_3d(styles, packet$materials),
     list(texture = textures$index - 1L))
   faces <- packet$faces
-  face_row <- match(faces$style_id, styles$style_id)
-  sheet_columns <- intersect(c("colour", "alpha_mode"), names(styles))
-  face_styles <- structure(lapply(styles[sheet_columns], `[`, face_row), names = sheet_columns,
-    row.names = c(NA_integer_, -length(face_row)), class = "data.frame")
   fill <- face_colours_3d(faces)
-  sheet <- as.integer(surface_sheets_3d(face_styles, fill, face_sheets_3d(faces), faces$layer_id, faces$opacity))
+  # Only translucent faces join a sheet.
+  sheet <- integer(length(faces$offset))
+  if (any(faces$opacity < 1)) {
+    face_row <- match(faces$style_id, styles$style_id)
+    sheet_columns <- intersect(c("colour", "alpha_mode"), names(styles))
+    face_styles <- structure(lapply(styles[sheet_columns], `[`, face_row), names = sheet_columns,
+      row.names = c(NA_integer_, -length(face_row)), class = "data.frame")
+    sheet <- as.integer(surface_sheets_3d(face_styles, fill, face_sheets_3d(faces), faces$layer_id, faces$opacity))
+  }
   packet$face_fields <- view_material_table_3d(Filter(Negate(is.null),
     list(fill = view_colour_column_3d(fill), normal = view_normals_3d(face_normals_3d(faces)))), length(faces$offset))
   packet$faces <- faces[setdiff(names(faces), c(face_normal_columns_3d, face_fill_columns_3d, "sheet"))]
@@ -555,7 +559,8 @@ view_style_columns_3d <- function(styles) {
 # A field of unit normals (rows of a matrix, NA rows for none), or NULL.
 view_normals_3d <- function(normal) {
   if (is.null(normal)) return(NULL)
-  structure(list(rows = view_normal_rows_cpp(matrix(as.double(normal), ncol = 3L))), class = "view_normals_3d")
+  if (!is.double(normal)) storage.mode(normal) <- "double"
+  structure(list(rows = view_normal_rows_cpp(normal)), class = "view_normals_3d")
 }
 
 # A colour field: RGBA rows of the distinct colours with a per-row index

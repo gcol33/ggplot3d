@@ -383,6 +383,41 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// normalise_column_cpp
+Rcpp::NumericVector normalise_column_cpp(Rcpp::NumericVector x, double lo, double hi, double span);
+RcppExport SEXP _ggplot3d_normalise_column_cpp(SEXP xSEXP, SEXP loSEXP, SEXP hiSEXP, SEXP spanSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< double >::type lo(loSEXP);
+    Rcpp::traits::input_parameter< double >::type hi(hiSEXP);
+    Rcpp::traits::input_parameter< double >::type span(spanSEXP);
+    rcpp_result_gen = Rcpp::wrap(normalise_column_cpp(x, lo, hi, span));
+    return rcpp_result_gen;
+END_RCPP
+}
+// face_means_cpp
+Rcpp::NumericVector face_means_cpp(Rcpp::NumericVector x, Rcpp::IntegerMatrix faces);
+RcppExport SEXP _ggplot3d_face_means_cpp(SEXP xSEXP, SEXP facesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type faces(facesSEXP);
+    rcpp_result_gen = Rcpp::wrap(face_means_cpp(x, faces));
+    return rcpp_result_gen;
+END_RCPP
+}
+// corner_rows_cpp
+Rcpp::IntegerVector corner_rows_cpp(Rcpp::List faces, Rcpp::IntegerMatrix edges);
+RcppExport SEXP _ggplot3d_corner_rows_cpp(SEXP facesSEXP, SEXP edgesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type faces(facesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type edges(edgesSEXP);
+    rcpp_result_gen = Rcpp::wrap(corner_rows_cpp(faces, edges));
+    return rcpp_result_gen;
+END_RCPP
+}
 // parametric_grid_cpp
 Rcpp::List parametric_grid_cpp(Rcpp::IntegerVector n, Rcpp::LogicalVector closed, Rcpp::LogicalVector twist, Rcpp::NumericMatrix xyz, Rcpp::NumericVector u, Rcpp::NumericVector v);
 RcppExport SEXP _ggplot3d_parametric_grid_cpp(SEXP nSEXP, SEXP closedSEXP, SEXP twistSEXP, SEXP xyzSEXP, SEXP uSEXP, SEXP vSEXP) {
@@ -1319,6 +1354,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_value_codes_cpp", (DL_FUNC) &_ggplot3d_value_codes_cpp, 1},
     {"_ggplot3d_row_groups_cpp", (DL_FUNC) &_ggplot3d_row_groups_cpp, 2},
     {"_ggplot3d_face_colour_codes_cpp", (DL_FUNC) &_ggplot3d_face_colour_codes_cpp, 4},
+    {"_ggplot3d_normalise_column_cpp", (DL_FUNC) &_ggplot3d_normalise_column_cpp, 4},
+    {"_ggplot3d_face_means_cpp", (DL_FUNC) &_ggplot3d_face_means_cpp, 2},
+    {"_ggplot3d_corner_rows_cpp", (DL_FUNC) &_ggplot3d_corner_rows_cpp, 2},
     {"_ggplot3d_parametric_grid_cpp", (DL_FUNC) &_ggplot3d_parametric_grid_cpp, 6},
     {"_ggplot3d_parametric_edges_cpp", (DL_FUNC) &_ggplot3d_parametric_edges_cpp, 4},
     {"_ggplot3d_parametric_bisect_cpp", (DL_FUNC) &_ggplot3d_parametric_bisect_cpp, 6},

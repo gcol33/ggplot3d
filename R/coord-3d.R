@@ -628,12 +628,8 @@ normalise_positions_3d <- function(data, panel_params) {
     range <- panel_params$ranges[[axis]]
     normal <- paste0("n", axis)
     if (normal %in% names(data)) data[[normal]] <- data[[normal]] * diff(range)
-    for (column in intersect(c(family, paste0(".cut_", axis)), names(data))) {
-      value <- as.numeric(data[[column]])
-      value[value == -Inf] <- range[1L]
-      value[value == Inf] <- range[2L]
-      data[[column]] <- (value - range[1L]) / diff(range)
-    }
+    for (column in intersect(c(family, paste0(".cut_", axis)), names(data)))
+      data[[column]] <- normalise_column_cpp(as.numeric(data[[column]]), range[1L], range[2L], diff(range))
   }
   data
 }

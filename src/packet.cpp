@@ -1,6 +1,6 @@
-// Tight loops of scene packet assembly: face normals from vertex normals,
-// compaction of the vertex rows that corners use, codes of repeated values and
-// groups of identical rows.
+// Tight loops of scene packet assembly: positions normalised to the panel
+// box, face normals from vertex normals, compaction of the vertex rows that
+// corners use, codes of repeated values and groups of identical rows.
 #include <Rcpp.h>
 #include <cmath>
 #include <cstdint>
@@ -321,4 +321,54 @@ Rcpp::List face_colour_codes_cpp(Rcpp::NumericVector red, Rcpp::NumericVector gr
     index[i] = code + 1;
   }
   return Rcpp::List::create(Rcpp::Named("index") = index, Rcpp::Named("first") = Rcpp::wrap(first));
+}
+
+// (x - lo) / span with -Inf taken as lo and Inf as hi, as positions in the
+// panel box.
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector normalise_column_cpp(Rcpp::NumericVector x, double lo, double hi, double span) {
+  const R_xlen_t n = x.size();
+  Rcpp::NumericVector out(Rcpp::no_init(n));
+  for (R_xlen_t k = 0; k < n; ++k) {
+    const double v = x[k] == R_NegInf ? lo : x[k] == R_PosInf ? hi : x[k];
+    out[k] = (v - lo) / span;
+  }
+  return out;
+}
+
+// rowMeans(matrix(x[faces], ncol = ncol(faces))): per row of `faces` the mean
+// of x at its entries (1-based, NA giving NA), summed and divided in long
+// double as rowMeans() does.
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector face_means_cpp(Rcpp::NumericVector x, Rcpp::IntegerMatrix faces) {
+  const int n = faces.nrow(), k = faces.ncol();
+  const R_xlen_t size = x.size();
+  Rcpp::NumericVector out(Rcpp::no_init(n));
+  for (int f = 0; f < n; ++f) {
+    long double sum = 0;
+    for (int c = 0; c < k; ++c) {
+      const int row = faces(f, c);
+      sum += row == NA_INTEGER || row < 1 || row > size ? NA_REAL : x[row - 1];
+    }
+    sum /= k;
+    out[f] = static_cast<double>(sum);
+  }
+  return out;
+}
+
+// c(as.vector(t(faces[[1]])), ..., as.vector(t(edges))): the rows of each
+// face matrix and then of the edge matrix, corner after corner.
+// [[Rcpp::export(rng = false)]]
+Rcpp::IntegerVector corner_rows_cpp(Rcpp::List faces, Rcpp::IntegerMatrix edges) {
+  std::vector<Rcpp::IntegerMatrix> parts;
+  for (R_xlen_t m = 0; m < faces.size(); ++m) parts.emplace_back(faces[m]);
+  parts.push_back(edges);
+  R_xlen_t total = 0;
+  for (const auto& p : parts) total += static_cast<R_xlen_t>(p.nrow()) * p.ncol();
+  Rcpp::IntegerVector out(Rcpp::no_init(total));
+  R_xlen_t at = 0;
+  for (const auto& p : parts)
+    for (int r = 0; r < p.nrow(); ++r)
+      for (int c = 0; c < p.ncol(); ++c) out[at++] = p(r, c);
+  return out;
 }

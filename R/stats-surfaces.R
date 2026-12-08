@@ -241,8 +241,8 @@ StatRidgeline3D <- ggplot2::ggproto("StatRidgeline3D", StatGeometry3D,
     tri <- tri[nondegenerate_triangles_3d(vertices, tri), , drop = FALSE]
     out <- vertices[as.vector(t(tri)), , drop = FALSE]
     out$.face <- rep(seq_len(nrow(tri)), each = 3L); out$.corner <- rep.int(1:3, nrow(tri))
-    out$.vertex <- as.vector(t(tri)); out$z_mean <- rep(rowMeans(matrix(vertices$z[tri], ncol = 3L)), each = 3L)
-    out$density <- rep(rowMeans(matrix(vertices$density[tri], ncol = 3L)), each = 3L)
+    out$.vertex <- as.vector(t(tri)); out$z_mean <- rep(face_means_3d(vertices$z, tri), each = 3L)
+    out$density <- rep(face_means_3d(vertices$density, tri), each = 3L)
     out
   }
 )

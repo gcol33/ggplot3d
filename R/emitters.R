@@ -426,15 +426,16 @@ styles_3d <- function(data, rows, kinds, params, fill = NULL) {
                    hjust = 0.5, vjust = 0.5, angle = 0, stroke = 0.5)
   # Label boxes behind text: padding and corner radius in mm, border colour.
   # Halo around text: colour and radius (bg.colour and bg.r aesthetics).
+  if (length(kinds) != length(rows)) kinds <- rep_len(kinds, length(rows))
   extra <- c(intersect(c("label_padding", "label_r", "border_colour"), names(data)), intersect(c("bg.colour", "bg.r"), names(data)))
   given <- c(intersect(names(defaults), names(data)), extra)
   values <- stats::setNames(lapply(given, function(name) data[[name]][rows]), given)
   if (!is.null(fill)) values$fill <- fill
   # Primitives of one kind with the same aesthetics share their paint, so it
   # is worked out once per distinct combination, at its first primitive.
-  inputs <- row_groups_3d(c(unname(values), list(rep_len(kinds, length(rows)))))
+  inputs <- row_groups_3d(c(unname(values), list(kinds)))
   first <- inputs$first
-  kinds <- rep_len(kinds, length(rows))[first]
+  kinds <- kinds[first]
   styles <- data.frame(style_id = seq_along(first))
   for (name in names(defaults)) styles[[name]] <- if (name %in% names(values)) values[[name]][first] else rep(defaults[[name]], length(first))
   # Classed labels (factors, dates) are drawn by their printed value, as grid's as.graphicsAnnot() does.
@@ -575,14 +576,17 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
   tables <- list()
   for (kind in unique(kinds)) {
     i <- which(kinds == kind)
-    style <- material$index[i]
-    tables[[kind]] <- list(primitive_id = i, layer_id = data$.layer[rows[i]],
-      source_row = as.integer(data$.source[rows[i]]), style_id = style, offset = offsets[i], count = counts[i],
-      partition = rep.int(if (identical(params$occlusion, "overlay")) 2L else 1L, length(i)), opacity = material$opacity[i])
+    # A packet of one kind takes every primitive, in order.
+    every <- length(i) == length(kinds)
+    pick <- function(x) if (every) x else x[i]
+    style <- pick(material$index)
+    tables[[kind]] <- list(primitive_id = i, layer_id = data$.layer[pick(rows)],
+      source_row = as.integer(data$.source[pick(rows)]), style_id = style, offset = pick(offsets), count = pick(counts),
+      partition = rep.int(if (identical(params$occlusion, "overlay")) 2L else 1L, length(i)), opacity = pick(material$opacity))
     if (kind == "faces") {
-      if (!is.null(texture)) tables[[kind]]$coverage_opaque <- material$coverage_opaque[i]
-      if (!is.null(normals)) tables[[kind]][face_normal_columns_3d] <- lapply(normals, `[`, i)
-      tables[[kind]] <- c(tables[[kind]], face_fill_table_3d(material$face_fill[i], alpha = FALSE))
+      if (!is.null(texture)) tables[[kind]]$coverage_opaque <- pick(material$coverage_opaque)
+      if (!is.null(normals)) tables[[kind]][face_normal_columns_3d] <- lapply(normals, pick)
+      tables[[kind]] <- c(tables[[kind]], face_fill_table_3d(pick(material$face_fill), alpha = FALSE))
       if (!is.null(sheets)) tables[[kind]]$sheet <- sheets[i]
     }
     if (kind == "polylines") {
@@ -675,14 +679,14 @@ packet_from_faces_edges_3d <- function(data, faces, edges, params, panel_params,
   }
   if (is.null(params$texture) && !".band_fill" %in% names(data)) {
     painted <- if (is.null(fill)) lapply(faces, function(f) !is.na(data$fill[f[, 1L]])) else lapply(fill, Negate(is.na))
-    faces <- Map(function(f, keep) f[keep, , drop = FALSE], faces, painted)
-    if (!is.null(fill)) fill <- Map(`[`, fill, painted)
+    faces <- Map(function(f, keep) if (all(keep)) f else f[keep, , drop = FALSE], faces, painted)
+    if (!is.null(fill)) fill <- Map(function(x, keep) if (all(keep)) x else x[keep], fill, painted)
   }
   stroked <- !is.na(data$colour[edges[, 1L]])
   edges <- edges[stroked, , drop = FALSE]
   counts <- unlist(lapply(faces, function(f) rep.int(ncol(f), nrow(f))), use.names = FALSE)
   if (!is.null(fill)) fill <- c(unlist(fill, use.names = FALSE), if (is.null(edge_fill)) data$fill[edges[, 1L]] else edge_fill[stroked])
-  packet_from_primitives_3d(data, c(unlist(lapply(faces, function(f) as.vector(t(f))), use.names = FALSE), as.vector(t(edges))),
+  packet_from_primitives_3d(data, corner_rows_cpp(faces, edges),
     c(rep("faces", length(counts)), rep("polylines", nrow(edges))), params, panel_params$panel_id,
     c(counts, rep.int(2L, nrow(edges))), fill)
 }

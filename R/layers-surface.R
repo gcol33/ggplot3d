@@ -204,9 +204,9 @@ surface_corner_table_3d <- function(data, triangles, face, shading) {
   out <- structure(out, class = "data.frame", row.names = .set_row_names(length(rows)))
   out$.face <- rep(face, each = 3L)
   out$.corner <- rep.int(1:3, nrow(triangles))
-  out$z_mean <- rep(rowMeans(matrix(data$z[triangles], ncol = 3L)), each = 3L)
+  out$z_mean <- rep(face_means_3d(data$z, triangles), each = 3L)
   face_fill_samples_3d(out, out$.face, shading,
-    rep(rowMeans(matrix(data$fill[triangles], ncol = 3L)), each = 3L))
+    rep(face_means_3d(data$fill, triangles), each = 3L))
 }
 
 # Grid surfaces leave the stat as vertex rows. corner_rows() turns them into
@@ -264,13 +264,13 @@ emit_surface_3d <- function(data, params, panel_params) {
   vertex_rows <- surface_vertex_rows_3d(data)
   if (vertex_rows) {
     faces <- surface_vertex_faces_3d(data)$faces
-    faces <- faces[rowSums(matrix(valid[faces], ncol = 3L)) == 3L, , drop = FALSE]
+    if (!all(valid)) faces <- faces[rowSums(matrix(valid[faces], ncol = 3L)) == 3L, , drop = FALSE]
   } else faces <- surface_corner_faces_3d(data, valid)
   fill <- NULL
   value <- data$.fill_value %or3d% if (is.numeric(data$fill)) data$fill
   banded <- "fill" %in% names(params$.band_scales) && ".band_fill" %in% names(data)
   if (vertex_rows && !identical(params$shading, "smooth") && !is.null(value) && !banded) {
-    average <- rowMeans(matrix(value[faces], ncol = 3L))
+    average <- face_means_3d(value, faces)
     scale <- params$.key_context$fill_scale
     fill <- if (is.null(scale)) average else scale$map(average)
   }
@@ -305,11 +305,12 @@ surface_corner_faces_3d <- function(data, valid) {
 # interpolated across the face from its corner colours, and the materials
 # named in per_face, which the caller gives per face.
 check_face_materials_3d <- function(data, rows, face, params, label, per_face = character()) {
-  same <- face[-1L] == face[-length(face)]
+  same <- NULL
   for (name in intersect(c("fill", "colour", "alpha", "linewidth", "linetype"), names(data))) {
     if (paste0(".band_", name) %in% names(data) || name %in% per_face) next
     if (name == "fill" && identical(params$shading, "smooth")) next
     if (constant_column_3d(data[[name]])) next
+    if (is.null(same)) same <- face[-1L] == face[-length(face)]
     value <- data[[name]][rows]
     a <- value[-1L]; b <- value[-length(value)]
     # Neighbours differ as match() tells values apart: NA equals NA, NaN only NaN.

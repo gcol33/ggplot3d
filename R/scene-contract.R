@@ -67,7 +67,8 @@ face_fill_table_3d <- function(fill, alpha = TRUE) {
 # for faces without fill.
 face_colours_3d <- function(faces, rows = seq_along(faces$offset)) {
   if (is.null(faces$red)) return(rep(NA_character_, length(rows)))
-  pick <- function(x) as.double(x[rows])
+  every <- missing(rows)
+  pick <- function(x) as.double(if (every) x else x[rows])
   codes <- face_colour_codes_cpp(pick(faces$red), pick(faces$green), pick(faces$blue),
     if (is.null(faces$alpha)) NULL else pick(faces$alpha))
   first <- rows[codes$first]

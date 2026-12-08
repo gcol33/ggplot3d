@@ -11,7 +11,7 @@ stats_triangle_rows_3d <- function(data, triangles) {
   rows <- as.vector(t(triangles))
   out <- data[rows, , drop = FALSE]
   out$.face <- rep(seq_len(nrow(triangles)), each = 3L); out$.corner <- rep.int(1:3, nrow(triangles))
-  out$.vertex <- rows; out$z_mean <- rep(rowMeans(matrix(data$z[triangles], ncol = 3L)), each = 3L)
+  out$.vertex <- rows; out$z_mean <- rep(face_means_3d(data$z, triangles), each = 3L)
   if (!is.null(data$.source)) out$.origin <- data$.source[rows]
   out
 }

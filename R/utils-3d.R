@@ -81,6 +81,14 @@ row_groups_3d <- function(columns) {
   row_groups_cpp(Filter(Negate(is.null), columns), n)
 }
 
+# rowMeans(matrix(x[faces], ncol = ncol(faces))) for a numeric or logical x
+# and a matrix of row indices, one face per row.
+face_means_3d <- function(x, faces) {
+  if (!is.numeric(x) && !is.logical(x)) stop("'x' must be numeric", call. = FALSE)
+  if (!is.integer(faces)) storage.mode(faces) <- "integer"
+  face_means_cpp(as.double(x), faces)
+}
+
 # unique(x) as `values` and match(x, values) as `index`.
 value_codes_3d <- function(x) {
   if (is.atomic(x) && typeof(x) %in% c("logical", "integer", "double", "character")) {

@@ -48,10 +48,13 @@ view_panel_layers_3d <- function(tables, panel_id) {
     here <- which(as.integer(t$panel) == panel_id)
     if (!length(here)) return(NULL)
     rows <- if (is.null(t$rows)) seq_along(here) else as.integer(t$rows[here])
-    keep <- here[!duplicated(rows)]
-    rows <- rows[!duplicated(rows)]
-    list(layer = i, rows = as.integer(rows), key = if (is.null(t$key)) NULL else I(t$key[keep]),
-      tooltip = if (is.null(t$text)) NULL else lapply(t$text, function(line) {line$index <- line$index[keep]; line}),
+    first <- !duplicated(rows)
+    # Every row of the table, each once: the columns stay as they are.
+    every <- all(first) && length(here) == length(t$panel)
+    pick <- function(x) if (every) x else x[here[first]]
+    if (!every) rows <- rows[first]
+    list(layer = i, rows = as.integer(rows), key = if (is.null(t$key)) NULL else I(pick(t$key)),
+      tooltip = if (is.null(t$text)) NULL else lapply(t$text, function(line) {line$index <- pick(line$index); line}),
       crosstalk = t$crosstalk)
   })
   Filter(Negate(is.null), out)
@@ -108,7 +111,14 @@ view_tooltip_text_3d <- function(lines, j) {
 view_tooltip_column_3d <- function(lines) {
   if (is.null(lines)) return(NULL)
   lapply(lines, function(line) list(label = line$label, levels = I(line$levels),
-    index = view_column_3d(ifelse(is.na(line$index), -1L, line$index - 1L))))
+    index = view_column_3d(view_missing_index_3d(line$index))))
+}
+
+# 0-based indices with -1 for NA.
+view_missing_index_3d <- function(index) {
+  out <- index - 1L
+  out[is.na(out)] <- -1L
+  out
 }
 
 view_aes_value_3d <- function(quo, aesthetic, d, input, rows, built) {
