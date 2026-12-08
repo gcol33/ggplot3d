@@ -70,38 +70,104 @@
     return bytes;
   }
 
-  // Materials arrive as one columnar table: per field a constant, a float32
-  // column of fixed width, or a list of rows. Rows become plain objects once.
-  function materialRows(t) {
-    if (Array.isArray(t)) return t;
-    const rows = Array.from({length: t.n}, () => ({}));
-    Object.keys(t.columns).forEach(key => {
-      const c = t.columns[key];
-      if ('const' in c) {
-        // Constant and dictionary values are shared, frozen arrays.
-        const v = Array.isArray(c.const) ? Object.freeze(c.const) : c.const;
-        rows.forEach(r => { r[key] = v; });
-      } else if (c.dictionary) {
-        const index = column(c.index);
-        const values = c.dictionary.map(v => Array.isArray(v) ? Object.freeze(v) : v);
-        rows.forEach((r, i) => { r[key] = values[index[i]]; });
-      } else if (c.type === 'oct16') {
-        // Octahedral unit vectors as int16 pairs.
-        const q = new Int16Array(columnBytes(c).buffer);
-        rows.forEach((r, i) => {
-          let x = q[2*i]/32767, y = q[2*i+1]/32767;
-          const z = 1-Math.abs(x)-Math.abs(y);
-          if (z < 0) { const fx = (1-Math.abs(y))*(x >= 0 ? 1 : -1), fy = (1-Math.abs(x))*(y >= 0 ? 1 : -1); x = fx; y = fy; }
-          const l = Math.hypot(x, y, z); r[key] = [x/l, y/l, z/l];
-        });
-      } else if (c.b64 != null || c.bytes) {
-        const x = column(c), w = c.width;
-        rows.forEach((r, i) => { r[key] = w === 1 ? x[i] : Array.from(x.subarray(i*w, i*w+w)); });
-      } else if (c.rows) {
-        rows.forEach((r, i) => { r[key] = c.rows[i]; });
+  // Materials arrive as one columnar table: per field a constant, a
+  // dictionary, a float32 column of fixed width, octahedral unit vectors or
+  // a list of rows. Fields are read per row on demand: `get` returns the
+  // value (constant and dictionary arrays are shared and frozen), `read`
+  // copies a vector into a caller's array, and `row` builds the plain object
+  // of a row once, for primitives that hold their material.
+  const CONSTANT = 0, DICTIONARY = 1, OCTAHEDRAL = 2, NUMBERS = 3, LIST = 4;
+  class MaterialTable {
+    constructor(t) {
+      this.list = Array.isArray(t) ? t : null;
+      this.n = this.list ? t.length : t.n;
+      this.rows = this.list || new Array(this.n);
+      this.fields = new Map();
+      if (this.list) return;
+      // Every field has the same shape: its kind, the per-row data and the
+      // shared values.
+      const field = (kind, data, values, width = 1) => ({kind, data, values, width});
+      const freeze = v => Array.isArray(v) ? Object.freeze(v) : v;
+      Object.keys(t.columns).forEach(key => {
+        const c = t.columns[key];
+        if ('const' in c) this.fields.set(key, field(CONSTANT, null, freeze(c.const)));
+        else if (c.dictionary) this.fields.set(key, field(DICTIONARY, column(c.index), c.dictionary.map(freeze)));
+        else if (c.type === 'oct16') this.fields.set(key, field(OCTAHEDRAL, new Int16Array(columnBytes(c).buffer), null, 3));
+        else if (c.b64 != null || c.bytes) this.fields.set(key, field(NUMBERS, column(c), null, c.width));
+        else if (c.rows) this.fields.set(key, field(LIST, c.rows, null));
+      });
+    }
+    get(key, i) {
+      if (this.list) return this.list[i][key];
+      const f = this.fields.get(key);
+      if (!f) return undefined;
+      switch (f.kind) {
+        case CONSTANT: return f.values;
+        case DICTIONARY: return f.values[f.data[i]];
+        case LIST: return f.data[i];
+        case NUMBERS: if (f.width === 1) return f.data[i];
       }
-    });
-    return rows;
+      return this.read(key, i, new Array(f.width));
+    }
+    // Copies the vector field `key` of row i into the first entries of
+    // `out`; null when absent.
+    read(key, i, out) {
+      const f = this.list ? null : this.fields.get(key);
+      if (f && f.kind === OCTAHEDRAL) {
+        // Octahedral unit vectors as int16 pairs.
+        const q = f.data;
+        let x = q[2*i]/32767, y = q[2*i+1]/32767;
+        const z = 1-Math.abs(x)-Math.abs(y);
+        if (z < 0) { const fx = (1-Math.abs(y))*(x >= 0 ? 1 : -1), fy = (1-Math.abs(x))*(y >= 0 ? 1 : -1); x = fx; y = fy; }
+        const l = Math.sqrt(x*x+y*y+z*z); out[0] = x/l; out[1] = y/l; out[2] = z/l;
+        return out;
+      }
+      if (f && f.kind === NUMBERS) {
+        const w = f.width, d = f.data;
+        for (let k = 0; k < w; k++) out[k] = d[i*w+k];
+        return out;
+      }
+      const v = this.get(key, i);
+      if (v == null) return null;
+      for (let k = 0; k < v.length; k++) out[k] = v[k];
+      return out;
+    }
+    // Whether any of the fields `keys` can differ between rows.
+    varies(keys) {
+      return !!this.list || keys.some(key => { const f = this.fields.get(key); return f !== undefined && f.kind !== CONSTANT; });
+    }
+    row(i) {
+      let r = this.rows[i];
+      if (r) return r;
+      r = {};
+      this.fields.forEach((f, key) => { r[key] = this.get(key, i); });
+      return (this.rows[i] = r);
+    }
+  }
+
+  // Input rows of one layer: the unique source rows that carry a selection
+  // key and tooltip. Rows without a key are keyed "<layer>:<row>". A source
+  // row is found at its own position when the rows run 1, 2, ..., else by a
+  // map built on first use.
+  class LayerRows {
+    constructor(l) {
+      this.layer = l.layer; this.rows = column(l.rows); this.keys = l.key == null ? null : arr(l.key);
+      this.tips = arr(l.tooltip); this.crosstalk = !!l.crosstalk; this.map = null;
+    }
+    index(source) {
+      if (this.rows[source-1] === source) return source-1;
+      if (!this.map) { this.map = new Map(); this.rows.forEach((r, j) => this.map.set(r, j)); }
+      return this.map.get(source);
+    }
+    key(j) { return !this.keys ? this.layer+':'+this.rows[j] : this.keys[j] == null ? null : String(this.keys[j]); }
+    tooltip(j) { return this.tips[j] == null ? null : String(this.tips[j]); }
+  }
+
+  // Selection key, tooltip and crosstalk link of a primitive of view V, or
+  // null for furniture and primitives without an input row.
+  function identity(V, p) {
+    const entry = p.furniture ? undefined : V.layers.get(p.layer), j = entry ? entry.index(p.source) : undefined;
+    return j === undefined ? null : {key: entry.key(j), tooltip: entry.tooltip(j), crosstalk: entry.crosstalk};
   }
 
   function cameraBasis(c, vp, framing) {
@@ -791,6 +857,22 @@
     data() { return this.u8.subarray(0, this.count*this.stride); }
   }
 
+  // Growable element indices of one primitive kind.
+  class Indices {
+    constructor(capacity = 256) { this.data = new Uint32Array(capacity); this.length = 0; }
+    reserve(n) {
+      if (this.length+n <= this.data.length) return;
+      const data = new Uint32Array(Math.max(2*this.data.length, this.length+n));
+      data.set(this.data.subarray(0, this.length)); this.data = data;
+    }
+    push() {
+      const n = arguments.length;
+      this.reserve(n);
+      for (let k = 0; k < n; k++) this.data[this.length++] = arguments[k];
+    }
+    array() { return this.data.slice(0, this.length); }
+  }
+
   function bindAttributes(gl, vertices, start = 0, divisor = 0) {
     vertices.attrs.forEach((a, loc) => {
       const offset = a.offset+start*vertices.stride;
@@ -801,10 +883,27 @@
     });
   }
 
-  // A face of a packet: its corners stay in the packet's columns, and
-  // `points` reads them on demand unless set (glyph faces set them).
+  // A face of a packet, row `row` of its face table: its fields and corners
+  // stay in the packet's columns and are read on demand. `points` can be
+  // set (glyph faces set them), `partition` too (furniture sets it).
   class Face {
-    constructor(packet, cornerStart, cornerCount) { this.packet = packet; this.cornerStart = cornerStart; this.cornerCount = cornerCount; this.ownPoints = null; }
+    constructor(packet, row, furniture) {
+      this.packet = packet; this.row = row; this.furniture = furniture;
+      this.partition = packet.faces.partition[row]; this.ownPoints = null; this.glyph = undefined;
+      this.index = 0; this.vertexStart = 0; this.vertexCount = 0; this.elementStart = 0; this.elementCount = 0;
+      this.skip = false; this.hidden = false; this.dimmed = false; this.translucent = false;
+    }
+    get kind() { return FACE; }
+    get table() { return this.packet.faces; }
+    get cornerStart() { return this.packet.faces.offset[this.row]-1; }
+    get cornerCount() { return this.packet.faces.count[this.row]; }
+    get style() { return this.packet.faces.style_id[this.row]-1; }
+    get material() { return this.packet.materials.row(this.style); }
+    get opacity() { return this.packet.faces.opacity[this.row]; }
+    get primitiveId() { return this.packet.faces.primitive_id[this.row]; }
+    get layer() { return this.packet.faces.layer_id[this.row]; }
+    get source() { return this.packet.faces.source_row[this.row]; }
+    get sheet() { return this.packet.face_sheet[this.row] || 0; }
     get points() {
       if (this.ownPoints) return this.ownPoints;
       const P = this.packet, out = [];
@@ -821,8 +920,8 @@
     ['vertices','corners','faces','polylines','markers','text','footprints','footprint_vertices','quadrics'].forEach(name => {
       if (packet[name]) Object.keys(packet[name]).forEach(key => { packet[name][key] = column(packet[name][key]); });
     });
-    packet.materials = materialRows(packet.materials);
-    const sheet = packet.face_sheet = column(packet.face_sheet);
+    const materials = packet.materials = packet.materials instanceof MaterialTable ? packet.materials : new MaterialTable(packet.materials);
+    packet.face_sheet = column(packet.face_sheet);
     const vx = packet.vertices.x, vy = packet.vertices.y, vz = packet.vertices.z, corner = packet.corners.vertex;
     // Optional corner normals and encoded colours of smooth layers.
     const cornerColumns = names => names.every(n => packet.corners[n]) ? names.map(n => packet.corners[n]) : null;
@@ -833,12 +932,10 @@
     ['faces', 'polylines', 'markers', 'text'].forEach((name, kind) => {
       const t = packet[name];
       for (let i = 0; i < t.offset.length; i++) {
-        const material = packet.materials[t.style_id[i]-1];
-        if (material.anchor) continue;
+        const style = t.style_id[i]-1;
+        if (materials.get('anchor', style)) continue;
         if (kind === FACE) {
-          const p = new Face(packet, t.offset[i]-1, t.count[i]);
-          Object.assign(p, {kind, material, opacity: t.opacity[i], partition: t.partition[i], furniture, row: i, table: t,
-            primitiveId: t.primitive_id[i], layer: t.layer_id[i], source: t.source_row[i], sheet: sheet[i] || 0});
+          const p = new Face(packet, i, furniture);
           if (glyphs.size) {
             const glyph = [];
             for (let j = 0; j < p.cornerCount; j++) glyph.push(glyphs.get(corner[p.cornerStart+j]));
@@ -852,7 +949,7 @@
           const v = corner[t.offset[i]+j-1]-1;
           points.push([vx[v], vy[v], vz[v]]); glyph.push(glyphs.get(v+1));
         }
-        const p = {kind, points, material, opacity: t.opacity[i], partition: t.partition[i], furniture, row: i, table: t, packet,
+        const p = {kind, points, style, material: materials.row(style), opacity: t.opacity[i], partition: t.partition[i], furniture, row: i, table: t, packet,
           primitiveId: t.primitive_id[i], layer: t.layer_id[i], source: t.source_row[i], sheet: 0};
         if (glyph.some(Boolean)) p.glyph = glyph;
         result.push(p);
@@ -866,7 +963,8 @@
       const toBox = Array.from(q.to_box.subarray(16*i, 16*i+16)), toLocal = Array.from(q.to_local.subarray(16*i, 16*i+16));
       const kind = q.kind[i], ratio = kind === 3 ? q.radius_ratio[i] : 1, z = kind === 1 ? 0 : 0.5;
       const w = z*toBox[11]+toBox[15];
-      result.push({kind: QUADRIC, toBox, toLocal, material: packet.materials[q.style_id[i]-1], opacity: q.opacity[i],
+      const style = q.style_id[i]-1;
+      result.push({kind: QUADRIC, toBox, toLocal, style, material: materials.row(style), opacity: q.opacity[i],
         shape: [kind, ratio, kind !== 1 && q.cap_0[i] === 1 ? 1 : 0, kind !== 1 && q.cap_1[i] === 1 && ratio > 0 ? 1 : 0],
         points: [[0, 1, 2].map(k => (z*toBox[8+k]+toBox[12+k])/w)],
         partition: q.partition[i], furniture, row: i, table: q, packet, primitiveId: q.primitive_id[i],
@@ -878,15 +976,18 @@
   // Writes the corners of face p into the FACE vertex buffer V: position,
   // the corner normal where all three components are finite (else the face
   // normal: the material's, or that of the first three corners), the corner
-  // colour likewise (with the face's alpha), and texture coordinates when
-  // the material has a texture layer.
+  // colour likewise (else the face's paint `colour`; always its alpha), and
+  // texture coordinates when the material has a texture layer.
   const finite3 = (cols, c) => cols && Number.isFinite(cols[0][c]) && Number.isFinite(cols[1][c]) && Number.isFinite(cols[2][c]);
-  function faceVertices(V, p, id, clip, materialRow) {
-    const P = p.packet, m = p.material, vx = P.vertices.x, vy = P.vertices.y, vz = P.vertices.z, corner = P.corners.vertex;
+  const faceFill = [0, 0, 0, 0], faceNormal = [0, 0, 0];
+  function faceVertices(V, p, id, clip, materialRow, colour) {
+    const P = p.packet, M = P.materials, s = p.style, vx = P.vertices.x, vy = P.vertices.y, vz = P.vertices.z, corner = P.corners.vertex;
     const N = P.cornerNormal, C = P.cornerColour, U = P.cornerUv, n = p.cornerCount, c0 = p.cornerStart;
-    const layer = m.texture >= 0 ? m.texture : -1, under = m.fill[3] > 0 ? 1 : 0, colour = p.colour;
+    const texture = M.get('texture', s), layer = texture >= 0 ? texture : -1, under = M.read('fill', s, faceFill)[3] > 0 ? 1 : 0;
+    const shade = M.get('shade', s) ? 1 : 0, vertex = M.get('vertex', s) ? 1 : 0;
+    const normal = M.read('normal', s, faceNormal);
     let fx, fy, fz;
-    if (m.normal) { fx = m.normal[0]; fy = m.normal[1]; fz = m.normal[2]; }
+    if (normal) { fx = normal[0]; fy = normal[1]; fz = normal[2]; }
     else {
       const a = corner[c0]-1, b = corner[c0+1]-1, d = corner[c0+2]-1;
       const ux = vx[b]-vx[a], uy = vy[b]-vy[a], uz = vz[b]-vz[a], wx = vx[d]-vx[a], wy = vy[d]-vy[a], wz = vz[d]-vz[a];
@@ -905,7 +1006,7 @@
       else { u8[o] = unit(colour[0]); u8[o+1] = unit(colour[1]); u8[o+2] = unit(colour[2]); }
       u8[o+3] = unit(colour[3]);
       u32[(row+A.aId.offset) >> 2] = id;
-      o = row+A.aFlags.offset; u8[o] = m.shade ? 1 : 0; u8[o+1] = clip; u8[o+2] = m.vertex ? 1 : 0; u8[o+3] = 0;
+      o = row+A.aFlags.offset; u8[o] = shade; u8[o+1] = clip; u8[o+2] = vertex; u8[o+3] = 0;
       u32[(row+A.aMaterialRow.offset) >> 2] = materialRow;
       o = (row+A.aTexture.offset) >> 2;
       const uv = layer >= 0 && U && Number.isFinite(U[0][c]) && Number.isFinite(U[1][c]);
@@ -913,11 +1014,19 @@
     }
   }
 
-  // Paint colour of a primitive before lighting and selection.
-  function baseColour(p) {
-    const m = p.material;
-    const c = p.kind === FACE || p.kind === QUADRIC ? m.fill : (p.kind === MARKER || p.kind === DISC) && Number(m.shape) >= 21 ? m.fill : m.colour;
-    return [c[0], c[1], c[2], c[3] > 0 || (p.kind === FACE && m.texture >= 0) ? p.opacity : 0];
+  // Scratch paint colour of the per-primitive loops.
+  const paint = [0, 0, 0, 0];
+
+  // Paint colour of a primitive before lighting and selection, written into
+  // `out` (a new array by default): the fill of faces, quadrics and filled
+  // marker shapes, else the colour, with the primitive's opacity as alpha
+  // where the paint is visible (or the face textured) and 0 elsewhere.
+  function paintOf(p, out = [0, 0, 0, 0]) {
+    const M = p.packet.materials, s = p.style, k = p.kind;
+    const filled = k === FACE || k === QUADRIC || ((k === MARKER || k === DISC) && Number(M.get('shape', s)) >= 21);
+    M.read(filled ? 'fill' : 'colour', s, out);
+    out[3] = out[3] > 0 || (k === FACE && M.get('texture', s) >= 0) ? p.opacity : 0;
+    return out;
   }
 
   // GPU geometry of one panel. Primitive i (0-based) carries pick id i+1;
@@ -979,29 +1088,40 @@
       if (p.kind === MARKER && p.packet.footprints.kind[p.packet.markers.footprint_id[p.row]-1] === 1) p.kind = DISC;
     });
     const vertices = {}, elements = {};
-    KINDS.forEach(k => { vertices[k] = new Vertices(LAYOUTS[k]); elements[k] = []; });
-    let faceCorners = 0;
-    prims.forEach(p => { if (p.kind === FACE) faceCorners += p.cornerCount; });
+    KINDS.forEach(k => { vertices[k] = new Vertices(LAYOUTS[k]); elements[k] = new Indices(); });
+    let faceCorners = 0, faceIndices = 0;
+    prims.forEach(p => { if (p.kind === FACE) { faceCorners += p.cornerCount; faceIndices += 3*Math.max(0, p.cornerCount-2); } });
     vertices[FACE].allocate(Math.max(256, faceCorners));
+    elements[FACE].reserve(faceIndices);
     // Rows are found by the identity of the six arrays (shared when a field
     // is constant over the packet), then by their values.
     const materialRows = [], materialIndex = new Map(), materialOf = new Map();
     const MATERIAL_FIELDS = ['material', 'material2', 'style', 'style_a', 'style_b', 'emission'];
-    const materialRow = m => {
+    const fieldValues = new Array(MATERIAL_FIELDS.length);
+    const materialRow = (M, s) => {
       let node = materialOf;
-      for (const f of MATERIAL_FIELDS) {
-        const v = m[f] === undefined ? null : m[f];
+      for (let k = 0; k < MATERIAL_FIELDS.length; k++) {
+        const v = fieldValues[k] = M.get(MATERIAL_FIELDS[k], s) ?? null;
         let next = node.get(v);
         if (!next) node.set(v, next = new Map());
         node = next;
       }
       if (node.has('row')) return node.get('row');
-      const values = [m.material || [1, 1, 0, 10], m.material2 || [1, -1, 0, 0], m.style || [0, 0, 0, 0],
-        m.style_a || [0, 0, 0, 0], m.style_b || [0, 0, 0, 0], (m.emission || [0, 0, 0]).concat(0)];
+      const [material, material2, style, styleA, styleB, emission] = fieldValues;
+      const values = [material || [1, 1, 0, 10], material2 || [1, -1, 0, 0], style || [0, 0, 0, 0],
+        styleA || [0, 0, 0, 0], styleB || [0, 0, 0, 0], (emission || [0, 0, 0]).concat(0)];
       const key = values.join(';');
       if (!materialIndex.has(key)) { materialIndex.set(key, materialRows.length); materialRows.push(values); }
       node.set('row', materialIndex.get(key));
       return materialIndex.get(key);
+    };
+    // A packet whose six fields are constant has one row for all its faces.
+    const packetRow = new Map();
+    const faceMaterialRow = p => {
+      const M = p.packet.materials;
+      let r = packetRow.get(M);
+      if (r === undefined) packetRow.set(M, r = M.varies(MATERIAL_FIELDS) ? null : materialRow(M, p.style));
+      return r === null ? materialRow(M, p.style) : r;
     };
     const dashes = [], dashRows = new Map(), dashed = [];
     const dashRow = pattern => {
@@ -1010,24 +1130,24 @@
       return dashRows.get(key);
     };
     prims.forEach((p, i) => {
-      p.index = i; p.colour = baseColour(p);
+      p.index = i;
       const id = p.furniture ? 0 : i+1, clip = p.furniture || (p.kind === QUADRIC && p.table.clip_data && !p.table.clip_data[p.row]) ? 0 : 1, V = vertices[p.kind], E = elements[p.kind];
       p.vertexStart = V.count; p.elementStart = E.length;
-      if (p.colour[3] <= 0 && p.kind !== TEXT) { p.skip = true; }
+      if (p.kind !== TEXT && paintOf(p, paint)[3] <= 0) { p.skip = true; }
       else if (p.kind === FACE && p.cornerCount >= 3) {
-        faceVertices(V, p, id, clip, materialRow(p.material));
+        faceVertices(V, p, id, clip, faceMaterialRow(p), paint);
         for (let j = 1; j < p.cornerCount-1; j++) E.push(p.vertexStart, p.vertexStart+j, p.vertexStart+j+1);
       } else if (p.kind === STROKE && !['blank', '0'].includes(String(p.material.linetype))) {
         const t = p.table, width = t.width_mm[p.row] || p.material.width_mm;
         const lineCap = [0, 2, 1][t.cap[p.row]] || 0, join = t.join[p.row] === 0 ? 2 : 0;
         const pattern = arr(p.material.dash).filter(Number.isFinite), row = pattern.length ? dashRow(pattern)+1 : 0;
-        const segments = [];
+        const segments = [], colour = paintOf(p);
         for (let j = 1; j < p.points.length; j++) {
           const a = p.points[j-1], b = p.points[j];
           const caps = [j === 1 ? lineCap : join, j === p.points.length-1 ? lineCap : join];
           const start = V.count;
           [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([side, end]) =>
-            V.add({aA: a, aB: b, aCorner: [side, end, caps[0], caps[1]], aWidth: [width], aColour: p.colour, aId: id, aFlags: [0, clip, row, 0]}));
+            V.add({aA: a, aB: b, aCorner: [side, end, caps[0], caps[1]], aWidth: [width], aColour: colour, aId: id, aFlags: [0, clip, row, 0]}));
           E.push(start, start+1, start+2, start+2, start+1, start+3);
           segments.push(start);
         }
@@ -1036,7 +1156,7 @@
         const b = p.toBox, l = p.toLocal;
         V.add({aBox0: b.slice(0, 4), aBox1: b.slice(4, 8), aBox2: b.slice(8, 12), aBox3: b.slice(12, 16),
           aLocal0: l.slice(0, 4), aLocal1: l.slice(4, 8), aLocal2: l.slice(8, 12), aLocal3: l.slice(12, 16), aShape: p.shape,
-          aColour: p.colour, aId: id, aFlags: [p.material.shade ? 1 : 0, clip, 0, 0], aState: [1],
+          aColour: paintOf(p), aId: id, aFlags: [p.material.shade ? 1 : 0, clip, 0, 0], aState: [1],
           aMaterial: p.material.material || [1, 1, 0, 10], aMaterial2: p.material.material2 || [1, -1, 0, 0], aEmission: p.material.emission || [0, 0, 0]});
         E.push(p.vertexStart);
       } else if (p.kind === MARKER || p.kind === DISC) {
@@ -1066,7 +1186,7 @@
         return {name, buffer: b, values};
       });
       gl.bindVertexArray(null);
-      const all = new Uint32Array(elements[k]);
+      const all = elements[k].array();
       scene.kinds[k] = {vao, buffer, streams, elements: all, count: V.count, vertices: V, instanced: INSTANCED.has(k),
         states: streams.length ? streams[0].values : new Float32Array(V.count).fill(1),
         fixed: gl.createBuffer(), frame: gl.createBuffer(), fixedRanges: [[0, 0], [0, 0], [0, 0]],
@@ -1146,13 +1266,13 @@
     const fp = p.packet.footprints, i = p.packet.markers.footprint_id[p.row]-1;
     const shape = Number(p.material.shape), border = p.material.border_mm;
     const hollow = [0, 1, 2, 5, 6].includes(shape), separate = shape >= 21 && shape <= 25;
-    const outline = p.material.colour.slice(); outline[3] *= p.opacity;
+    const outline = p.material.colour.slice(), colour = paintOf(p); outline[3] *= p.opacity;
     const angle = fp.angle[i]*rad, rotate = v => [Math.cos(angle)*v[0]-Math.sin(angle)*v[1], Math.sin(angle)*v[0]+Math.cos(angle)*v[1]];
     const start = V.count;
     if (fp.kind[i] === 1) {
       const rx = fp.radius_x_mm[i], ry = fp.radius_y_mm[i];
       V.add({aPos: p.points[0], aAngle: [angle], aState: [1], aShape: [rx, ry, border],
-        aColour: p.colour, aOutline: outline, aId: id, aFlags: [1, clip, hollow ? 1 : 0, separate ? 1 : 0]});
+        aColour: colour, aOutline: outline, aId: id, aFlags: [1, clip, hollow ? 1 : 0, separate ? 1 : 0]});
       E.push(start);
       return;
     }
@@ -1174,8 +1294,8 @@
     }
     if (!hollow) {
       const ring = inner || outer, centre = ring.reduce((a, b) => a.map((v, j) => v+b[j]/ring.length), [0, 0]);
-      const c = vertex(centre, p.colour), first = V.count;
-      ring.forEach(v => vertex(v, p.colour));
+      const c = vertex(centre, colour), first = V.count;
+      ring.forEach(v => vertex(v, colour));
       ring.forEach((_, j) => E.push(c, first+j, first+(j+1)%ring.length));
     }
   }
@@ -1275,13 +1395,15 @@
       function applyState(V) {
         const S = V.scene, dim = data.selection.dim;
         KINDS.forEach(k => S.kinds[k].states.fill(1));
+        const keyed = filter || selected.size > 0;
         S.prims.forEach(p => {
-          p.hidden = !p.furniture && filter && p.crosstalk && !filter.has(p.key);
-          p.dimmed = !p.furniture && selected.size > 0 && !selected.has(p.key);
+          const id = keyed ? identity(V, p) : null, key = id ? id.key : null;
+          p.hidden = !!(filter && id && id.crosstalk && !filter.has(key));
+          p.dimmed = !p.furniture && selected.size > 0 && !selected.has(key);
           if (p.dimmed && !p.skip) S.kinds[p.kind].states.fill(dim, p.vertexStart, p.vertexStart+p.vertexCount);
           const outline = (p.kind === MARKER || p.kind === DISC) && p.material.colour[3]*p.opacity < 1;
           const coverageOpaque = p.kind !== FACE || !p.table.coverage_opaque || Boolean(p.table.coverage_opaque[p.row]);
-          p.translucent = p.colour[3] < 1 || !coverageOpaque || outline || p.dimmed;
+          p.translucent = paintOf(p, paint)[3] < 1 || !coverageOpaque || outline || p.dimmed;
         });
         // Opaque primitives per kind and partition, in primitive order.
         const opaque = {};
@@ -1783,7 +1905,7 @@
       function sceneLabels(V) {
         const placed = placeLabels(V);
         V.labels.forEach(p => {
-          const m = p.material, t = p.table, i = p.row, c = p.colour.slice(), at = placed.get(p) || {};
+          const m = p.material, t = p.table, i = p.row, c = paintOf(p), at = placed.get(p) || {};
           if (at.drop) return;
           if (p.dimmed) c[3] *= data.selection.dim;
           text(m.label, project(V, p.points[0]), {visible: true, colour: c, size: m.fontsize, family: m.family, face: m.fontface}, t.angle[i],
@@ -1868,9 +1990,9 @@
         }
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         if (!best) return null;
-        const p = V.scene.prims[best.id-1];
+        const p = V.scene.prims[best.id-1], id = p ? identity(V, p) : null;
         return p ? {panel: i+1, panel_id: V.data.id, primitive_id: p.primitiveId, layer: p.layer, row: p.source,
-          key: p.key == null ? null : p.key, tooltip: p.tooltip == null ? null : p.tooltip} : null;
+          key: id ? id.key : null, tooltip: id ? id.tooltip : null} : null;
       }
       function panelAt(x, y) {
         const yy = height-y;
@@ -2076,24 +2198,14 @@
           if (svg) { svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet'); }
           views = arr(x.panels).map(panel => {
             if (panel.scene.schema_version !== 2) throw Error('Unsupported ggplot3d scene schema');
-            const scene = buildScene(gl, panel, () => schedule()), entries = new Map(), crosstalkKeys = new Set();
+            const scene = buildScene(gl, panel, () => schedule()), layers = new Map(), crosstalkKeys = new Set();
             arr(panel.layers).forEach(l => {
-              // Rows without a key are keyed "<layer>:<row>".
-              const rows = column(l.rows), keys = l.key == null ? null : arr(l.key), tips = arr(l.tooltip), map = new Map();
-              rows.forEach((r, j) => map.set(r, j));
-              entries.set(l.layer, {map, rows, keys, layer: l.layer, tips, crosstalk: !!l.crosstalk});
-              if (l.crosstalk) keys.forEach(k => crosstalkKeys.add(String(k)));
-            });
-            scene.prims.forEach(p => {
-              if (p.furniture) return;
-              const entry = entries.get(p.layer), j = entry ? entry.map.get(p.source) : undefined;
-              if (j === undefined) return;
-              p.key = !entry.keys ? entry.layer+':'+entry.rows[j] : entry.keys[j] == null ? null : String(entry.keys[j]);
-              p.tooltip = entry.tips[j] == null ? null : String(entry.tips[j]);
-              p.crosstalk = entry.crosstalk;
+              const entry = new LayerRows(l);
+              layers.set(l.layer, entry);
+              if (entry.crosstalk) entry.keys.forEach(k => crosstalkKeys.add(String(k)));
             });
             const camera = clone(panel.camera);
-            return {data: panel, scene, camera, initial: clone(camera), framing: panel.framing, crosstalkKeys};
+            return {data: panel, scene, camera, initial: clone(camera), framing: panel.framing, layers, crosstalkKeys};
           });
           play.hidden = !pathOf();
           joinLink(x.link_group); el.dataset.link = group || '';
