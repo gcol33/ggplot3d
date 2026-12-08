@@ -1176,6 +1176,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// vertex_face_columns_cpp
+Rcpp::List vertex_face_columns_cpp(Rcpp::IntegerMatrix triangles, Rcpp::IntegerVector vertex, int n);
+RcppExport SEXP _ggplot3d_vertex_face_columns_cpp(SEXP trianglesSEXP, SEXP vertexSEXP, SEXP nSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type triangles(trianglesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type vertex(vertexSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    rcpp_result_gen = Rcpp::wrap(vertex_face_columns_cpp(triangles, vertex, n));
+    return rcpp_result_gen;
+END_RCPP
+}
 // sweep_frames_cpp
 Rcpp::List sweep_frames_cpp(Rcpp::NumericMatrix xyz, bool closed, Rcpp::NumericVector hint);
 RcppExport SEXP _ggplot3d_sweep_frames_cpp(SEXP xyzSEXP, SEXP closedSEXP, SEXP hintSEXP) {
@@ -1446,6 +1459,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_lattice_triangles_cpp", (DL_FUNC) &_ggplot3d_lattice_triangles_cpp, 3},
     {"_ggplot3d_surface_normals_cpp", (DL_FUNC) &_ggplot3d_surface_normals_cpp, 5},
     {"_ggplot3d_surface_vertex_faces_cpp", (DL_FUNC) &_ggplot3d_surface_vertex_faces_cpp, 3},
+    {"_ggplot3d_vertex_face_columns_cpp", (DL_FUNC) &_ggplot3d_vertex_face_columns_cpp, 3},
     {"_ggplot3d_sweep_frames_cpp", (DL_FUNC) &_ggplot3d_sweep_frames_cpp, 3},
     {"_ggplot3d_scene_finite_cpp", (DL_FUNC) &_ggplot3d_scene_finite_cpp, 2},
     {"_ggplot3d_scene_column_cpp", (DL_FUNC) &_ggplot3d_scene_column_cpp, 5},

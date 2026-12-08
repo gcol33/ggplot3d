@@ -3,37 +3,51 @@ Layout3D <- ggplot2::ggproto("Layout3D", ggplot2::Layout,
   position_pass = 0L,
   provisional_z = FALSE,
   train_position = function(self, data, x_scale, y_scale) {
-    ggplot2::ggproto_parent(ggplot2::Layout, self)$train_position(data, x_scale, y_scale)
+    layout <- self$layout
+    if (is.null(self$panel_scales_x)) self$panel_scales_x <- self$facet$init_scales(layout, x_scale = x_scale, params = self$facet_params)$x
+    if (is.null(self$panel_scales_y)) self$panel_scales_y <- self$facet$init_scales(layout, y_scale = y_scale, params = self$facet_params)$y
+    stock <- identical(body(ggproto_function_3d(self$facet$train_scales)), body(ggproto_function_3d(ggplot2::Facet$train_scales)))
+    if (!stock) self$facet$train_scales(self$panel_scales_x, self$panel_scales_y, layout, data, self$facet_params)
     scales <- self$context$scales
     self$position_pass <- self$position_pass + 1L
     if (!scales$has_scale("z") && self$position_pass >= 2L) scales$add(scale_z_continuous())
     if (is.null(self$panel_scales_z) || (self$provisional_z && scales$has_scale("z"))) {
       prototype <- scales$get_scales("z") %or3d% scale_z_continuous()
-      self$panel_scales_z <- lapply(seq_len(max(self$layout$SCALE_Z)), function(i) prototype$clone())
+      self$panel_scales_z <- lapply(seq_len(max(layout$SCALE_Z)), function(i) prototype$clone())
       self$provisional_z <- !scales$has_scale("z")
     }
     for (d in data) {
-      ids <- self$layout$SCALE_Z[match(d$PANEL, self$layout$PANEL)]
+      match_id <- match(d$PANEL, layout$PANEL)
+      if (stock) {
+        for (axis in c("x", "y")) {
+          panel_scales <- self[[paste0("panel_scales_", axis)]]
+          if (is.null(panel_scales)) next
+          vars <- intersect(panel_scales[[1L]]$aesthetics, names(d))
+          if (length(vars)) scale_apply_3d(d, vars, "train", layout[[paste0("SCALE_", toupper(axis))]][match_id], panel_scales)
+        }
+      }
+      ids <- layout$SCALE_Z[match_id]
+      single <- length(ids) && all(ids == ids[1L])
       for (i in unique(ids)) {
         scale <- self$panel_scales_z[[i]]
         for (column in intersect(scale$aesthetics, names(d))) {
-          values <- d[[column]][which(ids == i)]
-          if (is.numeric(values)) values <- values[is.finite(values)]
+          values <- if (single) d[[column]] else d[[column]][which(ids == i)]
+          if (is.numeric(values) && !all(is.finite(values))) values <- values[is.finite(values)]
           if (length(values)) scale$train(values)
         }
       }
     }
   },
   map_position = function(self, data) {
-    data <- ggplot2::ggproto_parent(ggplot2::Layout, self)$map_position(data)
+    layout <- self$layout
     lapply(data, function(d) {
-      ids <- self$layout$SCALE_Z[match(d$PANEL, self$layout$PANEL)]
-      for (column in intersect(z_aesthetics, names(d))) {
-        pieces <- lapply(seq_along(self$panel_scales_z), function(i) self$panel_scales_z[[i]]$map(d[[column]][which(ids == i)]))
-        if (!length(pieces)) next
-        value <- pieces[[1]][rep(NA_integer_, nrow(d))]
-        for (i in seq_along(pieces)) value[which(ids == i)] <- pieces[[i]]
-        d[[column]] <- value
+      match_id <- match(d$PANEL, layout$PANEL)
+      for (axis in c("x", "y", "z")) {
+        panel_scales <- self[[paste0("panel_scales_", axis)]]
+        vars <- if (axis == "z") intersect(z_aesthetics, names(d)) else intersect(panel_scales[[1L]]$aesthetics, names(d))
+        if (!length(vars) || !length(panel_scales)) next
+        mapped <- scale_apply_3d(d, vars, "map", layout[[paste0("SCALE_", toupper(axis))]][match_id], panel_scales)
+        if (!is.null(mapped)) d[vars] <- mapped
       }
       d
     })
@@ -252,4 +266,28 @@ axis_view_3d <- function(scale, limits, expand, axis) {
     view <- helper$setup_panel_params(scale, ggplot2::scale_y_continuous(), helper$setup_params(list()))
   }
   view[fields]
+}
+
+# Calls method (train or map) of the scale of each row on the rows of each
+# scale, for each of vars, and returns the results in row order, as
+# ggplot2's scale_apply() does; rows that share one scale are passed whole.
+scale_apply_3d <- function(data, vars, method, scale_id, scales) {
+  if (!length(vars) || !nrow(data)) return(NULL)
+  if (anyNA(scale_id)) stop("Rows without a panel scale.", call. = FALSE)
+  first <- scale_id[1L]
+  if (all(scale_id == first)) {
+    return(lapply(vars, function(var) {
+      for (i in setdiff(seq_along(scales), first)) scales[[i]][[method]](data[[var]][0L])
+      scales[[first]][[method]](data[[var]])
+    }))
+  }
+  index <- split(seq_along(scale_id), factor(scale_id, levels = seq_along(scales)))
+  lapply(vars, function(var) {
+    pieces <- lapply(seq_along(scales), function(i) scales[[i]][[method]](data[[var]][index[[i]]]))
+    used <- which(lengths(pieces) > 0L)
+    if (method != "map" || !length(used)) return(NULL)
+    out <- pieces[[used[1L]]][rep(NA_integer_, length(scale_id))]
+    for (i in used) out[index[[i]]] <- pieces[[i]]
+    out
+  })
 }

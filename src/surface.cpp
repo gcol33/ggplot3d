@@ -132,3 +132,25 @@ Rcpp::List surface_vertex_faces_cpp(Rcpp::IntegerVector block, Rcpp::IntegerVect
   }
   return Rcpp::List::create(Rcpp::Named("faces") = corners, Rcpp::Named("id") = ids);
 }
+
+// The face columns of surface vertex rows from triangles (rows of the full
+// table, 1-based) and the .vertex id of each full-table row: each triangle,
+// in order, is the first or second face started by the vertex of its first
+// corner, given by its index and the ids of its other two corners. `n` is the
+// number of vertex rows; an error when a vertex starts more than two faces.
+// [[Rcpp::export]]
+Rcpp::List vertex_face_columns_cpp(Rcpp::IntegerMatrix triangles, Rcpp::IntegerVector vertex, int n) {
+  const R_xlen_t m = triangles.nrow();
+  Rcpp::IntegerVector columns[6];
+  for (int k = 0; k < 6; ++k) columns[k] = Rcpp::IntegerVector(n, NA_INTEGER);
+  std::vector<unsigned char> started(n, 0);
+  for (R_xlen_t t = 0; t < m; ++t) {
+    const int first = vertex[triangles(t, 0) - 1] - 1;
+    if (started[first] == 2) Rcpp::stop("A surface vertex starts at most two triangles.");
+    const int part = started[first]++;
+    columns[3 * part][first] = static_cast<int>(t + 1);
+    columns[3 * part + 1][first] = vertex[triangles(t, 1) - 1];
+    columns[3 * part + 2][first] = vertex[triangles(t, 2) - 1];
+  }
+  return Rcpp::List::create(columns[0], columns[1], columns[2], columns[3], columns[4], columns[5]);
+}

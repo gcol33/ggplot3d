@@ -67,7 +67,8 @@ scales_3d <- function(parent, context) {
       # Emitters that colour a face by its mean fill map that mean through the
       # trained fill scale.
       for (scale in self$scales) if ("fill" %in% scale$aesthetics) self$context$key_context$fill_scale <- scale
-      ggplot2::ggproto_parent(parent, self)$map_df(df)
+      native <- ggplot2::ggproto(NULL, self, scales = lapply(self$scales, native_colour_scale_3d))
+      ggplot2::ggproto_parent(parent, native)$map_df(df)
     },
     train_df = function(self, df) band_train_df_3d(df, self$scales),
     transform_df = function(self, df) {

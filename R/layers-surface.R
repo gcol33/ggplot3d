@@ -166,17 +166,7 @@ surface_vertex_table_3d <- function(data, triangles, lattice = surface_lattice_3
   out <- lapply(data, `[`, used)
   out <- structure(out, class = "data.frame", row.names = .set_row_names(length(used)))
   out$.vertex <- seq_along(used)
-  first <- vertex[triangles[, 1L]]
-  second <- duplicated(first)
-  if (anyDuplicated(first[second])) stop("A surface vertex starts at most two triangles.", call. = FALSE)
-  for (k in 1:2) {
-    pick <- if (k == 1L) !second else second
-    id <- corner2 <- corner3 <- rep(NA_integer_, length(used))
-    id[first[pick]] <- which(pick)
-    corner2[first[pick]] <- vertex[triangles[pick, 2L]]
-    corner3[first[pick]] <- vertex[triangles[pick, 3L]]
-    out[surface_face_columns_3d[3L * k - 2:0]] <- list(id, corner2, corner3)
-  }
+  out[surface_face_columns_3d] <- vertex_face_columns_cpp(triangles, vertex, length(used))
   out
 }
 

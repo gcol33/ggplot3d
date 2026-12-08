@@ -8,7 +8,17 @@
 colour_scale_map_3d <- function(scale, x) {
   ramp <- gradient_ramp_3d(scale)
   if (is.null(ramp)) return(scale$map(x))
-  limits <- scale$get_limits()
+  ramp_map_3d(scale, ramp, x, scale$get_limits())
+}
+
+# A scale whose map() is ramp_map_3d() when gradient_ramp_3d() recognises it.
+native_colour_scale_3d <- function(scale) {
+  ramp <- gradient_ramp_3d(scale)
+  if (is.null(ramp)) return(scale)
+  ggplot2::ggproto(NULL, scale, map = function(self, x, limits = self$get_limits()) ramp_map_3d(self, ramp, x, limits))
+}
+
+ramp_map_3d <- function(scale, ramp, x, limits) {
   x <- scale$rescale(scale$oob(x, range = limits), limits)
   if (!is.null(ramp$values)) x <- stats::approxfun(ramp$values, seq(0, 1, length.out = length(ramp$values)))(x)
   out <- lab_hex_cpp(ramp$l(x), ramp$a(x), ramp$b(x), farver_d65_3d())

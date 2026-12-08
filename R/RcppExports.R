@@ -345,6 +345,10 @@ surface_vertex_faces_cpp <- function(block, vertex, columns) {
     .Call(`_ggplot3d_surface_vertex_faces_cpp`, block, vertex, columns)
 }
 
+vertex_face_columns_cpp <- function(triangles, vertex, n) {
+    .Call(`_ggplot3d_vertex_face_columns_cpp`, triangles, vertex, n)
+}
+
 sweep_frames_cpp <- function(xyz, closed, hint) {
     .Call(`_ggplot3d_sweep_frames_cpp`, xyz, closed, hint)
 }
