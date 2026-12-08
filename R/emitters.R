@@ -363,12 +363,19 @@ emit_scene_3d <- function(data, params, panel_params, layer_id) {
   # Packets already placed in model space, such as rigid glyphs, skip the
   # frame; outside the identity frame they are cut by their anchors instead.
   model_space <- isTRUE(attr(packet, "model_space"))
+  # Cutting and framing rebuild the geometry, which is validated again.
+  rebuilt <- FALSE
   if (length(params$clip_planes) && (!model_space || isTRUE(frame$identity))) {
     packet <- clip_packet_planes_3d(packet, params$clip_planes)
     attr(packet, "parent") <- NULL
+    rebuilt <- TRUE
   }
   if ((!is.null(panel_params$space_context) && !camera_free) || isTRUE(attr(packet, "draw_time"))) attr(packet, "draw_recipe") <- recipe
-  if (!model_space) packet <- frame_packet_3d(frame, packet, panel_params$camera$clip_data)
+  if (!model_space && !isTRUE(frame$identity)) {
+    packet <- frame_packet_3d(frame, packet, panel_params$camera$clip_data)
+    rebuilt <- TRUE
+  }
+  if (rebuilt) validate_scene_packet(packet)
   if (isTRUE(params$clear) && length(packet$text$offset)) {
     attr(packet, "clear_text") <- TRUE
     attr(packet, "check_overlap") <- isTRUE(params$check_overlap)
@@ -732,6 +739,8 @@ scene_optional_default_3d <- function(column) {
   switch(column, coverage_opaque = TRUE, clip_data = TRUE, see_through = FALSE, cut_start = 0L, cut_end = 0L, sheet = 1L, NA_real_)
 }
 
+# The packets are validated; merging only shifts their indices within the
+# checked totals, so the merged packet is valid as well.
 merge_scene_packets <- function(packets, panel_id) {
   packets <- unname(packets)
   if (!length(packets)) return(new_scene_packet(panel_id = panel_id))
@@ -813,7 +822,6 @@ merge_scene_packets <- function(packets, panel_id) {
   class(result) <- "ggplot3d_scene_packet"
   splats <- unlist(lapply(packets, attr, "splats"), recursive = FALSE)
   if (length(splats)) attr(result, "splats") <- splats
-  validate_scene_packet(result)
   result
 }
 

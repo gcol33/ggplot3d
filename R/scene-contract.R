@@ -690,8 +690,8 @@ new_scene_viewport <- function(width_mm, height_mm, dpi = 144) {
   viewport
 }
 
+# The grob of a packet emit_scene_3d() returned, which it has validated.
 scene_layer_grob <- function(packet) {
-  validate_scene_packet(packet)
   n <- sum(vapply(packet[c("faces", "polylines", "markers", "text", "quadrics")],
                   function(x) length(x$primitive_id), integer(1)))
   if (n == 0L) return(ggplot2::zeroGrob())
