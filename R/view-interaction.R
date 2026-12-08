@@ -79,8 +79,9 @@ view_default_tooltip_3d <- function(mapping, labels, d, input, rows, built) {
 # A tooltip line of a layer: its label (NULL for a mapped tooltip, shown
 # alone) and its values as distinct formatted strings with a 1-based index
 # per row; a missing mapped tooltip has index NA. Each distinct value is
-# formatted once.
+# formatted once; numbers are rounded to the digits shown before that.
 view_tooltip_line_3d <- function(label, value) {
+  if (!is.null(label) && view_formats_number_3d(value)) value <- signif(as.numeric(value), 4L)
   distinct <- unique(value)
   text <- if (is.null(label)) as.character(distinct) else view_format_values_3d(distinct)
   levels <- unique(text[!is.na(text)])
@@ -141,8 +142,10 @@ view_position_values_3d <- function(value, aesthetic, built) {
   scale$get_transformation()$inverse(value)
 }
 
+view_formats_number_3d <- function(value) is.numeric(value) && !inherits(value, c("Date", "POSIXt", "difftime", "hms"))
+
 view_format_values_3d <- function(value) {
-  if (is.numeric(value) && !inherits(value, c("Date", "POSIXt", "difftime", "hms"))) {
+  if (view_formats_number_3d(value)) {
     out <- as.character(signif(as.numeric(value), 4L))
   } else out <- as.character(value)
   out[is.na(value)] <- "NA"

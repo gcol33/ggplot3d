@@ -315,6 +315,7 @@ check_face_materials_3d <- function(data, rows, face, params, label, per_face = 
   for (name in intersect(c("fill", "colour", "alpha", "linewidth", "linetype"), names(data))) {
     if (paste0(".band_", name) %in% names(data) || name %in% per_face) next
     if (name == "fill" && identical(params$shading, "smooth")) next
+    if (constant_column_3d(data[[name]])) next
     value <- data[[name]][rows]
     a <- value[-1L]; b <- value[-length(value)]
     # Neighbours differ as match() tells values apart: NA equals NA, NaN only NaN.
