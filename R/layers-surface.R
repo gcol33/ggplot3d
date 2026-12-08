@@ -120,18 +120,10 @@ surface_lattice_3d <- function(data) {
   list(i = match(data$x, sort(unique(data$x))), j = match(data$y, sort(unique(data$y))))
 }
 
+# Two triangles per grid cell whose four corners have finite z, cells in order
+# of i, then j; a later row at a grid position replaces an earlier one.
 lattice_triangles_3d <- function(lattice, z) {
-  grid <- matrix(NA_integer_, max(0L, lattice$i), max(0L, lattice$j))
-  grid[cbind(lattice$i, lattice$j)] <- seq_along(lattice$i)
-  if (nrow(grid) < 2L || ncol(grid) < 2L) return(matrix(integer(), ncol = 3L))
-  i <- rep(seq_len(nrow(grid) - 1L), each = ncol(grid) - 1L)
-  j <- rep.int(seq_len(ncol(grid) - 1L), nrow(grid) - 1L)
-  cells <- cbind(grid[cbind(i, j)], grid[cbind(i + 1L, j)],
-                 grid[cbind(i + 1L, j + 1L)], grid[cbind(i, j + 1L)])
-  good <- rowSums(matrix(is.finite(z[cells]), ncol = 4L)) == 4L
-  cells <- cells[good, , drop = FALSE]
-  matrix(as.integer(t(cbind(cells[, c(1L, 2L, 4L), drop = FALSE],
-                            cells[, c(2L, 3L, 4L), drop = FALSE]))), ncol = 3L, byrow = TRUE)
+  lattice_triangles_cpp(as.integer(lattice$i), as.integer(lattice$j), as.double(z))
 }
 
 surface_triangles_3d <- function(data, method, max_edge, lattice = surface_lattice_3d(data)) {
@@ -165,9 +157,8 @@ surface_vertex_rows_3d <- function(data) !is.null(data[[".face1"]])
 # above, so that ids do not depend on the order of the input rows. Normals
 # and lattice coordinates come from the whole grid, so points next to a
 # missing height keep their normals.
-surface_vertex_table_3d <- function(data, triangles) {
-  data <- surface_normals_3d(data)
-  lattice <- surface_lattice_3d(data)
+surface_vertex_table_3d <- function(data, triangles, lattice = surface_lattice_3d(data)) {
+  data <- surface_normals_3d(data, lattice)
   data <- lattice_columns_3d(data, lattice$i - 1L, lattice$j - 1L)
   used <- which(tabulate(triangles, nrow(data)) > 0L)
   used <- used[order(lattice$i[used], lattice$j[used], method = "radix")]
@@ -199,20 +190,9 @@ surface_vertex_faces_3d <- function(data) {
   groups <- unique(group)
   pair <- (panel - 1) * length(groups) + match(group, groups)
   block <- match(pair, unique(pair))
-  vertex <- data[[".vertex"]]
-  span <- max(0L, vertex) + 1
-  key <- block * span + vertex
-  if (anyDuplicated(key)) stop("Surface vertex rows require unique .vertex ids within each group.", call. = FALSE)
-  parts <- lapply(c(1L, 4L), function(k) {
-    rows <- which(!is.na(data[[surface_face_columns_3d[k]]]))
-    cbind(rows, match(block[rows] * span + data[[surface_face_columns_3d[k + 1L]]][rows], key),
-          match(block[rows] * span + data[[surface_face_columns_3d[k + 2L]]][rows], key),
-          data[[surface_face_columns_3d[k]]][rows])
-  })
-  faces <- unname(rbind(parts[[1L]], parts[[2L]]))
-  faces <- faces[order(block[faces[, 1L]], faces[, 4L], method = "radix"), , drop = FALSE]
-  if (anyNA(faces[, 2:3])) stop("Surface faces require three keyed corners.", call. = FALSE)
-  list(faces = faces[, 1:3, drop = FALSE], id = faces[, 4L])
+  tryCatch(surface_vertex_faces_cpp(block, as.integer(data[[".vertex"]]),
+      lapply(data[surface_face_columns_3d], as.integer)),
+    error = function(e) stop(conditionMessage(e), call. = FALSE))
 }
 
 # One row per triangle corner, the layout of the other surface stats: .face
@@ -259,9 +239,10 @@ StatSurface3D <- ggplot2::ggproto("StatSurface3D", ggplot2::Stat,
   },
   compute_group = function(data, scales, method = "grid", max_edge = Inf, shading = "flat") {
     if (any(vapply(scales[c("x", "y", "z")], function(s) s$is_discrete(), logical(1)))) stop("Surfaces require continuous x/y/z scales.", call. = FALSE)
-    triangles <- surface_triangles_3d(data, method, max_edge)
+    lattice <- surface_lattice_3d(data)
+    triangles <- surface_triangles_3d(data, method, max_edge, lattice)
     if (!length(triangles)) return(data.frame())
-    if (method == "grid") return(surface_vertex_table_3d(data, triangles))
+    if (method == "grid") return(surface_vertex_table_3d(data, triangles, lattice))
     surface_corner_table_3d(data, triangles, seq_len(nrow(triangles)), shading)
   }
 )

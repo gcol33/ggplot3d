@@ -309,6 +309,18 @@ streamlines_cpp <- function(axes, values, seeds, step, max_steps, method, direct
     .Call(`_ggplot3d_streamlines_cpp`, axes, values, seeds, step, max_steps, method, direction, tolerance, separation, dtest, slice_axis, max_lines)
 }
 
+lattice_triangles_cpp <- function(i, j, z) {
+    .Call(`_ggplot3d_lattice_triangles_cpp`, i, j, z)
+}
+
+surface_normals_cpp <- function(i, j, x, y, z) {
+    .Call(`_ggplot3d_surface_normals_cpp`, i, j, x, y, z)
+}
+
+surface_vertex_faces_cpp <- function(block, vertex, columns) {
+    .Call(`_ggplot3d_surface_vertex_faces_cpp`, block, vertex, columns)
+}
+
 sweep_frames_cpp <- function(xyz, closed, hint) {
     .Call(`_ggplot3d_sweep_frames_cpp`, xyz, closed, hint)
 }

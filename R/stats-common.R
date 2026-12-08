@@ -257,22 +257,9 @@ stats_default_mapping_3d <- function(mapping, extra, default) {
 
 surface_normals_3d <- function(data, lattice = surface_lattice_3d(data)) {
   if (max(0L, lattice$i) < 2L || max(0L, lattice$j) < 2L) return(data)
-  key <- cbind(lattice$i, lattice$j)
-  tangent <- function(axis) {
-    size <- max(key[, axis])
-    lo <- pmax(1L, key[, axis] - 1L); hi <- pmin(size, key[, axis] + 1L)
-    lo_key <- hi_key <- key
-    lo_key[, axis] <- lo; hi_key[, axis] <- hi
-    vapply(c("x", "y", "z"), function(v) {
-      values <- matrix(NA_real_, max(key[, 1L]), max(key[, 2L]))
-      values[key] <- data[[v]]
-      values[hi_key] - values[lo_key]
-    }, numeric(nrow(key)))
-  }
-  u <- matrix(tangent(1L), ncol = 3L); v <- matrix(tangent(2L), ncol = 3L)
-  normal <- cross_rows_3d(u, v)
-  normal <- unit_rows_3d(normal * ifelse(normal[, 3L] < 0, -1, 1), NaN)
-  data[c("nx", "ny", "nz")] <- as.data.frame(normal)
+  normal <- surface_normals_cpp(as.integer(lattice$i), as.integer(lattice$j),
+    as.double(data$x), as.double(data$y), as.double(data$z))
+  data[c("nx", "ny", "nz")] <- list(normal[, 1L], normal[, 2L], normal[, 3L])
   data
 }
 
