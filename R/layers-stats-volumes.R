@@ -279,7 +279,8 @@ stat_isofunction_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSur
   render <- match.arg(render)
   if (render == "trace") {
     if (!is.null(levels) && !identical(as.double(levels), 0)) stop("SDF tracing requires levels = 0.", call. = FALSE)
-    if (!is.null(clip) || caps || adaptive || !is.null(simplify) || length(args) || position != "identity")
+    if (!is.null(clip) || caps || adaptive || !is.null(simplify) || length(args) ||
+        !(identical(position, "identity") || inherits(position, "PositionIdentity")))
       stop("SDF tracing uses its expression tree and the panel clipping box.", call. = FALSE)
     return(raymarch_sdf_layer_3d(mapping, data, fun, trace_tolerance, trace_steps, list(...), show.legend, inherit.aes))
   }

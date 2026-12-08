@@ -281,6 +281,9 @@ stats_levels_3d <- function(values, levels) {
     bounds <- range(values, finite = TRUE)
     levels <- pretty(bounds, n = 10L)
     levels <- levels[levels > bounds[1L] & levels < bounds[2L]]
+    if (!length(levels))
+      stop("The field has no default levels: its finite values span only [", format(bounds[1L]), ", ",
+        format(bounds[2L]), "]. Give `levels`.", call. = FALSE)
   }
   if (!is.numeric(levels) || !length(levels) || any(!is.finite(levels)))
     stop("levels must be a nonempty finite numeric vector.", call. = FALSE)

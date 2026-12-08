@@ -106,3 +106,17 @@ test_that("simplify decimates adaptive isofunction output", {
   r <- sqrt(reduced$x^2 + reduced$y^2 + reduced$z^2)
   expect_lt(max(abs(r - sqrt(0.5))), 0.05)
 })
+
+test_that("a constant field asks for levels instead of failing on an empty default", {
+  grid <- expand.grid(x = 1:4, y = 1:4, z = 1:4)
+  grid$value <- 2
+  p <- ggplot2::ggplot(grid, ggplot2::aes(x, y, z = z, value = value)) +
+    stat_isosurface_3d() + coord_3d()
+  expect_error(ggplot2::ggplot_build(p), "no default levels.*Give `levels`")
+})
+
+test_that("SDF tracing accepts the identity position as an object", {
+  layer <- stat_isofunction_3d(fun = sdf_sphere(radius = 0.6), render = "trace",
+    position = ggplot2::position_identity())
+  expect_true(is.list(layer) || inherits(layer, "LayerInstance"))
+})
