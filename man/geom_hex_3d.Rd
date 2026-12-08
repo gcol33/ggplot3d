@@ -111,7 +111,7 @@ Without them the size follows from the spacing of the centres.
 \section{Computed variables}{
 
 \describe{
-\item{\code{count}}{Number of observations in the bin (sum of weights).}
+\item{\code{count}}{Number of observations in the bin (sum of weights; a missing weight counts as zero).}
 \item{\code{density}}{Count divided by the total count and by the bin area, so
 the column volumes sum to one.}
 \item{\code{ncount}, \code{ndensity}}{Count and density divided by their maximum.}

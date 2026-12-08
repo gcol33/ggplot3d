@@ -116,6 +116,7 @@ hex_lattice_3d <- function(data, scales, bins = 30L, binwidth = NULL) {
 # Summaries over a lattice --------------------------------------------------------
 
 bin_counts_3d <- function(lattice, weight, drop) {
+  weight[is.na(weight)] <- 0
   ok <- !is.na(lattice$id)
   if (!any(ok)) return(data.frame())
   sums <- rowsum(weight[ok], lattice$id[ok])
@@ -275,7 +276,7 @@ register_geom_3d(GeomHex3D, emit_hexagons_3d, prepare_aesthetics = prepare_solid
 #'
 #' @section Computed variables:
 #' \describe{
-#'   \item{`count`}{Number of observations in the bin (sum of weights).}
+#'   \item{`count`}{Number of observations in the bin (sum of weights; a missing weight counts as zero).}
 #'   \item{`density`}{Count divided by the total count and by the bin area, so
 #'     the column volumes sum to one.}
 #'   \item{`ncount`, `ndensity`}{Count and density divided by their maximum.}

@@ -226,6 +226,10 @@ StatRidgeline3D <- ggplot2::ggproto("StatRidgeline3D", StatGeometry3D,
     if (length(base) != 1L || !is.finite(base) || length(height) != 1L || !is.finite(height) || height <= 0)
       stop("base must be finite and height must be positive and finite.", call. = FALSE)
     axis <- stats_grid_3d(scales, n, along)[[1L]]
+    if (nrow(data) < 2L) {
+      warning("Ridge groups with fewer than two data points have been dropped.", call. = FALSE)
+      return(data.frame())
+    }
     den <- stats::density(data[[along]], bw = bw, adjust = adjust, n = length(axis), from = min(axis), to = max(axis))
     # FFT roundoff at vanishing density tails produces numerically collapsed faces.
     den$y[den$y <= 256 * .Machine$double.eps * max(den$y)] <- 0

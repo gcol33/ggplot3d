@@ -32,6 +32,16 @@ test_that("rectangular bins count observations against an independent tabulation
   expect_equal(hist[c("x", "y", "count", "z")], b[c("x", "y", "count", "z")])
 })
 
+test_that("a missing weight counts as zero in rectangular and hexagonal bins", {
+  set.seed(3)
+  d <- data.frame(x = runif(40), y = runif(40), w = c(NA, rep(2, 39)))
+  for (layer in list(stat_bin_2d_3d(bins = 3), stat_bin_hex_3d(bins = 3))) {
+    b <- bins_data(ggplot2::ggplot(d, ggplot2::aes(x, y, weight = w)) + layer + coord_3d())
+    expect_equal(sum(b$count), 78)
+    expect_false(anyNA(b$density))
+  }
+})
+
 test_that("rectangular bins are shared by groups and draw as columns", {
   set.seed(2)
   d <- data.frame(x = runif(300), y = runif(300), g = rep(c("a", "b"), 150))

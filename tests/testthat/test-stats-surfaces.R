@@ -84,6 +84,14 @@ test_that("ridgelines retain grouping in both orientations", {
   }
 })
 
+test_that("a ridge group with one observation is dropped and the others are drawn", {
+  d <- data.frame(x = c(rnorm(20), 1), k = c(rep(1, 20), 2), g = c(rep("a", 20), "b"))
+  plot <- ggplot2::ggplot(d, ggplot2::aes(x, k, group = g)) + geom_ridgeline_3d(n = 16) + coord_3d()
+  expect_warning(b <- ggplot2::ggplot_build(plot)$data[[1L]], "fewer than two data points")
+  expect_gt(nrow(b), 0L)
+  expect_equal(unique(b$y), 1)
+})
+
 test_that("all statistical surface layers render", {
   skip_on_cran()
   skip_if_not_installed("ragg")
