@@ -492,6 +492,29 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// finite_range_cpp
+Rcpp::NumericVector finite_range_cpp(Rcpp::NumericVector x);
+RcppExport SEXP _ggplot3d_finite_range_cpp(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(finite_range_cpp(x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// censor_map_cpp
+Rcpp::NumericVector censor_map_cpp(Rcpp::NumericVector x, double lo, double hi, double na_value);
+RcppExport SEXP _ggplot3d_censor_map_cpp(SEXP xSEXP, SEXP loSEXP, SEXP hiSEXP, SEXP na_valueSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< double >::type lo(loSEXP);
+    Rcpp::traits::input_parameter< double >::type hi(hiSEXP);
+    Rcpp::traits::input_parameter< double >::type na_value(na_valueSEXP);
+    rcpp_result_gen = Rcpp::wrap(censor_map_cpp(x, lo, hi, na_value));
+    return rcpp_result_gen;
+END_RCPP
+}
 // parametric_grid_cpp
 Rcpp::List parametric_grid_cpp(Rcpp::IntegerVector n, Rcpp::LogicalVector closed, Rcpp::LogicalVector twist, Rcpp::NumericMatrix xyz, Rcpp::NumericVector u, Rcpp::NumericVector v);
 RcppExport SEXP _ggplot3d_parametric_grid_cpp(SEXP nSEXP, SEXP closedSEXP, SEXP twistSEXP, SEXP xyzSEXP, SEXP uSEXP, SEXP vSEXP) {
@@ -1462,6 +1485,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_lattice_codes_cpp", (DL_FUNC) &_ggplot3d_lattice_codes_cpp, 5},
     {"_ggplot3d_lattice_check_cpp", (DL_FUNC) &_ggplot3d_lattice_check_cpp, 6},
     {"_ggplot3d_lattice_expand_cpp", (DL_FUNC) &_ggplot3d_lattice_expand_cpp, 4},
+    {"_ggplot3d_finite_range_cpp", (DL_FUNC) &_ggplot3d_finite_range_cpp, 1},
+    {"_ggplot3d_censor_map_cpp", (DL_FUNC) &_ggplot3d_censor_map_cpp, 4},
     {"_ggplot3d_parametric_grid_cpp", (DL_FUNC) &_ggplot3d_parametric_grid_cpp, 6},
     {"_ggplot3d_parametric_edges_cpp", (DL_FUNC) &_ggplot3d_parametric_edges_cpp, 4},
     {"_ggplot3d_parametric_bisect_cpp", (DL_FUNC) &_ggplot3d_parametric_bisect_cpp, 6},

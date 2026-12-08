@@ -33,7 +33,7 @@ Layout3D <- ggplot2::ggproto("Layout3D", ggplot2::Layout,
         for (column in intersect(scale$aesthetics, names(d))) {
           values <- if (single) d[[column]] else d[[column]][which(ids == i)]
           if (is.numeric(values) && !all(is.finite(values))) values <- values[is.finite(values)]
-          if (length(values)) scale$train(values)
+          if (length(values)) position_scale_apply_3d(scale, "train", values)
         }
       }
     }
@@ -271,6 +271,33 @@ axis_view_3d <- function(scale, limits, expand, axis) {
 # Calls method (train or map) of the scale of each row on the rows of each
 # scale, for each of vars, and returns the results in row order, as
 # ggplot2's scale_apply() does; rows that share one scale are passed whole.
+# scale$train(x) or scale$map(x). A continuous scale with ggplot2's train()
+# and map(), a scales continuous range and censoring out-of-bounds handling
+# trains on the finite range of plain numbers and maps them in one pass,
+# with the same results.
+position_scale_apply_3d <- function(scale, method, x) {
+  if (!is.double(x) || is.object(x) || !length(x) || !stock_position_scale_3d(scale)) return(scale[[method]](x))
+  if (method == "train") {
+    finite <- finite_range_cpp(x)
+    if (!length(finite)) return(scale$train(x))
+    return(scale$train(finite))
+  }
+  limits <- scale$get_limits()
+  na <- scale$na.value
+  if (!is.numeric(limits) || length(limits) != 2L || anyNA(limits) || length(na) != 1L || !(is.numeric(na) || is.na(na)))
+    return(scale$map(x))
+  censor_map_cpp(x, limits[1L], limits[2L], as.double(na))
+}
+
+stock_position_scale_3d <- function(scale) {
+  same <- function(f, g) identical(body(ggproto_function_3d(f)), body(g)) && identical(formals(ggproto_function_3d(f)), formals(g))
+  inherits(scale, "ScaleContinuousPosition") && inherits(scale$range, "ContinuousRange") &&
+    same(scale$map, ggproto_function_3d(ggplot2::ScaleContinuousPosition$map)) &&
+    same(scale$train, ggproto_function_3d(ggplot2::ScaleContinuous$train)) &&
+    same(scale$oob, scales::censor) &&
+    identical(body(scale$range$train), body(scales::ContinuousRange$public_methods$train))
+}
+
 scale_apply_3d <- function(data, vars, method, scale_id, scales) {
   if (!length(vars) || !nrow(data)) return(NULL)
   if (anyNA(scale_id)) stop("Rows without a panel scale.", call. = FALSE)
@@ -278,12 +305,12 @@ scale_apply_3d <- function(data, vars, method, scale_id, scales) {
   if (all(scale_id == first)) {
     return(lapply(vars, function(var) {
       for (i in setdiff(seq_along(scales), first)) scales[[i]][[method]](data[[var]][0L])
-      scales[[first]][[method]](data[[var]])
+      position_scale_apply_3d(scales[[first]], method, data[[var]])
     }))
   }
   index <- split(seq_along(scale_id), factor(scale_id, levels = seq_along(scales)))
   lapply(vars, function(var) {
-    pieces <- lapply(seq_along(scales), function(i) scales[[i]][[method]](data[[var]][index[[i]]]))
+    pieces <- lapply(seq_along(scales), function(i) position_scale_apply_3d(scales[[i]], method, data[[var]][index[[i]]]))
     used <- which(lengths(pieces) > 0L)
     if (method != "map" || !length(used)) return(NULL)
     out <- pieces[[used[1L]]][rep(NA_integer_, length(scale_id))]

@@ -590,3 +590,32 @@ Rcpp::List lattice_expand_cpp(Rcpp::List grids, Rcpp::List points, Rcpp::List ce
                               Rcpp::Named("source_row") = corner_source),
                             Rcpp::Named("faces") = faces);
 }
+
+// The smallest and largest finite values of x, or an empty vector when none
+// is finite.
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector finite_range_cpp(Rcpp::NumericVector x) {
+  double lo = R_PosInf, hi = R_NegInf;
+  for (R_xlen_t i = 0; i < x.size(); ++i) {
+    const double v = x[i];
+    if (!std::isfinite(v)) continue;
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  if (lo > hi) return Rcpp::NumericVector(0);
+  return Rcpp::NumericVector::create(lo, hi);
+}
+
+// x with finite values outside [lo, hi] and missing values (NA, NaN) set to
+// na_value: scales::censor() followed by the missing-value fill of a
+// position scale's map().
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector censor_map_cpp(Rcpp::NumericVector x, double lo, double hi, double na_value) {
+  const R_xlen_t n = x.size();
+  Rcpp::NumericVector out(Rcpp::no_init(n));
+  for (R_xlen_t i = 0; i < n; ++i) {
+    const double v = x[i];
+    out[i] = std::isnan(v) || (std::isfinite(v) && (v < lo || v > hi)) ? na_value : v;
+  }
+  return out;
+}

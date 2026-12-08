@@ -141,6 +141,14 @@ lattice_expand_cpp <- function(grids, points, cells, corner_count) {
     .Call(`_ggplot3d_lattice_expand_cpp`, grids, points, cells, corner_count)
 }
 
+finite_range_cpp <- function(x) {
+    .Call(`_ggplot3d_finite_range_cpp`, x)
+}
+
+censor_map_cpp <- function(x, lo, hi, na_value) {
+    .Call(`_ggplot3d_censor_map_cpp`, x, lo, hi, na_value)
+}
+
 parametric_grid_cpp <- function(n, closed, twist, xyz, u, v) {
     .Call(`_ggplot3d_parametric_grid_cpp`, n, closed, twist, xyz, u, v)
 }
