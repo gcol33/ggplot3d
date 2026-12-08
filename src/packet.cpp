@@ -2,6 +2,8 @@
 // box, face normals from vertex normals, compaction of the vertex rows that
 // corners use, codes of repeated values and groups of identical rows.
 #include <Rcpp.h>
+#include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -181,6 +183,94 @@ double row_length(double x, double y, double z) {
 
 double finite_or_na(double v) { return std::isfinite(v) ? v : NA_REAL; }
 
+// The flat normal of a face from the unit normals of its corners: the mean of
+// the normals of rows row(0), ..., row(count - 1) (0-based) after each is
+// scaled to unit length, renormalised. A normal of length zero is undefined
+// and makes the result NA, as does a mean of length zero.
+template <class Row>
+inline void mean_unit_normal(const double* nx, const double* ny, const double* nz, int count, Row row,
+                             double& ox, double& oy, double& oz) {
+  double sx = 0, sy = 0, sz = 0;
+  for (int k = 0; k < count; ++k) {
+    const R_xlen_t r = row(k);
+    const double x = nx[r], y = ny[r], z = nz[r];
+    const double length = row_length(x, y, z);
+    if (length == 0) { sx += R_NaN; sy += R_NaN; sz += R_NaN; }
+    else { sx += x / length; sy += y / length; sz += z / length; }
+  }
+  sx /= count; sy /= count; sz /= count;
+  const double length = row_length(sx, sy, sz);
+  ox = oy = oz = NA_REAL;
+  if (length != 0) { ox = finite_or_na(sx / length); oy = finite_or_na(sy / length); oz = finite_or_na(sz / length); }
+}
+
+// The lattice points (a * columns + b, 0-based) of the corners of face `code`
+// of a lattice with `columns` points per row. Cell code / 2 has its corner at
+// row a and column b of the cells; an even code is its triangle (a, b),
+// (a + 1, b), (a, b + 1), an odd code its triangle (a + 1, b),
+// (a + 1, b + 1), (a, b + 1).
+inline void lattice_corners(int code, int columns, int out[3]) {
+  const int cell = code / 2, a = cell / (columns - 1), b = cell % (columns - 1);
+  const int p = a * columns + b;
+  if (code % 2 == 0) { out[0] = p; out[1] = p + columns; out[2] = p + 1; }
+  else { out[0] = p + columns; out[1] = p + columns + 1; out[2] = p + 1; }
+}
+
+// The lattice tables of a packet: one row per lattice, then the points of the
+// lattices one after another (lattice k's points are the rows of vertices
+// vertex_offset[k], ..., in increasing order of their point), then their
+// cells likewise.
+struct Lattices {
+  Rcpp::IntegerVector primitive_id, layer_id, style_id, partition, rows, columns, vertex_offset, vertex_count, cell_count;
+  Rcpp::NumericVector opacity;
+  Rcpp::IntegerVector point, source_row, cell;
+  std::vector<Rcpp::NumericVector> normal, colour;
+  std::vector<std::string> colour_names;
+  std::vector<R_xlen_t> point_start, cell_start;
+
+  Lattices(Rcpp::List grids, Rcpp::List points, Rcpp::List cells)
+    : primitive_id(grids["primitive_id"]), layer_id(grids["layer_id"]), style_id(grids["style_id"]),
+      partition(grids["partition"]), rows(grids["rows"]), columns(grids["columns"]),
+      vertex_offset(grids["vertex_offset"]), vertex_count(grids["vertex_count"]), cell_count(grids["cell_count"]),
+      opacity(grids["opacity"]), point(points["point"]), source_row(points["source_row"]), cell(cells["cell"]) {
+    if (points.containsElementNamed("normal_x"))
+      for (const char* name : {"normal_x", "normal_y", "normal_z"}) normal.emplace_back(points[name]);
+    for (const char* name : {"red", "green", "blue", "alpha"})
+      if (cells.containsElementNamed(name)) { colour.emplace_back(cells[name]); colour_names.emplace_back(name); }
+    point_start.assign(1, 0); cell_start.assign(1, 0);
+    for (R_xlen_t k = 0; k < size(); ++k) {
+      point_start.push_back(point_start.back() + std::max(0, vertex_count[k]));
+      cell_start.push_back(cell_start.back() + std::max(0, cell_count[k]));
+    }
+  }
+  R_xlen_t size() const { return primitive_id.size(); }
+};
+
+// Position of each point of lattice k among its points: a dense table where
+// the lattice is at most four times larger than its points, else a binary
+// search; -1 for a point it lacks.
+class LatticePoints {
+public:
+  LatticePoints(const Lattices& t, R_xlen_t k)
+    : first_(t.point.begin() + t.point_start[k]), n_(t.point_start[k + 1] - t.point_start[k]) {
+    const double size = static_cast<double>(t.rows[k]) * t.columns[k];
+    if (size <= 4.0 * n_ + 16) {
+      dense_.assign(static_cast<std::size_t>(size), -1);
+      for (R_xlen_t i = 0; i < n_; ++i)
+        if (first_[i] >= 0 && first_[i] < size) dense_[first_[i]] = static_cast<int>(i);
+    }
+  }
+  int find(int p) const {
+    if (!dense_.empty()) return p >= 0 && p < static_cast<int>(dense_.size()) ? dense_[p] : -1;
+    const int* at = std::lower_bound(first_, first_ + n_, p);
+    return at != first_ + n_ && *at == p ? static_cast<int>(at - first_) : -1;
+  }
+private:
+  const int* first_;
+  R_xlen_t n_;
+  std::vector<int> dense_;
+};
+
 }  // namespace
 
 // Flat normal of each face primitive: the mean of its corners' unit vertex
@@ -199,20 +289,12 @@ Rcpp::List face_normals_cpp(Rcpp::NumericVector nx, Rcpp::NumericVector ny, Rcpp
     const int count = counts[f];
     if (count < 0 || offset + count > primitives.size()) Rcpp::stop("Invalid primitive counts.");
     if (face[f] == TRUE) {
-      double sx = 0, sy = 0, sz = 0;
       for (int k = 0; k < count; ++k) {
         const int row = primitives[offset + k];
         if (row < 1 || row > rows) Rcpp::stop("Corners reference missing rows.");
-        const double x = nx[row - 1], y = ny[row - 1], z = nz[row - 1];
-        const double length = row_length(x, y, z);
-        if (length == 0) { sx += R_NaN; sy += R_NaN; sz += R_NaN; }
-        else { sx += x / length; sy += y / length; sz += z / length; }
       }
-      sx /= count; sy /= count; sz /= count;
-      const double length = row_length(sx, sy, sz);
-      if (length != 0) {
-        ox[f] = finite_or_na(sx / length); oy[f] = finite_or_na(sy / length); oz[f] = finite_or_na(sz / length);
-      }
+      mean_unit_normal(nx.begin(), ny.begin(), nz.begin(), count,
+                       [&](int k) { return static_cast<R_xlen_t>(primitives[offset + k] - 1); }, ox[f], oy[f], oz[f]);
     }
     offset += count;
   }
@@ -371,4 +453,140 @@ Rcpp::IntegerVector corner_rows_cpp(Rcpp::List faces, Rcpp::IntegerMatrix edges)
     for (int r = 0; r < p.nrow(); ++r)
       for (int c = 0; c < p.ncol(); ++c) out[at++] = p(r, c);
   return out;
+}
+
+// The face code (see lattice_corners()) of each triangle of `faces` (one-based
+// rows) on the lattice of its block, from the lattice row and column of each
+// row and the columns of each block's lattice; NULL when a triangle is not a
+// lattice triangle or the codes of a block do not increase.
+// [[Rcpp::export(rng = false)]]
+SEXP lattice_codes_cpp(Rcpp::IntegerMatrix faces, Rcpp::IntegerVector block, Rcpp::IntegerVector i,
+                       Rcpp::IntegerVector j, Rcpp::IntegerVector columns) {
+  const int n = faces.nrow();
+  if (faces.ncol() != 3 || block.size() != n) Rcpp::stop("Invalid lattice faces.");
+  Rcpp::IntegerVector out(Rcpp::no_init(n));
+  for (int f = 0; f < n; ++f) {
+    const int r[3] = {faces(f, 0) - 1, faces(f, 1) - 1, faces(f, 2) - 1};
+    const int c = columns[block[f] - 1];
+    const int a = i[r[0]], b = j[r[0]];
+    int code;
+    if (i[r[1]] == a + 1 && j[r[1]] == b && i[r[2]] == a && j[r[2]] == b + 1) code = 2 * (a * (c - 1) + b);
+    else if (i[r[1]] == a && j[r[1]] == b + 1 && i[r[2]] == a - 1 && j[r[2]] == b + 1) code = 2 * ((a - 1) * (c - 1) + b) + 1;
+    else return R_NilValue;
+    if (b + 1 >= c || (f > 0 && block[f] == block[f - 1] && code <= out[f - 1])) return R_NilValue;
+    out[f] = code;
+  }
+  return out;
+}
+
+// "" when the lattice tables are consistent with a packet of nv vertices
+// whose corners refer to vertices `corner_vertex` and whose other primitives
+// carry ids `ids`, else the first problem found.
+// [[Rcpp::export(rng = false)]]
+std::string lattice_check_cpp(Rcpp::List grids, Rcpp::List points, Rcpp::List cells, int nv,
+                              Rcpp::IntegerVector corner_vertex, Rcpp::IntegerVector ids) {
+  const Lattices t(grids, points, cells);
+  const R_xlen_t n = t.size();
+  if (t.point_start.back() != t.point.size()) return "lattice points must follow their lattices' vertex counts";
+  if (t.cell_start.back() != t.cell.size()) return "lattice cells must follow their lattices' cell counts";
+  std::vector<int> owner(static_cast<std::size_t>(nv) + 1, 0);
+  std::vector<std::pair<double, double>> ranges;
+  for (R_xlen_t k = 0; k < n; ++k) {
+    const double size = static_cast<double>(t.rows[k]) * t.columns[k];
+    if (t.rows[k] < 2 || t.columns[k] < 2 || size > INT_MAX || 2.0 * (t.rows[k] - 1) * (t.columns[k] - 1) > INT_MAX)
+      return "lattices need at least two rows and two columns and at most .Machine$integer.max points";
+    if (t.vertex_count[k] < 0 || t.cell_count[k] < 0 || t.vertex_offset[k] < 1 ||
+        static_cast<double>(t.vertex_offset[k]) + t.vertex_count[k] - 1 > nv)
+      return "lattices refer to missing vertices";
+    for (int v = t.vertex_offset[k]; v < t.vertex_offset[k] + t.vertex_count[k]; ++v) {
+      if (owner[v]) return "lattices must not share vertices";
+      owner[v] = static_cast<int>(k) + 1;
+    }
+    if (t.primitive_id[k] < 1 || static_cast<double>(t.primitive_id[k]) + t.cell_count[k] - 1 > INT_MAX)
+      return "primitive_id must be positive and unique across the panel";
+    if (t.cell_count[k] > 0) ranges.emplace_back(t.primitive_id[k], static_cast<double>(t.primitive_id[k]) + t.cell_count[k] - 1);
+    for (R_xlen_t p = t.point_start[k]; p < t.point_start[k + 1]; ++p)
+      if (t.point[p] < 0 || t.point[p] >= size || (p > t.point_start[k] && t.point[p] <= t.point[p - 1]))
+        return "lattice points must increase within the lattice";
+    const LatticePoints found(t, k);
+    std::vector<char> used(static_cast<std::size_t>(t.vertex_count[k]), 0);
+    const double cells_in = 2.0 * (t.rows[k] - 1) * (t.columns[k] - 1);
+    for (R_xlen_t c = t.cell_start[k]; c < t.cell_start[k + 1]; ++c) {
+      if (t.cell[c] < 0 || t.cell[c] >= cells_in || (c > t.cell_start[k] && t.cell[c] <= t.cell[c - 1]))
+        return "lattice cells must increase within the lattice";
+      int corner[3];
+      lattice_corners(t.cell[c], t.columns[k], corner);
+      for (int q : corner) {
+        const int at = found.find(q);
+        if (at < 0) return "lattice cells need their three corner points";
+        used[at] = 1;
+      }
+    }
+    for (char u : used) if (!u) return "every lattice point must be a corner of one of its cells";
+  }
+  for (R_xlen_t c = 0; c < corner_vertex.size(); ++c) {
+    const int v = corner_vertex[c];
+    if (v >= 1 && v <= nv && owner[v]) return "corners must not refer to lattice vertices";
+  }
+  std::sort(ranges.begin(), ranges.end());
+  for (std::size_t r = 1; r < ranges.size(); ++r)
+    if (ranges[r].first <= ranges[r - 1].second) return "primitive_id must be positive and unique across the panel";
+  std::vector<int> other(ids.begin(), ids.end());
+  std::sort(other.begin(), other.end());
+  for (const auto& range : ranges) {
+    const auto at = std::lower_bound(other.begin(), other.end(), range.first);
+    if (at != other.end() && *at <= range.second) return "primitive_id must be positive and unique across the panel";
+  }
+  for (R_xlen_t p = 0; p < t.source_row.size(); ++p)
+    if (t.source_row[p] < 0) return "lattice points must have nonnegative source rows";
+  return "";
+}
+
+// The corners and faces of the lattice triangles, after `corner_count`
+// corners: three corners per cell at its lattice points' vertices, in the
+// order of lattice_corners(), each with its point's source row; per face its
+// lattice's id (counted from primitive_id), layer, style, partition and
+// opacity, the source row of its first corner, the flat normal of its
+// corners' point normals (mean_unit_normal()) and the cell's colour.
+// [[Rcpp::export(rng = false)]]
+Rcpp::List lattice_expand_cpp(Rcpp::List grids, Rcpp::List points, Rcpp::List cells, int corner_count) {
+  const Lattices t(grids, points, cells);
+  const R_xlen_t nf = t.cell.size();
+  Rcpp::IntegerVector vertex(Rcpp::no_init(3 * nf)), corner_source(Rcpp::no_init(3 * nf));
+  Rcpp::IntegerVector primitive_id(Rcpp::no_init(nf)), layer_id(Rcpp::no_init(nf)), source_row(Rcpp::no_init(nf)),
+    style_id(Rcpp::no_init(nf)), offset(Rcpp::no_init(nf)), count(nf, 3), role(nf, 0), partition(Rcpp::no_init(nf));
+  Rcpp::NumericVector opacity(Rcpp::no_init(nf));
+  const bool normals = t.normal.size() == 3;
+  Rcpp::NumericVector nx(normals ? nf : 0), ny(normals ? nf : 0), nz(normals ? nf : 0);
+  for (R_xlen_t k = 0; k < t.size(); ++k) {
+    const LatticePoints found(t, k);
+    const R_xlen_t p0 = t.point_start[k];
+    for (R_xlen_t c = t.cell_start[k]; c < t.cell_start[k + 1]; ++c) {
+      int corner[3], at[3];
+      lattice_corners(t.cell[c], t.columns[k], corner);
+      for (int q = 0; q < 3; ++q) {
+        at[q] = found.find(corner[q]);
+        if (at[q] < 0) Rcpp::stop("Lattice cells need their three corner points.");
+        vertex[3 * c + q] = t.vertex_offset[k] + at[q];
+        corner_source[3 * c + q] = t.source_row[p0 + at[q]];
+      }
+      primitive_id[c] = t.primitive_id[k] + static_cast<int>(c - t.cell_start[k]);
+      layer_id[c] = t.layer_id[k]; style_id[c] = t.style_id[k]; partition[c] = t.partition[k];
+      opacity[c] = t.opacity[k];
+      source_row[c] = corner_source[3 * c];
+      offset[c] = corner_count + 3 * static_cast<int>(c) + 1;
+      if (normals)
+        mean_unit_normal(t.normal[0].begin(), t.normal[1].begin(), t.normal[2].begin(), 3,
+                         [&](int q) { return p0 + at[q]; }, nx[c], ny[c], nz[c]);
+    }
+  }
+  Rcpp::List faces = Rcpp::List::create(Rcpp::Named("primitive_id") = primitive_id, Rcpp::Named("layer_id") = layer_id,
+    Rcpp::Named("source_row") = source_row, Rcpp::Named("style_id") = style_id, Rcpp::Named("offset") = offset,
+    Rcpp::Named("count") = count, Rcpp::Named("role") = role, Rcpp::Named("partition") = partition,
+    Rcpp::Named("opacity") = opacity);
+  if (normals) { faces["normal_x"] = nx; faces["normal_y"] = ny; faces["normal_z"] = nz; }
+  for (std::size_t q = 0; q < t.colour.size(); ++q) faces[t.colour_names[q]] = t.colour[q];
+  return Rcpp::List::create(Rcpp::Named("corners") = Rcpp::List::create(Rcpp::Named("vertex") = vertex,
+                              Rcpp::Named("source_row") = corner_source),
+                            Rcpp::Named("faces") = faces);
 }

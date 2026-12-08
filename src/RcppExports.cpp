@@ -450,6 +450,48 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// lattice_codes_cpp
+SEXP lattice_codes_cpp(Rcpp::IntegerMatrix faces, Rcpp::IntegerVector block, Rcpp::IntegerVector i, Rcpp::IntegerVector j, Rcpp::IntegerVector columns);
+RcppExport SEXP _ggplot3d_lattice_codes_cpp(SEXP facesSEXP, SEXP blockSEXP, SEXP iSEXP, SEXP jSEXP, SEXP columnsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type faces(facesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type block(blockSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type i(iSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type j(jSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type columns(columnsSEXP);
+    rcpp_result_gen = Rcpp::wrap(lattice_codes_cpp(faces, block, i, j, columns));
+    return rcpp_result_gen;
+END_RCPP
+}
+// lattice_check_cpp
+std::string lattice_check_cpp(Rcpp::List grids, Rcpp::List points, Rcpp::List cells, int nv, Rcpp::IntegerVector corner_vertex, Rcpp::IntegerVector ids);
+RcppExport SEXP _ggplot3d_lattice_check_cpp(SEXP gridsSEXP, SEXP pointsSEXP, SEXP cellsSEXP, SEXP nvSEXP, SEXP corner_vertexSEXP, SEXP idsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type grids(gridsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type points(pointsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type cells(cellsSEXP);
+    Rcpp::traits::input_parameter< int >::type nv(nvSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type corner_vertex(corner_vertexSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type ids(idsSEXP);
+    rcpp_result_gen = Rcpp::wrap(lattice_check_cpp(grids, points, cells, nv, corner_vertex, ids));
+    return rcpp_result_gen;
+END_RCPP
+}
+// lattice_expand_cpp
+Rcpp::List lattice_expand_cpp(Rcpp::List grids, Rcpp::List points, Rcpp::List cells, int corner_count);
+RcppExport SEXP _ggplot3d_lattice_expand_cpp(SEXP gridsSEXP, SEXP pointsSEXP, SEXP cellsSEXP, SEXP corner_countSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type grids(gridsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type points(pointsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type cells(cellsSEXP);
+    Rcpp::traits::input_parameter< int >::type corner_count(corner_countSEXP);
+    rcpp_result_gen = Rcpp::wrap(lattice_expand_cpp(grids, points, cells, corner_count));
+    return rcpp_result_gen;
+END_RCPP
+}
 // parametric_grid_cpp
 Rcpp::List parametric_grid_cpp(Rcpp::IntegerVector n, Rcpp::LogicalVector closed, Rcpp::LogicalVector twist, Rcpp::NumericMatrix xyz, Rcpp::NumericVector u, Rcpp::NumericVector v);
 RcppExport SEXP _ggplot3d_parametric_grid_cpp(SEXP nSEXP, SEXP closedSEXP, SEXP twistSEXP, SEXP xyzSEXP, SEXP uSEXP, SEXP vSEXP) {
@@ -1405,6 +1447,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_normalise_column_cpp", (DL_FUNC) &_ggplot3d_normalise_column_cpp, 4},
     {"_ggplot3d_face_means_cpp", (DL_FUNC) &_ggplot3d_face_means_cpp, 2},
     {"_ggplot3d_corner_rows_cpp", (DL_FUNC) &_ggplot3d_corner_rows_cpp, 2},
+    {"_ggplot3d_lattice_codes_cpp", (DL_FUNC) &_ggplot3d_lattice_codes_cpp, 5},
+    {"_ggplot3d_lattice_check_cpp", (DL_FUNC) &_ggplot3d_lattice_check_cpp, 6},
+    {"_ggplot3d_lattice_expand_cpp", (DL_FUNC) &_ggplot3d_lattice_expand_cpp, 4},
     {"_ggplot3d_parametric_grid_cpp", (DL_FUNC) &_ggplot3d_parametric_grid_cpp, 6},
     {"_ggplot3d_parametric_edges_cpp", (DL_FUNC) &_ggplot3d_parametric_edges_cpp, 4},
     {"_ggplot3d_parametric_bisect_cpp", (DL_FUNC) &_ggplot3d_parametric_bisect_cpp, 6},

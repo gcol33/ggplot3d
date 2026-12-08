@@ -448,9 +448,12 @@ view_packet_3d <- function(packet, pre = diag(4), share_vertices = TRUE) {
     packet <- subset_quadrics_3d(packet, setdiff(seq_along(packet$quadrics$kind), cast$rows))
   }
   packet <- scene_finite_packet_3d(packet, pre)
-  if (share_vertices) packet <- view_shared_vertices_3d(packet)
+  # Translucent faces join sheets, which the viewer receives per face.
+  if (any(packet$lattices$grids$opacity < 1)) packet <- scene_expand_lattices_3d(packet)
+  if (share_vertices && is.null(packet$lattices)) packet <- view_shared_vertices_3d(packet)
   if (!is.null(quadrics)) {
-    last <- max(0L, unlist(lapply(packet[primitive_kinds_3d], `[[`, "primitive_id")))
+    grids <- packet$lattices$grids
+    last <- max(0L, unlist(lapply(packet[primitive_kinds_3d], `[[`, "primitive_id")), grids$primitive_id + grids$cell_count - 1L)
     packet$quadrics <- c(list(primitive_id = last + seq_along(cast$rows)), quadrics,
       list(to_box = as.double(cast$to_box), to_local = as.double(cast$to_local)))
   }
@@ -459,10 +462,10 @@ view_packet_3d <- function(packet, pre = diag(4), share_vertices = TRUE) {
   columns <- c(view_style_columns_3d(styles), view_materials_3d(styles, packet$materials),
     list(texture = textures$index - 1L))
   faces <- packet$faces
-  fill <- face_colours_3d(faces)
   # Only translucent faces join a sheet.
   sheet <- integer(length(faces$offset))
   if (any(faces$opacity < 1)) {
+    fill <- face_colours_3d(faces)
     face_row <- match(faces$style_id, styles$style_id)
     sheet_columns <- intersect(c("colour", "alpha_mode"), names(styles))
     face_styles <- structure(lapply(styles[sheet_columns], `[`, face_row), names = sheet_columns,
@@ -470,18 +473,42 @@ view_packet_3d <- function(packet, pre = diag(4), share_vertices = TRUE) {
     sheet <- as.integer(surface_sheets_3d(face_styles, fill, face_sheets_3d(faces), faces$layer_id, faces$opacity))
   }
   packet$face_fields <- view_material_table_3d(Filter(Negate(is.null),
-    list(fill = view_colour_column_3d(fill), normal = view_normals_3d(face_normals_3d(faces)))), length(faces$offset))
+    list(fill = view_fill_column_3d(faces, seq_along(faces$offset)), normal = view_normals_3d(face_normals_3d(faces)))), length(faces$offset))
   packet$faces <- faces[setdiff(names(faces), c(face_normal_columns_3d, face_fill_columns_3d, "sheet"))]
   packet$styles <- NULL
   packet$materials <- view_material_table_3d(columns, nrow(styles))
   # The viewer identifies rows by primitive; corner source rows stay behind.
   packet$corners$source_row <- NULL
   for (table in names(scene_schemas())) packet[[table]] <- lapply(packet[[table]], view_column_3d)
+  lattices <- view_lattices_3d(packet$lattices)
+  packet$lattices <- NULL
   packet <- unclass(packet)
+  packet$lattices <- lattices
   packet$face_sheet <- view_column_3d(sheet)
   packet$textures <- lapply(textures$textures, function(t)
     list(png = base64_3d(texture_png_3d(t$image)), interpolate = t$interpolate))
   packet
+}
+
+# Lattices for the viewer, which expands them into faces after the packet's
+# own: their tables as typed columns, the cell fills as a colour field and,
+# where the points carry normals, those as octahedral pairs (NA rows as
+# (0, 0, 1)) with a flag per point whose normal is given.
+view_lattices_3d <- function(lattices) {
+  if (is.null(lattices)) return(NULL)
+  points <- lattices$points
+  cells <- lattices$cells
+  out <- list(grids = lapply(lattices$grids, view_column_3d), point = view_column_3d(points$point),
+    source_row = view_column_3d(points$source_row), cell = view_column_3d(cells$cell),
+    fill = view_material_table_3d(list(fill = view_fill_column_3d(cells, seq_along(cells$cell))), length(cells$cell)))
+  if (!is.null(points$normal_x)) {
+    normal <- view_normal_rows_cpp(cbind(as.double(points$normal_x), as.double(points$normal_y), as.double(points$normal_z)))
+    given <- !is.na(normal[, 1L])
+    if (!all(given)) normal[!given, ] <- matrix(c(0, 0, 1), sum(!given), 3L, byrow = TRUE)
+    out$normal <- view_bytes_3d(view_oct16_bytes_cpp(normal), 2L)
+    out$normal_given <- view_column_3d(given)
+  }
+  out
 }
 
 # Quadric rows the viewer ray casts (Sigg, Weyrich, Botsch and Gross 2006):
@@ -568,10 +595,41 @@ view_normals_3d <- function(normal) {
 # colours are zero rows.
 view_colour_column_3d <- function(colour) {
   codes <- value_codes_3d(colour)
-  rgba <- view_rgba_rows_3d(codes$values, zero = TRUE)
-  if (length(codes$values) * 4L > length(colour)) return(rgba[codes$index, , drop = FALSE])
-  structure(list(values = lapply(seq_along(codes$values), function(i) rgba[i, ]), index = codes$index),
+  view_colour_field_3d(view_rgba_rows_3d(codes$values, zero = TRUE), codes$index)
+}
+
+# The colour field of RGBA rows of distinct colours and a 1-based code per
+# row.
+view_colour_field_3d <- function(rgba, index) {
+  if (nrow(rgba) * 4L > length(index)) return(rgba[index, , drop = FALSE])
+  structure(list(values = lapply(seq_len(nrow(rgba)), function(i) rgba[i, ]), index = index),
     class = "view_dictionary_3d")
+}
+
+# The colour field of the fills of rows `rows` of a table with face fill
+# columns (red, green, blue, optional alpha), as view_colour_column_3d()
+# makes it from face_colours_3d(): distinct colours in order of first
+# occurrence, a missing fill among them as a zero row.
+view_fill_column_3d <- function(table, rows) {
+  if (is.null(table$red)) return(view_colour_column_3d(rep(NA_character_, length(rows))))
+  every <- length(rows) == length(table$red)
+  pick <- function(x) as.double(if (every) x else x[rows])
+  alpha <- if (is.null(table$alpha)) NULL else pick(table$alpha)
+  codes <- face_colour_codes_cpp(pick(table$red), pick(table$green), pick(table$blue), alpha)
+  index <- codes$index
+  first <- codes$first
+  missing <- which(is.na(index))
+  if (length(missing)) {
+    before <- sum(first < missing[1L])
+    index <- index + (index > before)
+    index[missing] <- before + 1L
+    first <- append(first, missing[1L], before)
+  }
+  byte <- function(x) floor(x[first] * 255 + 0.5) / 255
+  a <- if (is.null(alpha)) rep(1, length(first)) else byte(alpha)
+  rgba <- cbind(byte(pick(table$red)), byte(pick(table$green)), byte(pick(table$blue)), ifelse(is.na(a), 1, a))
+  rgba[is.na(rgba[, 1L]), ] <- 0
+  view_colour_field_3d(rgba, index)
 }
 
 # Colours as RGBA rows in [0, 1]; missing colours are zero rows or NA rows.

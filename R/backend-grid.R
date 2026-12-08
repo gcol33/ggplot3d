@@ -37,6 +37,7 @@ scene_panel_grob <- function(packets, panel_params, theme, underlay = list(), ov
 #' @importFrom grid makeContent
 #' @export
 makeContent.scene_panel_grob <- function(x) {
+  x$packets <- lapply(x$packets, scene_expand_lattices_3d)
   stereo <- x$panel_params$coord_params$stereo
   backend <- x$panel_params$coord_params$backend
   if (!is.null(stereo) && is.null(x$eye)) {

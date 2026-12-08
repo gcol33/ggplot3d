@@ -172,7 +172,7 @@ surface_vertex_table_3d <- function(data, triangles, lattice = surface_lattice_3
 
 # Triangles of surface vertex rows as rows of `data`, three per face, ordered
 # by panel and group as the rows are and by face id within a group, with the
-# face ids.
+# face ids and the block (panel and group, numbered from 1) of each row.
 surface_vertex_faces_3d <- function(data) {
   n <- nrow(data)
   panel <- as.integer(data$PANEL %or3d% rep(1L, n))
@@ -180,9 +180,11 @@ surface_vertex_faces_3d <- function(data) {
   groups <- unique(group)
   pair <- (panel - 1) * length(groups) + match(group, groups)
   block <- match(pair, unique(pair))
-  tryCatch(surface_vertex_faces_cpp(block, as.integer(data[[".vertex"]]),
+  out <- tryCatch(surface_vertex_faces_cpp(block, as.integer(data[[".vertex"]]),
       lapply(data[surface_face_columns_3d], as.integer)),
     error = function(e) stop(conditionMessage(e), call. = FALSE))
+  out$block <- block
+  out
 }
 
 # One row per triangle corner, the layout of the other surface stats: .face
@@ -253,7 +255,8 @@ emit_surface_3d <- function(data, params, panel_params) {
   valid <- valid_rows_3d(data, params)
   vertex_rows <- surface_vertex_rows_3d(data)
   if (vertex_rows) {
-    faces <- surface_vertex_faces_3d(data)$faces
+    vertex_faces <- surface_vertex_faces_3d(data)
+    faces <- vertex_faces$faces
     if (!all(valid)) faces <- faces[rowSums(matrix(valid[faces], ncol = 3L)) == 3L, , drop = FALSE]
   } else faces <- surface_corner_faces_3d(data, valid)
   fill <- NULL
@@ -268,8 +271,65 @@ emit_surface_3d <- function(data, params, panel_params) {
     if (!is.null(fill)) "fill" else character())
   edges <- matrix(integer(), ncol = 2L)
   if (isTRUE(params$wireframe) || any(!is.na(data$colour))) edges <- surface_edges_3d(data, faces)
+  if (vertex_rows && all(valid) && !nrow(edges) && surface_lattice_ready_3d(data, params)) {
+    packet <- surface_lattice_packet_3d(data, faces, vertex_faces$block, fill, params, panel_params)
+    if (!is.null(packet)) return(packet)
+  }
   edge_fill <- if (!is.null(fill)) fill[attr(edges, "face")]
   surface_strokes_3d(packet_from_faces_edges_3d(data, faces, edges, params, panel_params, fill, edge_fill), data, faces, params, panel_params)
+}
+
+# Whether the faces of surface vertex rows can travel as lattices: flat faces
+# with nothing that rebuilds them from rows (texture, bands, a coordinate
+# space, projection, surface sheets) or adds strokes to them.
+surface_lattice_ready_3d <- function(data, params) {
+  all(c(".lattice_i", ".lattice_j") %in% names(data)) && !isTRUE(params$wireframe) &&
+    !identical(params$shading, "smooth") && !identical(params$alpha_mode, "surface") &&
+    is.null(params$texture) && !length(params$.band_scales) && is.null(params$.space_context) &&
+    is.null(params$.project) && is.null(params$.vertex_key) && is.null(params$edges) &&
+    is.null(params$outline) && !(inherits(params$hatch, "ggplot3d_hatch") && params$hatch$space == "model")
+}
+
+# The packet of triangles `faces` of surface vertex rows (blocks `block` per
+# row) as lattices: the packet packet_from_faces_edges_3d() makes, with its
+# faces given by lattice cells, or NULL when the faces do not share one style,
+# opacity and layer or are not lattice triangles of rows in lattice order.
+surface_lattice_packet_3d <- function(data, faces, block, fill, params, panel_params) {
+  keep <- painted_faces_3d(faces, data, fill)
+  if (!all(keep)) { faces <- faces[keep, , drop = FALSE]; fill <- fill[keep] }
+  if (!nrow(faces)) return(NULL)
+  first <- faces[, 1L]
+  material <- layer_styles_3d(data, first, "faces", params, fill)
+  layer <- data$.layer[first]
+  if (any(material$index != material$index[1L]) || any(material$opacity != material$opacity[1L]) ||
+      any(layer != layer[1L])) return(NULL)
+  used <- compact_rows_cpp(as.vector(faces), nrow(data))$rows
+  i <- as.integer(data$.lattice_i); j <- as.integer(data$.lattice_j)
+  blocks <- unique(block[used])
+  if (is.unsorted(block[used]) || is.unsorted(block[first])) return(NULL)
+  rows <- vapply(blocks, function(b) max(i[used[block[used] == b]]) + 1L, integer(1))
+  columns <- vapply(blocks, function(b) max(j[used[block[used] == b]]) + 1L, integer(1))
+  slot <- match(block, blocks)
+  point <- i[used] * columns[slot[used]] + j[used]
+  same <- slot[used][-1L] == slot[used][-length(used)]
+  if (any(same & diff(point) <= 0L)) return(NULL)
+  code <- lattice_codes_cpp(faces, slot[first], i, j, columns)
+  if (is.null(code)) return(NULL)
+  vertex_count <- tabulate(slot[used], length(blocks))
+  cell_count <- tabulate(slot[first], length(blocks))
+  points <- list(point = as.integer(point), source_row = as.integer(data$.source[used]))
+  if (all(c("nx", "ny", "nz") %in% names(data)))
+    points[c("normal_x", "normal_y", "normal_z")] <- lapply(data[c("nx", "ny", "nz")], function(column) as.double(column[used]))
+  cells <- c(list(cell = code), face_fill_table_3d(material$face_fill, alpha = FALSE))
+  grids <- list(primitive_id = as.integer(1L + c(0L, cumsum(cell_count))[seq_along(blocks)]),
+    layer_id = rep(layer[1L], length(blocks)), style_id = rep(material$index[1L], length(blocks)),
+    partition = rep(layer_partition_3d(params), length(blocks)), opacity = rep(material$opacity[1L], length(blocks)),
+    rows = rows, columns = columns, vertex_offset = as.integer(1L + c(0L, cumsum(vertex_count))[seq_along(blocks)]),
+    vertex_count = vertex_count, cell_count = cell_count)
+  vertices <- lapply(data[c("x", "y", "z")], function(column) as.double(column[used]))
+  if (!is.null(data$.w)) vertices$w <- as.double(data$.w[used])
+  scene_packet_3d(vertices = vertices, styles = material$styles, panel_id = panel_params$panel_id,
+    materials = material_table_3d(params$material), lattices = list(grids = grids, points = points, cells = cells))
 }
 
 surface_corner_faces_3d <- function(data, valid) {

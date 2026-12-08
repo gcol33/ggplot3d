@@ -16,7 +16,8 @@ new_scene_packet(
   styles = data.frame(style_id = integer()),
   panel_id = 1L,
   quadrics = list(),
-  materials = data.frame(material_id = integer())
+  materials = data.frame(material_id = integer()),
+  lattices = NULL
 )
 }
 \arguments{
@@ -92,6 +93,28 @@ emission (colour or NA) and emission_strength; absent columns have the
 matte defaults of \code{\link[=material_3d]{material_3d()}}.
 A style's optional integer material_id (NA for the default material)
 refers to it. The engine reads neither; the shading kernel does.}
+
+\item{lattices}{Optional faces of triangulated lattices, given by their
+points instead of corner by corner: a list of three tables. \code{grids} has
+one row per lattice with primitive_id (the id of its first face; its
+faces take consecutive ids), layer_id, style_id, partition and opacity,
+shared by its faces, its size in rows and columns of points, and
+vertex_offset, vertex_count and cell_count. \code{points} holds, lattice
+after lattice, one row per vertex vertex_offset, ..., vertex_offset +
+vertex_count - 1: point, its 0-based position a * columns + b at row a
+and column b, increasing within a lattice, source_row and optional
+normal_x, normal_y, normal_z (a vertex normal, NA for none). \code{cells}
+holds, lattice after lattice, cell_count rows of one face each: cell, a
+0-based code 2 * (a * (columns - 1) + b) + h, increasing within a
+lattice, for the triangle (a, b), (a + 1, b), (a, b + 1) of the cell at
+row a and column b when h is 0 and the triangle (a + 1, b), (a + 1, b +
+1), (a, b + 1) when h is 1, and optional red, green, blue and alpha as
+in the faces table. Every point is a corner of a cell of its lattice and
+no other corner refers to its vertex. A face of a lattice has three
+corners at its points' vertices, each with its point's source row, the
+source row of its first corner and as flat normal the mean of its
+corners' unit normals, renormalised. Consumers that read the faces table
+first expand the lattices into faces with \code{scene_expand_lattices_3d()}.}
 }
 \value{
 A validated ggplot3d_scene_packet containing geometry and styles.

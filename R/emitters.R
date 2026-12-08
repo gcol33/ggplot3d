@@ -360,6 +360,7 @@ emit_scene_3d <- function(data, params, panel_params, layer_id) {
   if (identical(params$hidden, "see_through") && length(packet$text$offset))
     packet$text$see_through <- rep(TRUE, length(packet$text$offset))
   frame <- frame_of_3d(panel_params)
+  if (length(params$clip_planes) || !isTRUE(frame$identity)) packet <- scene_expand_lattices_3d(packet)
   # Packets already placed in model space, such as rigid glyphs, skip the
   # frame; outside the identity frame they are cut by their anchors instead.
   model_space <- isTRUE(attr(packet, "model_space"))
@@ -491,6 +492,20 @@ styles_3d <- function(data, rows, kinds, params, fill = NULL) {
   list(styles = styles, opacity = opacity, index = index, face_fill = face_fill)
 }
 
+# Shared styles of primitives (styles_3d()) with the layer's material.
+layer_styles_3d <- function(data, rows, kinds, params, fill = NULL) {
+  material <- styles_3d(data, rows, kinds, params, fill)
+  if (!is.null(params$material)) material$styles$material_id <- 1L
+  material
+}
+
+# The partition of a layer's primitives: 2 for overlays, else 1.
+layer_partition_3d <- function(params) if (identical(params$occlusion, "overlay")) 2L else 1L
+
+# Whether each face of a face matrix has a fill: its own (`fill`, one per
+# face) or that of its first row.
+painted_faces_3d <- function(faces, data, fill = NULL) if (is.null(fill)) !is.na(data$fill[faces[, 1L]]) else !is.na(fill)
+
 vertex_identity_3d <- function(data, columns) {
   if (!nrow(data)) return(integer())
   values <- data[columns]
@@ -551,8 +566,7 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
       sheets[unique(owner[corner])] <- connected_face_sheets_3d(data$x[p], data$y[p], data$z[p], match(owner[corner], unique(owner[corner])))
     }
   }
-  material <- styles_3d(data, rows, kinds, params, fill)
-  if (!is.null(params$material)) material$styles$material_id <- 1L
+  material <- layer_styles_3d(data, rows, kinds, params, fill)
   texture <- texture_argument_3d(params$texture)
   if (!is.null(texture)) {
     uv <- texture_corners_3d(data, primitives, kinds, counts, texture)
@@ -582,7 +596,7 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
     style <- pick(material$index)
     tables[[kind]] <- list(primitive_id = i, layer_id = data$.layer[pick(rows)],
       source_row = as.integer(data$.source[pick(rows)]), style_id = style, offset = pick(offsets), count = pick(counts),
-      partition = rep.int(if (identical(params$occlusion, "overlay")) 2L else 1L, length(i)), opacity = pick(material$opacity))
+      partition = rep.int(layer_partition_3d(params), length(i)), opacity = pick(material$opacity))
     if (kind == "faces") {
       if (!is.null(texture)) tables[[kind]]$coverage_opaque <- pick(material$coverage_opaque)
       if (!is.null(normals)) tables[[kind]][face_normal_columns_3d] <- lapply(normals, pick)
@@ -678,7 +692,7 @@ packet_from_faces_edges_3d <- function(data, faces, edges, params, panel_params,
     if (all(is.na(data$colour))) data$colour <- "grey30"
   }
   if (is.null(params$texture) && !".band_fill" %in% names(data)) {
-    painted <- if (is.null(fill)) lapply(faces, function(f) !is.na(data$fill[f[, 1L]])) else lapply(fill, Negate(is.na))
+    painted <- if (is.null(fill)) lapply(faces, painted_faces_3d, data = data) else lapply(fill, Negate(is.na))
     faces <- Map(function(f, keep) if (all(keep)) f else f[keep, , drop = FALSE], faces, painted)
     if (!is.null(fill)) fill <- Map(function(x, keep) if (all(keep)) x else x[keep], fill, painted)
   }
@@ -754,7 +768,8 @@ merge_scene_packets <- function(packets, panel_id) {
     corner = length(p$corners$vertex), footprint = length(p$footprints$kind),
     footprint_vertex = length(p$footprint_vertices$x_mm), style = nrow(p$styles),
     primitive = sum(vapply(p[c("faces", "polylines", "markers", "text", "quadrics")],
-                           function(t) length(t$primitive_id), integer(1)))), numeric(6))
+                           function(t) length(t$primitive_id), integer(1))) +
+      sum(p$lattices$grids$cell_count)), numeric(6))
   totals <- rowSums(sizes)
   scene_assert(all(totals <= .Machine$integer.max), "merged packet exceeds integer index capacity")
   shifts <- sizes
@@ -776,6 +791,14 @@ merge_scene_packets <- function(packets, panel_id) {
       tab <- packet[[kind]]
       tab$primitive_id <- seq_along(tab$primitive_id) + as.integer(next_id)
       next_id <- next_id + length(tab$primitive_id)
+      if (kind == "faces" && !is.null(packet$lattices)) {
+        grids <- packet$lattices$grids
+        grids$primitive_id <- as.integer(next_id + 1 + c(0, cumsum(grids$cell_count))[seq_along(grids$cell_count)])
+        next_id <- next_id + sum(grids$cell_count)
+        grids$style_id <- shifted(grids$style_id, shift[["style"]])
+        grids$vertex_offset <- shifted(grids$vertex_offset, shift[["vertex"]])
+        packet$lattices$grids <- grids
+      }
       tab$offset <- shifted(tab$offset, shift[["corner"]])
       tab$style_id <- shifted(tab$style_id, shift[["style"]])
       if (kind == "markers") tab$footprint_id <- shifted(tab$footprint_id, shift[["footprint"]])
@@ -823,24 +846,45 @@ merge_scene_packets <- function(packets, panel_id) {
   result <- c(list(schema_version = scene_schema_version, panel_id = as.integer(panel_id),
                    style_count = as.integer(totals[["style"]])), tables,
               list(styles = material, materials = merge_materials_3d(packets)))
+  latticed <- Filter(Negate(is.null), lapply(packets, `[[`, "lattices"))
+  if (length(latticed)) result$lattices <- merge_lattice_tables_3d(latticed)
   class(result) <- "ggplot3d_scene_packet"
   splats <- unlist(lapply(packets, attr, "splats"), recursive = FALSE)
   if (length(splats)) attr(result, "splats") <- splats
   result
 }
 
+# Lattice tables of several packets, one after another; an optional column
+# that only some of them have is NA in the others.
+merge_lattice_tables_3d <- function(lattices) {
+  schema <- scene_lattice_schemas()
+  optional <- scene_lattice_optional_schemas()
+  out <- lapply(names(schema), function(name) {
+    extra <- names(optional[[name]])
+    extra <- extra[extra %in% unlist(lapply(lattices, function(l) names(l[[name]])))]
+    columns <- lapply(c(names(schema[[name]]), extra), function(column) {
+      parts <- lapply(lattices, function(l) l[[name]][[column]] %or3d% rep(NA_real_, length(l[[name]][[1L]])))
+      if (length(parts) == 1L) parts[[1L]] else unlist(parts, use.names = FALSE)
+    })
+    stats::setNames(columns, c(names(schema[[name]]), extra))
+  })
+  stats::setNames(out, names(schema))
+}
+
 merge_materials_3d <- function(packets) {
   bind_material_tables_3d(lapply(packets, `[[`, "materials"))
 }
 
-collect_scene_layers <- function(panel, panel_params, theme) {
+# Packets keep their lattices when `lattices` is TRUE; otherwise they are
+# expanded into faces.
+collect_scene_layers <- function(panel, panel_params, theme, lattices = FALSE) {
   result <- list(packets = list(), underlay = list(), overlay = list())
   extra <- frame_of_3d(panel_params)$scene_packets
   if (is.function(extra)) result$packets <- extra(panel_params, theme)
   result$frame_packets <- length(result$packets)
   for (grob in panel) {
     if (is.null(grob) || inherits(grob, "zeroGrob") || inherits(grob, "null")) next
-    if (inherits(grob, "scene_layer_grob")) result$packets[[length(result$packets) + 1L]] <- grob$packet
+    if (inherits(grob, "scene_layer_grob")) result$packets[[length(result$packets) + 1L]] <- if (lattices) grob$packet else scene_expand_lattices_3d(grob$packet)
     else if (inherits(grob, "scene_underlay_grob")) result$underlay[[length(result$underlay) + 1L]] <- grob
     else if (inherits(grob, "scene_overlay_grob")) result$overlay[[length(result$overlay) + 1L]] <- grob
     else stop("Unsupported nonempty panel grob: ", class(grob)[1L], ". Register a 3D emitter or explicit decoration adapter.", call. = FALSE)

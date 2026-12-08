@@ -234,7 +234,8 @@ space_packet_3d <- function(packet, context) {
 resolve_draw_packets_3d <- function(packets, camera, viewport) {
   # Annotations placed at draw time see the other packets of the panel, so
   # their text can stand clear of the scene's marks.
-  settled <- Filter(function(packet) !isTRUE(attr(packet, "draw_time")), packets)
+  if (all(vapply(packets, function(packet) is.null(attr(packet, "draw_recipe")), logical(1)))) return(packets)
+  settled <- lapply(Filter(function(packet) !isTRUE(attr(packet, "draw_time")), packets), scene_expand_lattices_3d)
   lapply(packets, function(packet) {
     recipe <- attr(packet, "draw_recipe")
     if (is.null(recipe)) return(packet)

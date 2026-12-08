@@ -1,4 +1,4 @@
-scene_schema_version <- 3L
+scene_schema_version <- 4L
 
 # Column-major entries of the 4 x 4 affine map of a quadric's unit primitive.
 quadric_transform_columns <- paste0("transform_", 1:16)
@@ -42,6 +42,22 @@ scene_optional_schemas <- function() {
        polylines = c(cut_start = "integer", cut_end = "integer"),
        text = c(see_through = "logical"),
        quadrics = c(clip_data = "logical"))
+}
+
+# Tables of the optional packet element `lattices`: triangles implied by the
+# points of a lattice, one row per lattice, then the points of the lattices
+# one after another, then their cells likewise (see new_scene_packet()).
+scene_lattice_schemas <- function() {
+  list(grids = c(primitive_id = "integer", layer_id = "integer", style_id = "integer",
+                 partition = "integer", opacity = "double", rows = "integer", columns = "integer",
+                 vertex_offset = "integer", vertex_count = "integer", cell_count = "integer"),
+       points = c(point = "integer", source_row = "integer"),
+       cells = c(cell = "integer"))
+}
+
+scene_lattice_optional_schemas <- function() {
+  list(grids = character(), points = c(normal_x = "double", normal_y = "double", normal_z = "double"),
+       cells = c(red = "double", green = "double", blue = "double", alpha = "double"))
 }
 
 # Optional face columns of a face's own attributes: its flat normal, its fill
@@ -241,6 +257,27 @@ scene_table <- function(x, schema, defaults, name, optional = character()) {
 #'   A style's optional integer material_id (NA for the default material)
 #'   refers to it. The engine reads neither; the shading kernel does.
 #' @param panel_id Positive integer panel identifier.
+#' @param lattices Optional faces of triangulated lattices, given by their
+#'   points instead of corner by corner: a list of three tables. `grids` has
+#'   one row per lattice with primitive_id (the id of its first face; its
+#'   faces take consecutive ids), layer_id, style_id, partition and opacity,
+#'   shared by its faces, its size in rows and columns of points, and
+#'   vertex_offset, vertex_count and cell_count. `points` holds, lattice
+#'   after lattice, one row per vertex vertex_offset, ..., vertex_offset +
+#'   vertex_count - 1: point, its 0-based position a * columns + b at row a
+#'   and column b, increasing within a lattice, source_row and optional
+#'   normal_x, normal_y, normal_z (a vertex normal, NA for none). `cells`
+#'   holds, lattice after lattice, cell_count rows of one face each: cell, a
+#'   0-based code 2 * (a * (columns - 1) + b) + h, increasing within a
+#'   lattice, for the triangle (a, b), (a + 1, b), (a, b + 1) of the cell at
+#'   row a and column b when h is 0 and the triangle (a + 1, b), (a + 1, b +
+#'   1), (a, b + 1) when h is 1, and optional red, green, blue and alpha as
+#'   in the faces table. Every point is a corner of a cell of its lattice and
+#'   no other corner refers to its vertex. A face of a lattice has three
+#'   corners at its points' vertices, each with its point's source row, the
+#'   source row of its first corner and as flat normal the mean of its
+#'   corners' unit normals, renormalised. Consumers that read the faces table
+#'   first expand the lattices into faces with `scene_expand_lattices_3d()`.
 #' @return A validated ggplot3d_scene_packet containing geometry and styles.
 #' @examples
 #' new_scene_packet()
@@ -258,9 +295,10 @@ new_scene_packet <- function(vertices = list(), corners = list(),
                              footprints = list(), footprint_vertices = list(),
                              styles = data.frame(style_id = integer()),
                              panel_id = 1L, quadrics = list(),
-                             materials = data.frame(material_id = integer())) {
+                             materials = data.frame(material_id = integer()),
+                             lattices = NULL) {
   packet <- scene_packet_3d(vertices, corners, faces, polylines, markers, text, footprints,
-                            footprint_vertices, styles, panel_id, quadrics, materials)
+                            footprint_vertices, styles, panel_id, quadrics, materials, lattices)
   validate_scene_packet(packet)
   packet
 }
@@ -273,7 +311,8 @@ scene_packet_3d <- function(vertices = list(), corners = list(),
                             footprints = list(), footprint_vertices = list(),
                             styles = data.frame(style_id = integer()),
                             panel_id = 1L, quadrics = list(),
-                            materials = data.frame(material_id = integer())) {
+                            materials = data.frame(material_id = integer()),
+                            lattices = NULL) {
   schema <- scene_schemas()
   optional <- scene_optional_schemas()
   tables <- list(vertices = vertices, corners = corners, faces = faces,
@@ -315,14 +354,50 @@ scene_packet_3d <- function(vertices = list(), corners = list(),
   scene_assert(is.data.frame(styles), "styles must be a data frame")
   packet <- c(list(schema_version = scene_schema_version, panel_id = as.integer(panel_id),
                    style_count = nrow(styles)), tables, list(styles = styles, materials = materials))
+  if (!is.null(lattices)) packet$lattices <- scene_lattice_tables_3d(lattices, next_id)
   class(packet) <- "ggplot3d_scene_packet"
+  packet
+}
+
+# The lattice tables in canonical form; lattices without ids take ids from
+# next_id on.
+scene_lattice_tables_3d <- function(lattices, next_id) {
+  scene_assert(is.list(lattices) && all(names(lattices) %in% c("grids", "points", "cells")),
+               "lattices must hold grids, points and cells")
+  schema <- scene_lattice_schemas()
+  optional <- scene_lattice_optional_schemas()
+  grids <- lattices$grids %or3d% list()
+  n <- if (length(grids)) length(grids[[1L]]) else 0L
+  cells <- as.integer(grids$cell_count %or3d% integer())
+  defaults <- list(
+    grids = list(primitive_id = next_id + c(0L, cumsum(cells))[seq_len(n)], layer_id = 1L, style_id = 1L,
+                 partition = 1L, opacity = 1),
+    points = list(source_row = seq_len(if (length(lattices$points)) length(lattices$points[[1L]]) else 0L)),
+    cells = list())
+  out <- lapply(names(schema), function(name) scene_table(lattices[[name]] %or3d% list(), schema[[name]],
+    defaults[[name]], paste("lattice", name), optional[[name]]))
+  names(out) <- names(schema)
+  out
+}
+
+# The packet with its lattices expanded into faces and corners after the
+# packet's own.
+scene_expand_lattices_3d <- function(packet) {
+  lattices <- packet$lattices
+  if (is.null(lattices)) return(packet)
+  expanded <- lattice_expand_cpp(lattices$grids, lattices$points, lattices$cells, length(packet$corners$vertex))
+  packet$corners <- if (length(packet$corners$vertex)) bind_table_rows_3d(packet$corners, expanded$corners, "corners")
+    else expanded$corners
+  packet$faces <- if (length(packet$faces$offset)) bind_table_rows_3d(packet$faces, expanded$faces, "faces")
+    else expanded$faces
+  packet$lattices <- NULL
   packet
 }
 
 validate_scene_packet <- function(packet) {
   schemas <- scene_schemas()
   expected <- c("schema_version", "panel_id", "style_count", names(schemas), "styles", "materials")
-  scene_assert(is.list(packet) && identical(names(packet), expected),
+  scene_assert(is.list(packet) && (identical(names(packet), expected) || identical(names(packet), c(expected, "lattices"))),
                "packet has an invalid schema")
   for (key in c("schema_version", "panel_id", "style_count")) {
     scene_assert(is.integer(packet[[key]]) && length(packet[[key]]) == 1L &&
@@ -413,6 +488,7 @@ validate_scene_packet <- function(packet) {
                "quadric transforms must be affine with an invertible linear part")
   scene_assert(scene_unique_ids_cpp(ids),
                "primitive_id must be positive and unique across the panel")
+  if (!is.null(packet$lattices)) validate_scene_lattices_3d(packet$lattices, packet, ids)
   line <- packet$polylines
   scene_assert(all(line$mask_width_mm >= line$width_mm),
                "polyline mask_width_mm must be at least width_mm")
@@ -459,6 +535,36 @@ validate_scene_packet <- function(packet) {
   scene_assert(all(packet$text$width_mm >= 0 & packet$text$height_mm >= 0),
                "text measurements must be nonnegative")
   invisible(packet)
+}
+
+validate_scene_lattices_3d <- function(lattices, packet, ids) {
+  schemas <- scene_lattice_schemas()
+  optional <- scene_lattice_optional_schemas()
+  scene_assert(is.list(lattices) && identical(names(lattices), names(schemas)), "lattices has an invalid schema")
+  ranges <- list(grids = list(layer_id = c(0, Inf), style_id = c(1, packet$style_count), partition = c(0, 2), opacity = c(0, 1)),
+                 points = list(source_row = c(0, Inf)),
+                 cells = stats::setNames(rep(list(c(0, 1)), 4L), face_fill_columns_3d))
+  for (name in names(schemas)) {
+    tab <- lattices[[name]]
+    spec <- schemas[[name]]
+    extra <- optional[[name]]
+    scene_assert(is.list(tab) && !is.null(names(tab)) &&
+                   identical(names(tab)[seq_along(spec)], names(spec)) &&
+                   identical(names(tab)[-seq_along(spec)],
+                             intersect(as.character(names(extra)), names(tab)[-seq_along(spec)])),
+                 paste("lattice", name, "has an invalid schema"))
+    spec <- c(spec, extra[names(tab)[-seq_along(spec)]])
+    scene_assert(length(unique(lengths(tab))) == 1L, paste("lattice", name, "has unequal column lengths"))
+    for (column in names(spec)) {
+      range <- ranges[[name]][[column]] %or3d% c(-Inf, Inf)
+      code <- scene_column_cpp(tab[[column]], spec[[column]], column %in% names(extra), range[1L], range[2L])
+      scene_assert(code == 0L, paste("lattice", name, column, "has invalid type, non-finite or out of range values"))
+    }
+  }
+  problem <- lattice_check_cpp(lattices$grids, lattices$points, lattices$cells, length(packet$vertices$x),
+                               packet$corners$vertex, ids)
+  scene_assert(!nzchar(problem), problem)
+  invisible(lattices)
 }
 
 # Metadata columns of the primitive tables, and the value ranges of the
@@ -609,7 +715,7 @@ scene_finite_packet_3d <- function(packet, pre = diag(4)) {
     packet$vertices <- scene_vertices_3d(xyzw)
   }
   if (any(packet$vertices$w <= 0)) {
-    packet <- clip_packet_planes_3d(packet, unit_box_planes_3d())
+    packet <- clip_packet_planes_3d(scene_expand_lattices_3d(packet), unit_box_planes_3d())
     attr(packet, "parent") <- NULL
   }
   v <- packet$vertices
@@ -708,7 +814,7 @@ new_scene_viewport <- function(width_mm, height_mm, dpi = 144) {
 # The grob of a packet emit_scene_3d() returned, which it has validated.
 scene_layer_grob <- function(packet) {
   n <- sum(vapply(packet[c("faces", "polylines", "markers", "text", "quadrics")],
-                  function(x) length(x$primitive_id), integer(1)))
+                  function(x) length(x$primitive_id), integer(1))) + sum(packet$lattices$grids$cell_count)
   if (n == 0L) return(ggplot2::zeroGrob())
   grid::gTree(packet = packet, cl = "scene_layer_grob")
 }

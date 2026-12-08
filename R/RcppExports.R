@@ -129,6 +129,18 @@ corner_rows_cpp <- function(faces, edges) {
     .Call(`_ggplot3d_corner_rows_cpp`, faces, edges)
 }
 
+lattice_codes_cpp <- function(faces, block, i, j, columns) {
+    .Call(`_ggplot3d_lattice_codes_cpp`, faces, block, i, j, columns)
+}
+
+lattice_check_cpp <- function(grids, points, cells, nv, corner_vertex, ids) {
+    .Call(`_ggplot3d_lattice_check_cpp`, grids, points, cells, nv, corner_vertex, ids)
+}
+
+lattice_expand_cpp <- function(grids, points, cells, corner_count) {
+    .Call(`_ggplot3d_lattice_expand_cpp`, grids, points, cells, corner_count)
+}
+
 parametric_grid_cpp <- function(n, closed, twist, xyz, u, v) {
     .Call(`_ggplot3d_parametric_grid_cpp`, n, closed, twist, xyz, u, v)
 }

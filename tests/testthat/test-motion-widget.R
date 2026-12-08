@@ -26,7 +26,7 @@ test_that("viewer serializes one mapped model scene with furniture and camera", 
   schemas <- ggplot3d:::scene_schemas()
   for (name in c("scene", "furniture")) {
     scene <- panel[[name]]
-    expect_identical(scene$schema_version, 3L)
+    expect_identical(scene$schema_version, 4L)
     expect_identical(scene$materials$n, as.integer(scene$style_count))
     expect_null(scene$styles)
     for (table in names(schemas)) {

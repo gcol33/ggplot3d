@@ -617,7 +617,7 @@ Coord3D <- ggplot2::ggproto("Coord3D", ggplot2::Coord,
   render_axis_v = function(panel_params, theme) list(left = ggplot2::zeroGrob(), right = ggplot2::zeroGrob()),
   labels = function(labels, panel_params) list(x = NULL, y = NULL),
   draw_panel = function(self, panel, params, theme) {
-    collected <- collect_scene_layers(panel, params, theme)
+    collected <- collect_scene_layers(panel, params, theme, lattices = TRUE)
     scene_panel_grob(collected$packets, params, theme, collected$underlay, collected$overlay, collected$frame_packets)
   }
 )

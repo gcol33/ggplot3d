@@ -77,6 +77,14 @@
   // copies a vector into a caller's array, and `row` builds the plain object
   // of a row once, for primitives that hold their material.
   const CONSTANT = 0, DICTIONARY = 1, OCTAHEDRAL = 2, NUMBERS = 3, LIST = 4;
+  // Unit vector i of octahedral int16 pairs q, written into out.
+  function octahedral(q, i, out) {
+    let x = q[2*i]/32767, y = q[2*i+1]/32767;
+    const z = 1-Math.abs(x)-Math.abs(y);
+    if (z < 0) { const fx = (1-Math.abs(y))*(x >= 0 ? 1 : -1), fy = (1-Math.abs(x))*(y >= 0 ? 1 : -1); x = fx; y = fy; }
+    const l = Math.sqrt(x*x+y*y+z*z); out[0] = x/l; out[1] = y/l; out[2] = z/l;
+    return out;
+  }
   class MaterialTable {
     constructor(t) {
       this.list = Array.isArray(t) ? t : null;
@@ -113,15 +121,7 @@
     // `out`; null when absent.
     read(key, i, out) {
       const f = this.list ? null : this.fields.get(key);
-      if (f && f.kind === OCTAHEDRAL) {
-        // Octahedral unit vectors as int16 pairs.
-        const q = f.data;
-        let x = q[2*i]/32767, y = q[2*i+1]/32767;
-        const z = 1-Math.abs(x)-Math.abs(y);
-        if (z < 0) { const fx = (1-Math.abs(y))*(x >= 0 ? 1 : -1), fy = (1-Math.abs(x))*(y >= 0 ? 1 : -1); x = fx; y = fy; }
-        const l = Math.sqrt(x*x+y*y+z*z); out[0] = x/l; out[1] = y/l; out[2] = z/l;
-        return out;
-      }
+      if (f && f.kind === OCTAHEDRAL) return octahedral(f.data, i, out);
       if (f && f.kind === NUMBERS) {
         const w = f.width, d = f.data;
         for (let k = 0; k < w; k++) out[k] = d[i*w+k];
@@ -927,13 +927,79 @@
     set points(value) { this.ownPoints = value; }
   }
 
+  // Fill and normal of the faces of a packet: its own faces' fields for the
+  // first `n` faces, then those of its lattice faces, a cell fill and a
+  // normal of three floats (NaN for none) per face.
+  class LatticeFaceFields {
+    constructor(own, n, fill, normal) { this.own = own; this.n = n; this.fill = fill; this.normal = normal; }
+    read(key, i, out) {
+      if (i < this.n) return this.own.read(key, i, out);
+      const c = i-this.n, N = this.normal;
+      if (key === 'fill') return this.fill.read('fill', c, out);
+      if (key !== 'normal' || !N || !Number.isFinite(N[3*c])) return null;
+      out[0] = N[3*c]; out[1] = N[3*c+1]; out[2] = N[3*c+2];
+      return out;
+    }
+  }
+
+  // The faces of a packet's lattices join its face table after its own
+  // faces, as the scene contract defines them: per cell three corners at its
+  // points' vertices, cell code 2*(a*(columns-1)+b)+h giving the triangle
+  // (a, b), (a+1, b), (a, b+1) for h = 0 and (a+1, b), (a+1, b+1), (a, b+1)
+  // for h = 1 of points a*columns+b; the lattice's id (counted up), layer,
+  // style, partition and opacity; the source row of the first corner; the
+  // cell's fill; and the mean of the corners' unit point normals,
+  // renormalised, where all three are given.
+  function expandLattices(packet) {
+    const L = packet.lattices;
+    packet.lattices = null;
+    const g = {};
+    Object.keys(L.grids).forEach(k => { g[k] = column(L.grids[k]); });
+    const point = column(L.point), pointSource = column(L.source_row), cell = column(L.cell);
+    const given = L.normal ? column(L.normal_given) : null, oct = L.normal ? new Int16Array(columnBytes(L.normal).buffer) : null;
+    const F = packet.faces, C = packet.corners, nf0 = F.offset.length, nc0 = C.vertex.length, nc = cell.length;
+    const extend = (a, n, fill) => { const out = new a.constructor(a.length+n); out.set(a); if (fill !== 0) out.fill(fill, a.length); return out; };
+    Object.keys(F).forEach(k => { F[k] = extend(F[k], nc, k === 'coverage_opaque' ? 1 : 0); });
+    Object.keys(C).forEach(k => { C[k] = extend(C[k], 3*nc, k === 'vertex' ? 0 : NaN); });
+    const normal = oct ? new Float32Array(3*nc) : null, unit = [0, 0, 0];
+    let p0 = 0, c = 0;
+    for (let k = 0; k < g.primitive_id.length; k++) {
+      const columns = g.columns[k], np = g.vertex_count[k], first = point[p0], last = point[p0+np-1];
+      // Position of each lattice point among the lattice's points.
+      const slot = new Int32Array(last-first+1).fill(-1);
+      for (let i = 0; i < np; i++) slot[point[p0+i]-first] = i;
+      for (let e = c+g.cell_count[k]; c < e; c++) {
+        const code = cell[c], h = code & 1, q = code >> 1, a = Math.floor(q/(columns-1)), b = q-a*(columns-1), at = a*columns+b;
+        const corners = h ? [at+columns, at+columns+1, at+1] : [at, at+columns, at+1];
+        const f = nf0+c, o = nc0+3*c;
+        let sx = 0, sy = 0, sz = 0, defined = !!normal;
+        for (let j = 0; j < 3; j++) {
+          const i = slot[corners[j]-first];
+          C.vertex[o+j] = g.vertex_offset[k]+i;
+          if (defined && given[p0+i]) { octahedral(oct, p0+i, unit); sx += unit[0]; sy += unit[1]; sz += unit[2]; } else defined = false;
+          if (j === 0) F.source_row[f] = pointSource[p0+i];
+        }
+        F.primitive_id[f] = g.primitive_id[k]+c-(e-g.cell_count[k]); F.layer_id[f] = g.layer_id[k]; F.style_id[f] = g.style_id[k];
+        F.offset[f] = o+1; F.count[f] = 3; F.partition[f] = g.partition[k]; F.opacity[f] = g.opacity[k];
+        if (normal) {
+          const l = Math.sqrt(sx*sx+sy*sy+sz*sz);
+          if (defined && l > 0) { normal[3*c] = sx/l; normal[3*c+1] = sy/l; normal[3*c+2] = sz/l; } else normal[3*c] = NaN;
+        }
+      }
+      p0 += np;
+    }
+    packet.face_fields = new LatticeFaceFields(packet.face_fields, nf0, new MaterialTable(L.fill), normal);
+  }
+
   function packetPrimitives(packet, furniture, glyphs = new Map()) {
     ['vertices','corners','faces','polylines','markers','text','footprints','footprint_vertices','quadrics'].forEach(name => {
       if (packet[name]) Object.keys(packet[name]).forEach(key => { packet[name][key] = column(packet[name][key]); });
     });
     const materials = packet.materials = packet.materials instanceof MaterialTable ? packet.materials : new MaterialTable(packet.materials);
     // Each face's own fill and normal, one row per face.
-    packet.face_fields = packet.face_fields instanceof MaterialTable ? packet.face_fields : new MaterialTable(packet.face_fields);
+    if (!(packet.face_fields instanceof MaterialTable || packet.face_fields instanceof LatticeFaceFields))
+      packet.face_fields = new MaterialTable(packet.face_fields);
+    if (packet.lattices) expandLattices(packet);
     packet.face_sheet = column(packet.face_sheet);
     const vx = packet.vertices.x, vy = packet.vertices.y, vz = packet.vertices.z, corner = packet.corners.vertex;
     // Optional corner normals and encoded colours of smooth layers.
@@ -2211,7 +2277,7 @@
           const svg = chrome.querySelector('svg');
           if (svg) { svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet'); }
           views = arr(x.panels).map(panel => {
-            if (panel.scene.schema_version !== 3) throw Error('Unsupported ggplot3d scene schema');
+            if (panel.scene.schema_version !== 4) throw Error('Unsupported ggplot3d scene schema');
             const scene = buildScene(gl, panel, () => schedule()), layers = new Map(), crosstalkKeys = new Set();
             arr(panel.layers).forEach(l => {
               const entry = new LayerRows(l);

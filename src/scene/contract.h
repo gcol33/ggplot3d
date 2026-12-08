@@ -7,7 +7,7 @@
 
 namespace ggplot3d {
 
-inline constexpr int scene_schema_version = 3;
+inline constexpr int scene_schema_version = 4;
 struct PhysicalMaterial {
   double roughness = 1, metallic = 0, transmission = 0, ior = 1.5;
 };

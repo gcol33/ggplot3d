@@ -23,7 +23,7 @@ compiled_geometry <- function(result) {
 
 test_that("packets default to w = 1 and validate homogeneous vertices", {
   packet <- new_scene_packet(vertices = list(x = 0.5, y = 0.5, z = 0.5))
-  expect_identical(packet$schema_version, 3L)
+  expect_identical(packet$schema_version, 4L)
   expect_identical(names(packet$vertices), c("x", "y", "z", "w"))
   expect_identical(packet$vertices$w, 1)
   expect_silent(new_scene_packet(vertices = list(x = 0.5, y = 0.5, z = 0.5, w = -1)))
