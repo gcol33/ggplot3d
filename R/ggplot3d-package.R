@@ -8,7 +8,7 @@
 #' @section Options:
 #' \describe{
 #'   \item{`ggplot3d.threads`}{Number of threads the scene compiler and the
-#'     raster backend use. The default `0` uses every logical core; at most 2
+#'     raster, hybrid, path-tracing and raymarch backends use. The default `0` uses every logical core; at most 2
 #'     are used when `_R_CHECK_LIMIT_CORES_` is set. The compiled scene is the
 #'     same for every thread count. Accepts representable nonnegative integers;
 #'     see [backend_3d()].}

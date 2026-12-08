@@ -15,7 +15,7 @@ such as \code{ggplot3d::coord_3d()} for names shared by the packages.
 
 \describe{
 \item{\code{ggplot3d.threads}}{Number of threads the scene compiler and the
-raster backend use. The default \code{0} uses every logical core; at most 2
+raster, hybrid, path-tracing and raymarch backends use. The default \code{0} uses every logical core; at most 2
 are used when \verb{_R_CHECK_LIMIT_CORES_} is set. The compiled scene is the
 same for every thread count. Accepts representable nonnegative integers;
 see \code{\link[=backend_3d]{backend_3d()}}.}

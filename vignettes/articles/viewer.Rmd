@@ -17,7 +17,9 @@ docs_setup()
 tooltips and selection. It uses WebGL 2, the browser graphics API, and the
 R packages [htmlwidgets](https://www.htmlwidgets.org/) and
 [svglite](https://svglite.r-lib.org/) to display the scene and its surrounding
-plot elements. This article builds a viewer and links its selections to a
+plot elements. The browser also needs the `DecompressionStream` API, which
+current Chrome, Edge, Firefox and Safari provide, to unpack the compressed
+scene columns. This article builds a viewer and links its selections to a
 filter. Installation is covered in [Get started](ggplot3d.html). [Embedding plots in reports](documents.html) embeds the viewer in knitr and Quarto output.
 
 ```{r packages, message = FALSE}

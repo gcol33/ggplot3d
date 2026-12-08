@@ -70,7 +70,8 @@
 #' Consecutive runs of each layer share a group so that interleaved layers
 #' retain their visibility order. Scene masks become clipping paths, and
 #' surface seams share compound-path underlays. Static plot furniture is
-#' embedded as SVG. A `tooltip` aesthetic sets the hover text.
+#' embedded as SVG. A `tooltip` aesthetic sets the hover text; without one,
+#' the hover text lists the mapped values of the row, as in [view_3d()].
 #'
 #' TikZ writes the complete SVG paint order as editable fill, draw and text
 #' commands, including clip paths, furniture and legends. Requires TikZ's

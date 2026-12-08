@@ -36,8 +36,8 @@ animate_3d(
 
 \item{azimuth, elevation, zoom, roll}{A scalar, a numeric vector of length
 \code{frames}, or a function receiving times in seconds and returning either.
-NULL retains the plot setting, except azimuth without \code{time} or \code{path},
-which makes one full turn.}
+NULL retains the plot setting, except azimuth without \code{time}, \code{path},
+\code{isometry} or \code{tour}, which makes one full turn.}
 
 \item{frames}{Number of frames, default 60. The closing view is excluded
 from the default turn so that looping repeats each view once. With \code{time},

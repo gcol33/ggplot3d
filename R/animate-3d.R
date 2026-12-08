@@ -5,8 +5,8 @@
 #' @param plot A ggplot with [coord_3d()].
 #' @param azimuth,elevation,zoom,roll A scalar, a numeric vector of length
 #'   `frames`, or a function receiving times in seconds and returning either.
-#'   NULL retains the plot setting, except azimuth without `time` or `path`,
-#'   which makes one full turn.
+#'   NULL retains the plot setting, except azimuth without `time`, `path`,
+#'   `isometry` or `tour`, which makes one full turn.
 #' @param frames Number of frames, default 60. The closing view is excluded
 #'   from the default turn so that looping repeats each view once. With `time`,
 #'   one frame per distinct value of the time column. With `path`, the default

@@ -113,7 +113,8 @@ caps = TRUE closes the sublevel region on the grid box with outward faces.
 Surface triangle winding points towards increasing field value.
 
 Default levels are interior pretty(range(value), n = 10) values. The number
-of levels depends on the pretty spacing. level and z_mean are computed
+of levels depends on the pretty spacing; a field with no such value inside
+its range, such as a constant one, needs \code{levels}. level and z_mean are computed
 face attributes; .face, .corner and .vertex preserve triangle topology.
 A numeric \code{fill} aesthetic, a second field on the same grid, is
 interpolated trilinearly to the vertices, exactly on the grid edges where

@@ -210,8 +210,8 @@ light_colour_alias_3d <- function(colour, color, colour_given, color_given) {
 #' @param material A [material_3d()] for the shaded layers that set none, or
 #'   NULL for the preset's (plain Lambert reflection when the preset has
 #'   none).
-#' @param viewer NULL, or the distance of the eye that the specular
-#'   highlight is computed for, in radii of the sphere around the panel box,
+#' @param viewer NULL, or the distance, greater than 1, of the eye that the
+#'   specular highlight is computed for, in radii of the sphere around the panel box,
 #'   measured from the camera target along the view axis (OpenGL's local
 #'   viewer; rgl places it at `1 / sin(fov / 2)`). A near eye draws a
 #'   highlight out along a surface. NULL takes the preset's, else the camera's
@@ -415,7 +415,8 @@ as_lights_3d <- function(light) {
 #' @param back NULL or one colour for the back side of faces.
 #' @param style `"standard"`, `"toon"`, `"gooch"` or `"normals"`.
 #' @param bands Number of toon bands, at least two.
-#' @param breaks NULL or increasing toon band breaks in degrees in (0, 180).
+#' @param breaks NULL or at most seven increasing toon band breaks in degrees
+#'   in (0, 180).
 #' @param specular_steps Whether the highlight is a flat spot; NULL takes
 #'   `TRUE` for toon and `FALSE` otherwise.
 #' @param cool,warm Gooch colours.

@@ -46,7 +46,8 @@ the preset.}
 
 \item{bands}{Number of toon bands, at least two.}
 
-\item{breaks}{NULL or increasing toon band breaks in degrees in (0, 180).}
+\item{breaks}{NULL or at most seven increasing toon band breaks in degrees
+in (0, 180).}
 
 \item{specular_steps}{Whether the highlight is a flat spot; NULL takes
 \code{TRUE} for toon and \code{FALSE} otherwise.}

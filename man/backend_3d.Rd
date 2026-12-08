@@ -142,8 +142,10 @@ A \code{ggplot3d_backend} configuration for \code{\link[=coord_3d]{coord_3d()}} 
 Select a 3D rendering backend
 }
 \details{
-The raster backend renders 16-pixel tiles in parallel. The number
-of worker threads is the option \code{ggplot3d.threads}; the default \code{0} uses
+The raster and hybrid backends clip faces and render 16-pixel
+tiles in parallel. The number of worker threads is the option
+\code{ggplot3d.threads}, which the path tracer and the raymarch backend also
+use; the default \code{0} uses
 one thread per hardware thread, at most two when \verb{_R_CHECK_LIMIT_CORES_}
 is set. The image does not depend on the thread count.
 

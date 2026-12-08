@@ -49,7 +49,8 @@ probability_levels_3d <- function(p) {
 #' Surface triangle winding points towards increasing field value.
 #'
 #' Default levels are interior pretty(range(value), n = 10) values. The number
-#' of levels depends on the pretty spacing. level and z_mean are computed
+#' of levels depends on the pretty spacing; a field with no such value inside
+#' its range, such as a constant one, needs `levels`. level and z_mean are computed
 #' face attributes; .face, .corner and .vertex preserve triangle topology.
 #' A numeric `fill` aesthetic, a second field on the same grid, is
 #' interpolated trilinearly to the vertices, exactly on the grid edges where

@@ -131,7 +131,23 @@ Binned fill and colour scales split faces at the scalar iso-lines, using
 linear interpolation of the mapped variable between vertices. Scale
 transformations place the breaks in the variable's original units.
 Each piece has one band colour, with normals interpolated across its edges.
+A grid surface trains a continuous fill scale on the values at its grid
+points, so the scale reaches the extremes of the data under flat shading
+too; a Delaunay surface with \code{shading = "flat"} trains it on the face
+means.
 }
+\section{Computed variables}{
+
+\describe{
+\item{z_mean}{Mean transformed height of each triangle. A Delaunay
+surface returns one row per triangle corner, with \code{.face}, \code{.corner}
+and \code{z_mean}. A grid surface returns one row per grid point used by a
+triangle, with the vertex normals \code{nx}, \code{ny} and \code{nz}; it computes
+\code{z_mean} and turns into corner rows only when a mapping refers to it,
+such as \code{fill = after_stat(z_mean)}.}
+}
+}
+
 \examples{
 d <- expand.grid(x = seq(-1, 1, length.out = 6),
                  y = seq(-1, 1, length.out = 6))
