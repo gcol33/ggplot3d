@@ -102,7 +102,18 @@ decode_column_bytes <- function(column) {
   bytes <- if (nzchar(column$b64)) decode_base64(column$b64) else raw()
   if (is.null(column$zip)) return(bytes)
   planes <- memDecompress(bytes, type = "gzip")
-  if (column$zip == 1L) planes else as.vector(t(matrix(planes, ncol = column$zip)))
+  bytes <- if (column$zip == 1L) planes else as.vector(t(matrix(planes, ncol = column$zip)))
+  if (is.null(column$delta)) return(bytes)
+  size <- column$zip
+  a <- readBin(bytes, "integer", n = length(bytes) / size, size = size, signed = size == 2L, endian = "little")
+  modulus <- 2^(8 * size)
+  a <- as.double(a)
+  for (k in seq_len(column$delta)) {
+    at <- seq.int(k, length(a), by = column$delta)
+    a[at] <- cumsum(a[at]) %% modulus
+  }
+  a[a >= modulus / 2] <- a[a >= modulus / 2] - modulus
+  writeBin(as.integer(a), raw(), size = size, endian = "little")
 }
 
 decode_base64 <- function(text) {
@@ -132,6 +143,10 @@ viewer_canvas_pixels <- function(b, ids) {
 # joins them; NA where a mapped tooltip is missing.
 decode_tooltip <- function(lines) {
   if (is.null(lines)) return(NULL)
+  lines <- Reduce(function(done, line) {
+    if (!is.null(line$same)) line <- c(list(label = line$label), done[[line$same + 1L]][c("levels", "index")])
+    c(done, list(line))
+  }, lines, list())
   parts <- lapply(lines, function(line) {
     index <- decode_column(line$index)
     value <- as.character(line$levels)[ifelse(index < 0L, NA, index + 1L)]

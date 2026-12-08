@@ -68,6 +68,29 @@ Rcpp::RawVector view_byte_planes_cpp(Rcpp::RawVector bytes, int size) {
   return out;
 }
 
+// The byte planes (view_byte_planes_cpp()) of the differences of elements of
+// `size` bytes (2 or 4, little-endian) from the element `stride` before
+// them, modulo 2^(8 size); the first `stride` elements stay as they are.
+// [[Rcpp::export(rng = false)]]
+Rcpp::RawVector view_delta_planes_cpp(Rcpp::RawVector bytes, int size, int stride) {
+  const R_xlen_t total = bytes.size();
+  if ((size != 2 && size != 4) || stride < 1 || total % size) Rcpp::stop("Invalid delta planes.");
+  const R_xlen_t n = total / size;
+  const unsigned char* in = RAW(bytes);
+  auto element = [&](R_xlen_t i) {
+    std::uint32_t v = 0;
+    for (int k = size - 1; k >= 0; --k) v = (v << 8) | in[i * size + k];
+    return v;
+  };
+  Rcpp::RawVector out(total);
+  unsigned char* planes = RAW(out);
+  for (R_xlen_t i = 0; i < n; ++i) {
+    const std::uint32_t d = i < stride ? element(i) : element(i) - element(i - stride);
+    for (int k = 0; k < size; ++k) planes[k * n + i] = static_cast<unsigned char>(d >> (8 * k));
+  }
+  return out;
+}
+
 // Rows of an n x 3 matrix of normals with the rows that are not finite or of
 // length zero set to NA.
 // [[Rcpp::export(rng = false)]]

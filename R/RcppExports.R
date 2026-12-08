@@ -405,6 +405,10 @@ view_byte_planes_cpp <- function(bytes, size) {
     .Call(`_ggplot3d_view_byte_planes_cpp`, bytes, size)
 }
 
+view_delta_planes_cpp <- function(bytes, size, stride) {
+    .Call(`_ggplot3d_view_delta_planes_cpp`, bytes, size, stride)
+}
+
 view_normal_rows_cpp <- function(m) {
     .Call(`_ggplot3d_view_normal_rows_cpp`, m)
 }

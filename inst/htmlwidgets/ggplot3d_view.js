@@ -31,8 +31,9 @@
   function columnBytes(c) { return c.bytes || base64Bytes(c.b64); }
 
   // Columns with `zip` hold zlib-compressed byte planes of elements of `zip`
-  // bytes. They are inflated together before the scene is built, and the
-  // promise resolves at once when there are none.
+  // bytes, with `delta` their differences from the element `delta` before
+  // them (integers that wrap). They are inflated together before the scene
+  // is built, and the promise resolves at once when there are none.
   function inflate(x) {
     const found = [];
     (function walk(v) {
@@ -50,6 +51,10 @@
         if (w > 1) {
           bytes = new Uint8Array(planes.length);
           for (let k = 0; k < w; k++) for (let i = 0, o = k*n; i < n; i++) bytes[i*w+k] = planes[o+i];
+        }
+        if (c.delta) {
+          const a = w === 2 ? new Int16Array(bytes.buffer) : new Int32Array(bytes.buffer), s = c.delta;
+          for (let i = s; i < a.length; i++) a[i] += a[i-s];
         }
         c.bytes = bytes; c.b64 = null;
       });
@@ -153,7 +158,13 @@
   class LayerRows {
     constructor(l) {
       this.layer = l.layer; this.rows = column(l.rows); this.keys = l.key == null ? null : arr(l.key);
-      this.tips = l.tooltip == null ? null : arr(l.tooltip).map(t => ({label: t.label, levels: arr(t.levels), index: column(t.index)}));
+      // A line with `same` shares the strings and indices of an earlier line.
+      this.tips = null;
+      if (l.tooltip != null) {
+        this.tips = [];
+        arr(l.tooltip).forEach(t => this.tips.push(t.same != null ? {label: t.label, levels: this.tips[t.same].levels, index: this.tips[t.same].index}
+          : {label: t.label, levels: arr(t.levels), index: column(t.index)}));
+      }
       this.crosstalk = !!l.crosstalk; this.map = null;
     }
     index(source) {

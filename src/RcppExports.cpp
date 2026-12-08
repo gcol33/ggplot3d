@@ -1370,6 +1370,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// view_delta_planes_cpp
+Rcpp::RawVector view_delta_planes_cpp(Rcpp::RawVector bytes, int size, int stride);
+RcppExport SEXP _ggplot3d_view_delta_planes_cpp(SEXP bytesSEXP, SEXP sizeSEXP, SEXP strideSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::RawVector >::type bytes(bytesSEXP);
+    Rcpp::traits::input_parameter< int >::type size(sizeSEXP);
+    Rcpp::traits::input_parameter< int >::type stride(strideSEXP);
+    rcpp_result_gen = Rcpp::wrap(view_delta_planes_cpp(bytes, size, stride));
+    return rcpp_result_gen;
+END_RCPP
+}
 // view_normal_rows_cpp
 Rcpp::NumericMatrix view_normal_rows_cpp(Rcpp::NumericMatrix m);
 RcppExport SEXP _ggplot3d_view_normal_rows_cpp(SEXP mSEXP) {
@@ -1516,6 +1528,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_scene_unique_ids_cpp", (DL_FUNC) &_ggplot3d_scene_unique_ids_cpp, 1},
     {"_ggplot3d_view_f32_bytes_cpp", (DL_FUNC) &_ggplot3d_view_f32_bytes_cpp, 2},
     {"_ggplot3d_view_byte_planes_cpp", (DL_FUNC) &_ggplot3d_view_byte_planes_cpp, 2},
+    {"_ggplot3d_view_delta_planes_cpp", (DL_FUNC) &_ggplot3d_view_delta_planes_cpp, 3},
     {"_ggplot3d_view_normal_rows_cpp", (DL_FUNC) &_ggplot3d_view_normal_rows_cpp, 1},
     {"_ggplot3d_view_oct16_bytes_cpp", (DL_FUNC) &_ggplot3d_view_oct16_bytes_cpp, 1},
     {"_ggplot3d_view_column_kind_cpp", (DL_FUNC) &_ggplot3d_view_column_kind_cpp, 1},

@@ -505,7 +505,7 @@ view_lattices_3d <- function(lattices) {
     normal <- view_normal_rows_cpp(cbind(as.double(points$normal_x), as.double(points$normal_y), as.double(points$normal_z)))
     given <- !is.na(normal[, 1L])
     if (!all(given)) normal[!given, ] <- matrix(c(0, 0, 1), sum(!given), 3L, byrow = TRUE)
-    out$normal <- view_bytes_3d(view_oct16_bytes_cpp(normal), 2L)
+    out$normal <- view_bytes_3d(view_oct16_bytes_cpp(normal), 2L, 2L)
     out$normal_given <- view_column_3d(given)
   }
   out
@@ -654,7 +654,7 @@ view_material_field_3d <- function(x, n) {
   if (inherits(x, "view_normals_3d")) {
     m <- x$rows
     if (anyNA(m) || n == 1L || all(vapply(1:3, function(j) all(m[, j] == m[1L, j]), logical(1)))) x <- m
-    else return(c(list(type = "oct16", width = 3L), view_bytes_3d(view_oct16_bytes_cpp(m), 2L)))
+    else return(c(list(type = "oct16", width = 3L), view_bytes_3d(view_oct16_bytes_cpp(m), 2L, 2L)))
   }
   if (inherits(x, "view_dictionary_3d")) {
     if (length(x$values) == 1L) return(list(const = x$values[[1L]]))
@@ -676,7 +676,7 @@ view_material_field_3d <- function(x, n) {
       return(list(width = ncol(m), dictionary = lapply(groups$first, function(i) unname(m[i, ])),
         index = view_column_3d(groups$id - 1L)))
     }
-    return(c(list(type = "f32", width = ncol(m)), view_bytes_3d(view_f32_bytes_cpp(as.double(m), ncol(m)), 4L)))
+    return(c(list(type = "f32", width = ncol(m)), view_bytes_3d(view_f32_bytes_cpp(as.double(m), ncol(m)), 4L, ncol(m))))
   }
   missing <- rowSums(is.na(m)) == ncol(m)
   list(rows = lapply(seq_len(n), function(i) if (missing[i]) NULL else unname(m[i, ])))
@@ -719,12 +719,24 @@ view_column_3d <- function(x) {
 # byte planes (the k-th byte of every element together, which groups the
 # slowly varying sign and exponent bytes of floats) compressed with zlib
 # (RFC 1950), when that is smaller; `zip` then gives the element size.
-view_bytes_3d <- function(bytes, size) {
+# Elements of 2 or 4 bytes may instead be stored as their differences from
+# the element `stride` before them (view_delta_planes_cpp()), integers
+# modulo 2^(8 size), when that compresses better on the first 64 KiB;
+# `delta` then gives the stride. Smooth columns (positions along a grid,
+# normals, indices of sorted values) differ little from element to element.
+view_bytes_3d <- function(bytes, size, stride = 1L) {
   n <- length(bytes)
   if (n >= 4096L && n %% size == 0L) {
-    planes <- if (size > 1L) view_byte_planes_cpp(bytes, size) else bytes
+    delta <- NULL
+    if (size %in% c(2L, 4L)) {
+      sample <- bytes[seq_len(min(n, 65536L %/% (size * stride) * size * stride))]
+      if (length(memCompress(view_delta_planes_cpp(sample, size, stride), type = "gzip")) <
+          length(memCompress(view_byte_planes_cpp(sample, size), type = "gzip"))) delta <- as.integer(stride)
+    }
+    planes <- if (!is.null(delta)) view_delta_planes_cpp(bytes, size, stride)
+      else if (size > 1L) view_byte_planes_cpp(bytes, size) else bytes
     packed <- memCompress(planes, type = "gzip")
-    if (length(packed) < 0.9 * n) return(list(zip = size, b64 = base64_3d(packed)))
+    if (length(packed) < 0.9 * n) return(c(list(zip = size), if (!is.null(delta)) list(delta = delta), list(b64 = base64_3d(packed))))
   }
   list(b64 = base64_3d(bytes))
 }

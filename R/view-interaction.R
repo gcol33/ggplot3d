@@ -67,13 +67,18 @@ view_default_tooltip_3d <- function(mapping, labels, d, input, rows, built) {
   names <- setdiff(names(mapping), c("group", interactive_aesthetics_3d))
   names <- union(intersect(c("x", "y", "z"), union(names, names(d))), names)
   if (!length(names) || !nrow(d)) return(NULL)
+  # Aesthetics mapped to the same values (z and fill, say) share their line.
+  seen <- list()
   lines <- lapply(names, function(aesthetic) {
     value <- if (is.null(mapping[[aesthetic]])) view_position_values_3d(d[[aesthetic]], aesthetic, built)
       else view_aes_value_3d(mapping[[aesthetic]], aesthetic, d, input, rows, built)
     if (is.null(value)) return(NULL)
     label <- labels[[aesthetic]]
     label <- if (is.null(label) || !length(label)) aesthetic else view_labels_3d(list(label))
-    view_tooltip_line_3d(label, value)
+    same <- Position(function(earlier) identical(earlier$value, value), seen)
+    line <- if (is.na(same)) view_tooltip_line_3d(label, value) else c(list(label = label), seen[[same]]$line[c("levels", "index")])
+    seen[[length(seen) + 1L]] <<- list(value = value, line = line)
+    line
   })
   lines <- Filter(Negate(is.null), lines)
   if (!length(lines)) NULL else lines
@@ -82,14 +87,18 @@ view_default_tooltip_3d <- function(mapping, labels, d, input, rows, built) {
 # A tooltip line of a layer: its label (NULL for a mapped tooltip, shown
 # alone) and its values as distinct formatted strings with a 1-based index
 # per row; a missing mapped tooltip has index NA. Each distinct value is
-# formatted once; numbers are rounded to the digits shown before that.
+# formatted once; numbers are rounded to the digits shown before that and
+# their strings sorted by value, so that rows with close values have close
+# indices.
 view_tooltip_line_3d <- function(label, value) {
   codes <- value_codes_3d(value)
   values <- codes$values
   if (!is.null(label) && view_formats_number_3d(value)) {
     rounded <- value_codes_3d(signif(as.numeric(values), 4L))
-    values <- rounded$values
-    codes$index <- rounded$index[codes$index]
+    sorted <- order(rounded$values)
+    rank <- integer(length(sorted)); rank[sorted] <- seq_along(sorted)
+    values <- rounded$values[sorted]
+    codes$index <- rank[rounded$index][codes$index]
   }
   text <- if (is.null(label)) as.character(values) else view_format_values_3d(values)
   formatted <- value_codes_3d(text)
@@ -113,10 +122,16 @@ view_tooltip_text_3d <- function(lines, j) {
 
 # The viewer's form of tooltip lines: levels as strings and 0-based indices,
 # -1 where missing, as a typed column.
+# A line whose strings and indices are those of an earlier line (z mapped to
+# a fill as well, say) refers to it by its 0-based position in `same`.
 view_tooltip_column_3d <- function(lines) {
   if (is.null(lines)) return(NULL)
-  lapply(lines, function(line) list(label = line$label, levels = I(line$levels),
-    index = view_column_3d(view_missing_index_3d(line$index))))
+  lapply(seq_along(lines), function(k) {
+    line <- lines[[k]]
+    same <- Position(function(earlier) identical(earlier$levels, line$levels) && identical(earlier$index, line$index), lines[seq_len(k - 1L)])
+    if (!is.na(same)) return(list(label = line$label, same = same - 1L))
+    list(label = line$label, levels = I(line$levels), index = view_column_3d(view_missing_index_3d(line$index)))
+  })
 }
 
 # 0-based indices with -1 for NA.
