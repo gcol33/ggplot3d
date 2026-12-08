@@ -272,7 +272,7 @@ emit_surface_3d <- function(data, params, panel_params) {
   if (vertex_rows && !identical(params$shading, "smooth") && !is.null(value) && !banded) {
     average <- face_means_3d(value, faces)
     scale <- params$.key_context$fill_scale
-    fill <- if (is.null(scale)) average else scale$map(average)
+    fill <- if (is.null(scale)) average else colour_scale_map_3d(scale, average)
   }
   check_face_materials_3d(data, as.vector(t(faces)), rep(seq_len(nrow(faces)), each = 3L), params, "Surface",
     if (!is.null(fill)) "fill" else character())

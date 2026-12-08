@@ -5,7 +5,7 @@ PKG_LIBS = $(SHLIB_PTHREAD_FLAGS)
 OBJECTS = engine.o geometry.o grid-paths.o intersections.o section4d.o mesh.o \
     outline.o packet.o parametric.o png.o gif.o \
     printing.o quadric.o raster.o raymarch.o shade.o \
-    RcppExports.o reconstruct.o repel.o surface.o \
+    RcppExports.o reconstruct.o repel.o surface.o colour.o \
     streamline.o sweep.o validate.o view.o vendor/clipper2/src/clipper.engine.o \
     vendor/clipper2/src/clipper.offset.o vendor/manifold3d/src/boolean_result.o vendor/manifold3d/src/boolean3.o \
     vendor/manifold3d/src/constructors.o vendor/manifold3d/src/cross_section/cross_section.o vendor/manifold3d/src/csg_tree.o \

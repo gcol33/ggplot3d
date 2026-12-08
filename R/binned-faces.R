@@ -10,8 +10,7 @@ face_fill_samples_3d <- function(data, face, shading, average = mesh_face_mean_3
 
 band_palette_breaks_3d <- function(scale) {
   if (scale$is_discrete() || inherits(scale, "ScaleContinuousIdentity")) return(NULL)
-  palette <- scale$palette
-  if (inherits(palette, "ggproto_method")) palette <- environment(palette)$f
+  palette <- ggproto_function_3d(scale$palette)
   if (inherits(palette, "pal_continuous") &&
       identical(body(palette), body(scales::pal_gradient_n(c("black", "white"))))) return(NULL)
   # Plateaus distinguish stepped palettes from ordinary gradient ramps.

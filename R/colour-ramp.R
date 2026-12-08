@@ -1,0 +1,51 @@
+# Colours of continuous values x, as scale$map(x) gives them. A scale with
+# ggplot2's own map() and a scales gradient palette (pal_gradient_n(), behind
+# scale_*_gradient(), gradient2(), gradientn() and viridis_c()) over an opaque
+# ramp is mapped here in one pass: the scale's own oob and rescale, the
+# palette's own interpolation in Lab, and lab_hex_cpp() for farver's Lab to
+# sRGB encoding. Each value is mapped on its own, which is what map() does
+# for its distinct values.
+colour_scale_map_3d <- function(scale, x) {
+  ramp <- gradient_ramp_3d(scale)
+  if (is.null(ramp)) return(scale$map(x))
+  limits <- scale$get_limits()
+  x <- scale$rescale(scale$oob(x, range = limits), limits)
+  if (!is.null(ramp$values)) x <- stats::approxfun(ramp$values, seq(0, 1, length.out = length(ramp$values)))(x)
+  out <- lab_hex_cpp(ramp$l(x), ramp$a(x), ramp$b(x), farver_d65_3d())
+  out[is.na(out)] <- ramp$na_colour
+  if (anyNA(out)) out[is.na(out)] <- scale$na.value
+  out
+}
+
+# The Lab interpolation of a scale whose map() and palette are those of
+# ggplot2 and scales, or NULL. Translucent ramps, other palettes and
+# missing-value colours other than a string or NA are left to the scale.
+gradient_ramp_3d <- function(scale) {
+  if (!inherits(scale, "ScaleContinuous") || inherits(scale, "ScaleContinuousIdentity")) return(NULL)
+  if (!identical(body(ggproto_function_3d(scale$map)), body(ggproto_function_3d(ggplot2::ScaleContinuous$map)))) return(NULL)
+  palette <- ggproto_function_3d(scale$palette)
+  if (!is.function(palette) || !identical(body(palette), body(scales::pal_gradient_n(c("black", "white"))))) return(NULL)
+  ramp <- environment(palette)$ramp
+  if (!is.function(ramp) || !identical(body(ramp), body(scales::colour_ramp(c("black", "white"))))) return(NULL)
+  e <- environment(ramp)
+  if (!is.null(body(e$alpha_interp))) return(NULL)
+  na <- scale$na.value
+  if (length(na) != 1L || !(is.character(na) || is.na(na)) || length(e$na.color) != 1L) return(NULL)
+  values <- environment(palette)$values
+  list(values = values, l = e$l_interp, a = e$u_interp, b = e$v_interp, na_colour = e$na.color)
+}
+
+# The function a ggproto method calls, through methods of copied objects
+# that wrap their parent's method.
+ggproto_function_3d <- function(f) {
+  while (inherits(f, "ggproto_method")) f <- environment(f)$f
+  f
+}
+
+# farver's default white reference, D65 from its CIE 1931 chromaticity as
+# farver::encode_colour() takes it.
+farver_d65_3d <- function() {
+  chromaticity <- c(0.31271, 0.32902)
+  scale <- 100 / chromaticity[2L]
+  c(scale * chromaticity[1L], 100, scale * (1 - sum(chromaticity)))
+}

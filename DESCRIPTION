@@ -54,6 +54,7 @@ Suggests:
     chromote,
     cowplot,
     crosstalk,
+    farver,
     gganimate,
     hms,
     htmltools,
@@ -103,6 +104,7 @@ Collate:
     'backend-thurston.R'
     'base64.R'
     'binned-faces.R'
+    'colour-ramp.R'
     'build-adapter.R'
     'camera-path.R'
     'clip-planes.R'

@@ -10,6 +10,38 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// lab_hex_cpp
+Rcpp::CharacterVector lab_hex_cpp(Rcpp::NumericVector l, Rcpp::NumericVector a, Rcpp::NumericVector b, Rcpp::NumericVector white);
+RcppExport SEXP _ggplot3d_lab_hex_cpp(SEXP lSEXP, SEXP aSEXP, SEXP bSEXP, SEXP whiteSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type l(lSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type a(aSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type b(bSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type white(whiteSEXP);
+    rcpp_result_gen = Rcpp::wrap(lab_hex_cpp(l, a, b, white));
+    return rcpp_result_gen;
+END_RCPP
+}
+// srgb_bytes_cpp
+Rcpp::IntegerMatrix srgb_bytes_cpp(Rcpp::NumericVector r);
+RcppExport SEXP _ggplot3d_srgb_bytes_cpp(SEXP rSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type r(rSEXP);
+    rcpp_result_gen = Rcpp::wrap(srgb_bytes_cpp(r));
+    return rcpp_result_gen;
+END_RCPP
+}
+// srgb_steps_cpp
+Rcpp::NumericVector srgb_steps_cpp();
+RcppExport SEXP _ggplot3d_srgb_steps_cpp() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    rcpp_result_gen = Rcpp::wrap(srgb_steps_cpp());
+    return rcpp_result_gen;
+END_RCPP
+}
 // scene_compile_cpp
 Rcpp::List scene_compile_cpp(Rcpp::List packet, Rcpp::List camera, Rcpp::List viewport);
 RcppExport SEXP _ggplot3d_scene_compile_cpp(SEXP packetSEXP, SEXP cameraSEXP, SEXP viewportSEXP) {
@@ -1328,6 +1360,9 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_ggplot3d_lab_hex_cpp", (DL_FUNC) &_ggplot3d_lab_hex_cpp, 4},
+    {"_ggplot3d_srgb_bytes_cpp", (DL_FUNC) &_ggplot3d_srgb_bytes_cpp, 1},
+    {"_ggplot3d_srgb_steps_cpp", (DL_FUNC) &_ggplot3d_srgb_steps_cpp, 0},
     {"_ggplot3d_scene_compile_cpp", (DL_FUNC) &_ggplot3d_scene_compile_cpp, 3},
     {"_ggplot3d_geometry_isosurface_cpp", (DL_FUNC) &_ggplot3d_geometry_isosurface_cpp, 9},
     {"_ggplot3d_geometry_slice_cpp", (DL_FUNC) &_ggplot3d_geometry_slice_cpp, 6},
