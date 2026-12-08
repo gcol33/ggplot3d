@@ -84,9 +84,14 @@ view_default_tooltip_3d <- function(mapping, labels, d, input, rows, built) {
 # per row; a missing mapped tooltip has index NA. Each distinct value is
 # formatted once; numbers are rounded to the digits shown before that.
 view_tooltip_line_3d <- function(label, value) {
-  if (!is.null(label) && view_formats_number_3d(value)) value <- signif(as.numeric(value), 4L)
   codes <- value_codes_3d(value)
-  text <- if (is.null(label)) as.character(codes$values) else view_format_values_3d(codes$values)
+  values <- codes$values
+  if (!is.null(label) && view_formats_number_3d(value)) {
+    rounded <- value_codes_3d(signif(as.numeric(values), 4L))
+    values <- rounded$values
+    codes$index <- rounded$index[codes$index]
+  }
+  text <- if (is.null(label)) as.character(values) else view_format_values_3d(values)
   formatted <- value_codes_3d(text)
   given <- !is.na(formatted$values)
   level <- cumsum(given)

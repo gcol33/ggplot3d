@@ -259,6 +259,21 @@ new_scene_packet <- function(vertices = list(), corners = list(),
                              styles = data.frame(style_id = integer()),
                              panel_id = 1L, quadrics = list(),
                              materials = data.frame(material_id = integer())) {
+  packet <- scene_packet_3d(vertices, corners, faces, polylines, markers, text, footprints,
+                            footprint_vertices, styles, panel_id, quadrics, materials)
+  validate_scene_packet(packet)
+  packet
+}
+
+# The packet new_scene_packet() returns, before validation. Emitters build
+# their packets with it: emit_scene_3d() validates what an emitter returns.
+scene_packet_3d <- function(vertices = list(), corners = list(),
+                            faces = list(), polylines = list(),
+                            markers = list(), text = list(),
+                            footprints = list(), footprint_vertices = list(),
+                            styles = data.frame(style_id = integer()),
+                            panel_id = 1L, quadrics = list(),
+                            materials = data.frame(material_id = integer())) {
   schema <- scene_schemas()
   optional <- scene_optional_schemas()
   tables <- list(vertices = vertices, corners = corners, faces = faces,
@@ -301,7 +316,6 @@ new_scene_packet <- function(vertices = list(), corners = list(),
   packet <- c(list(schema_version = scene_schema_version, panel_id = as.integer(panel_id),
                    style_count = nrow(styles)), tables, list(styles = styles, materials = materials))
   class(packet) <- "ggplot3d_scene_packet"
-  validate_scene_packet(packet)
   packet
 }
 

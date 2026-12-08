@@ -255,3 +255,21 @@ test_that("volume layers render through the public face path", {
   }
 })
 
+
+test_that("surface vertex faces are found alike from dense and sparse vertex and face ids", {
+  g <- expand.grid(x = 1:6, y = 1:5)
+  g$z <- g$x * g$y
+  rows <- ggplot2::layer_data(ggplot2::ggplot(g, ggplot2::aes(x, y, z = z)) + geom_surface_3d() + coord_3d())
+  rows <- rows[sample(nrow(rows)), ]
+  block <- rep(1L, nrow(rows))
+  columns <- lapply(rows[surface_face_columns_3d], as.integer)
+  dense <- surface_vertex_faces_cpp(block, as.integer(rows$.vertex), columns)
+  sparse_columns <- columns
+  for (k in c(2L, 3L, 5L, 6L)) sparse_columns[[k]] <- sparse_columns[[k]] * 100000L
+  for (k in c(1L, 4L)) sparse_columns[[k]] <- sparse_columns[[k]] * 100000L
+  sparse <- surface_vertex_faces_cpp(block, as.integer(rows$.vertex) * 100000L, sparse_columns)
+  expect_identical(sparse$faces, dense$faces)
+  expect_identical(sparse$id, dense$id * 100000L)
+  expect_error(surface_vertex_faces_cpp(c(block, 1L), c(rows$.vertex, rows$.vertex[1L]), lapply(columns, function(v) c(v, NA))),
+    "unique .vertex ids")
+})

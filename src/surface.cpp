@@ -22,6 +22,90 @@ struct Lattice {
   size_t at(int a, int b) const { return static_cast<size_t>(a - 1) + static_cast<size_t>(b - 1) * ni; }
 };
 
+
+// Integer keys (block, id) of items. Where the ids of each block are
+// positive and their range per block, summed over blocks, is a few times the
+// number of items, each key has a slot in a dense table; otherwise keys are
+// sorted.
+struct BlockKeys {
+  std::vector<int> blocks, ids;
+  std::vector<int64_t> offset;
+  int64_t slots = 0;
+  bool dense = false;
+  std::vector<std::pair<int64_t, int>> sorted;
+
+  template <class Blocks, class Ids>
+  BlockKeys(const Blocks& b, const Ids& v) : blocks(b.begin(), b.end()), ids(v.begin(), v.end()) {
+    const std::size_t n = ids.size();
+    int top = 0;
+    bool positive = true;
+    for (std::size_t r = 0; r < n; ++r) {
+      if (blocks[r] < 1 || ids[r] < 1 || ids[r] == NA_INTEGER) { positive = false; break; }
+      top = std::max(top, blocks[r]);
+    }
+    if (positive && n) {
+      std::vector<int> highest(top + 1, 0);
+      for (std::size_t r = 0; r < n; ++r) highest[blocks[r]] = std::max(highest[blocks[r]], ids[r]);
+      offset.assign(top + 2, 0);
+      for (int k = 1; k <= top; ++k) offset[k + 1] = offset[k] + highest[k];
+      slots = offset[top + 1];
+      dense = slots <= 4 * static_cast<int64_t>(n) + 16;
+    }
+  }
+
+  int64_t slot(int b, int v) const { return offset[b] + v - 1; }
+  static int64_t key(int b, int v) { return (static_cast<int64_t>(b) << 32) + static_cast<uint32_t>(v); }
+
+  // Item of each key (dense) or nothing (sorted); stops with `message` when
+  // a key repeats.
+  std::vector<int> rows(R_xlen_t n, const char* message) {
+    if (dense) {
+      std::vector<int> table(slots, -1);
+      for (R_xlen_t r = 0; r < n; ++r) {
+        int& at = table[slot(blocks[r], ids[r])];
+        if (at >= 0) Rcpp::stop(message);
+        at = static_cast<int>(r);
+      }
+      return table;
+    }
+    sorted.resize(n);
+    for (R_xlen_t r = 0; r < n; ++r) sorted[r] = {key(blocks[r], ids[r]), static_cast<int>(r)};
+    std::sort(sorted.begin(), sorted.end());
+    for (R_xlen_t r = 1; r < n; ++r)
+      if (sorted[r].first == sorted[r - 1].first) Rcpp::stop(message);
+    return std::vector<int>();
+  }
+
+  // The item with key (b, v) after rows(), or -1.
+  int find(const std::vector<int>& table, int b, int v) const {
+    if (dense) {
+      if (b < 1 || b + 1 >= static_cast<int>(offset.size()) || v < 1 || offset[b] + v > offset[b + 1]) return -1;
+      return table[slot(b, v)];
+    }
+    const int64_t k = key(b, v);
+    auto it = std::lower_bound(sorted.begin(), sorted.end(), std::make_pair(k, -1));
+    return it != sorted.end() && it->first == k ? it->second : -1;
+  }
+
+  // Items in order of block, then id, items of equal keys in their order.
+  std::vector<int> stable_order() const {
+    const std::size_t n = ids.size();
+    std::vector<int> out(n);
+    if (dense) {
+      std::vector<int> start(slots + 1, 0);
+      for (std::size_t r = 0; r < n; ++r) ++start[slot(blocks[r], ids[r]) + 1];
+      for (int64_t k = 0; k < slots; ++k) start[k + 1] += start[k];
+      for (std::size_t r = 0; r < n; ++r) out[start[slot(blocks[r], ids[r])]++] = static_cast<int>(r);
+      return out;
+    }
+    for (std::size_t r = 0; r < n; ++r) out[r] = static_cast<int>(r);
+    std::stable_sort(out.begin(), out.end(), [&](int p, int q) {
+      return blocks[p] != blocks[q] ? blocks[p] < blocks[q] : ids[p] < ids[q];
+    });
+    return out;
+  }
+};
+
 }  // namespace
 
 // Triangles of the grid cells whose four corners have finite z, two per cell
@@ -93,21 +177,11 @@ Rcpp::NumericMatrix surface_normals_cpp(Rcpp::IntegerVector i, Rcpp::IntegerVect
 // [[Rcpp::export]]
 Rcpp::List surface_vertex_faces_cpp(Rcpp::IntegerVector block, Rcpp::IntegerVector vertex, Rcpp::List columns) {
   const R_xlen_t n = vertex.size();
-  std::vector<std::pair<int64_t, int>> keys(n);
-  auto key = [](int b, int v) { return (static_cast<int64_t>(b) << 32) + static_cast<uint32_t>(v); };
-  for (R_xlen_t r = 0; r < n; ++r) {
+  for (R_xlen_t r = 0; r < n; ++r)
     if (vertex[r] == NA_INTEGER) Rcpp::stop("Surface vertex rows require unique .vertex ids within each group.");
-    keys[r] = {key(block[r], vertex[r]), static_cast<int>(r)};
-  }
-  std::sort(keys.begin(), keys.end());
-  for (R_xlen_t r = 1; r < n; ++r)
-    if (keys[r].first == keys[r - 1].first) Rcpp::stop("Surface vertex rows require unique .vertex ids within each group.");
-  auto find = [&](int b, int v) {
-    if (v == NA_INTEGER) return -1;
-    const int64_t k = key(b, v);
-    auto it = std::lower_bound(keys.begin(), keys.end(), std::make_pair(k, -1));
-    return it != keys.end() && it->first == k ? it->second : -1;
-  };
+  BlockKeys vertex_keys(block, vertex);
+  const std::vector<int> rows = vertex_keys.rows(n, "Surface vertex rows require unique .vertex ids within each group.");
+  auto find = [&](int b, int v) { return v == NA_INTEGER ? -1 : vertex_keys.find(rows, b, v); };
   struct Face { int block, id, a, b, c; };
   std::vector<Face> faces;
   faces.reserve(2 * n);
@@ -120,15 +194,16 @@ Rcpp::List surface_vertex_faces_cpp(Rcpp::IntegerVector block, Rcpp::IntegerVect
       faces.push_back({block[r], id[r], static_cast<int>(r), b, c});
     }
   }
-  std::stable_sort(faces.begin(), faces.end(), [](const Face& p, const Face& q) {
-    return p.block != q.block ? p.block < q.block : p.id < q.id;
-  });
   const int m = static_cast<int>(faces.size());
+  std::vector<int> face_block(m), face_id(m);
+  for (int f = 0; f < m; ++f) { face_block[f] = faces[f].block; face_id[f] = faces[f].id; }
+  const std::vector<int> order = BlockKeys(face_block, face_id).stable_order();
   Rcpp::IntegerMatrix corners(m, 3);
   Rcpp::IntegerVector ids(m);
-  for (int f = 0; f < m; ++f) {
-    corners(f, 0) = faces[f].a + 1; corners(f, 1) = faces[f].b + 1; corners(f, 2) = faces[f].c + 1;
-    ids[f] = faces[f].id;
+  for (int k = 0; k < m; ++k) {
+    const Face& face = faces[order[k]];
+    corners(k, 0) = face.a + 1; corners(k, 1) = face.b + 1; corners(k, 2) = face.c + 1;
+    ids[k] = face.id;
   }
   return Rcpp::List::create(Rcpp::Named("faces") = corners, Rcpp::Named("id") = ids);
 }

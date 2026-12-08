@@ -636,7 +636,7 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
     tables$footprints <- footprints$footprints
     tables$footprint_vertices <- footprints$vertices
   }
-  packet <- do.call(new_scene_packet, c(list(vertices = vertices, corners = corners), tables,
+  packet <- do.call(scene_packet_3d, c(list(vertices = vertices, corners = corners), tables,
                              list(styles = material$styles, panel_id = panel_id,
                                   materials = material_table_3d(params$material))))
   if (space_mapped) {
