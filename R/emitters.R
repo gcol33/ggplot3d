@@ -460,7 +460,7 @@ styles_3d <- function(data, rows, kinds, params, normals = NULL, sheets = NULL, 
     styles$render <- "splat"
     styles$edl <- as.double(params$edl %or3d% 1)
   }
-  styles$arrow <- I(rep(list(params$arrow), nrow(styles)))
+  styles$arrow <- I(rep(list(params[["arrow"]]), nrow(styles)))
   styles$arrow_fill <- params$arrow.fill %or3d% styles$colour
   gaps <- c(gap_mm_3d(params$start_gap), gap_mm_3d(params$end_gap))
   if (any(gaps > 0)) { styles$gap_start_mm <- gaps[1L]; styles$gap_end_mm <- gaps[2L] }
@@ -568,7 +568,7 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
       tables[[kind]]$join <- rep.int(match(params$linejoin %or3d% "round", c("round", "mitre", "bevel")) - 1L, length(i))
       tables[[kind]]$mitre_limit <- rep(params$linemitre %or3d% 10, length(i))
       tables[[kind]]$hidden <- rep.int(match(params$hidden %or3d% "hide", c("hide", "dashed", "show")) - 1L, length(i))
-      arrow <- params$arrow
+      arrow <- params[["arrow"]]
       tables[[kind]]$arrow_start <- rep(!is.null(arrow) && arrow$ends %in% c(1L, 3L), length(i))
       tables[[kind]]$arrow_end <- rep(!is.null(arrow) && arrow$ends %in% c(2L, 3L), length(i))
       if (space_mapped) {

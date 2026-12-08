@@ -268,7 +268,7 @@ check_edge_params_3d <- function(shape, curvature, n, radius, sides, arrow) {
 geom_edge_3d <- function(mapping = NULL, data = get_edges_3d(), stat = "identity", position = "identity", ...,
                          shape = "line", curvature = NULL, n = 32L, radius = 0.01, sides = 12L, shade = NULL,
                          na.rm = FALSE, show.legend = NA, inherit.aes = TRUE) {
-  checked <- check_edge_params_3d(shape, curvature, n, radius, sides, list(...)$arrow)
+  checked <- check_edge_params_3d(shape, curvature, n, radius, sides, list(...)[["arrow"]])
   mapping <- network_mapping_3d(mapping, ggplot2::aes(x = x, y = y, z = z, xend = xend, yend = yend, zend = zend))
   make_layer_3d(GeomEdge3D, mapping, data, stat, position,
     c(checked, list(shade = shade %or3d% (checked$shape == "tube"), na.rm = na.rm), list(...)),
@@ -417,7 +417,7 @@ stat_layers_3d <- function(mapping = NULL, data = NULL, geom = NULL, position = 
   if (inherits(geom, "GeomEdge3D")) {
     extra <- list(...)
     checked <- check_edge_params_3d(extra$shape %or3d% "line", extra$curvature, extra$n %or3d% 32L,
-      extra$radius %or3d% 0.01, extra$sides %or3d% 12L, extra$arrow)
+      extra$radius %or3d% 0.01, extra$sides %or3d% 12L, extra[["arrow"]])
     params <- c(params, list(shade = extra$shade %or3d% (checked$shape == "tube")), checked)
   }
   make_layer_3d(geom, mapping, data, StatLayers3D, position, stats_params_3d(params, list(...)), show.legend, inherit.aes)

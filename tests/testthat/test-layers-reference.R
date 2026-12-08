@@ -123,6 +123,10 @@ test_that("dimension lines carry arrowheads and plain extension lines", {
   expect_equal(packet$polylines$arrow_start, c(FALSE, FALSE, TRUE))
   expect_equal(packet$polylines$arrow_end, c(FALSE, FALSE, TRUE))
   expect_length(packet$text$primitive_id, 0L)
+  filled <- integration_packets(ggplot2::ggplot(span, ggplot2::aes(x, y, z = z, xend = xend, yend = yend, zend = zend)) +
+    geom_bracket_3d(type = "dimension", offset = c(0, 0.2, 0), arrow.fill = "red") + coord_3d())$packet
+  expect_equal(filled$polylines$arrow_start, c(FALSE, FALSE, TRUE))
+  expect_equal(filled$polylines$arrow_end, c(FALSE, FALSE, TRUE))
   expect_error(geom_bracket_3d(offset = c(0, 0, 0)), "not all zero")
   expect_error(geom_bracket_3d(tip_length = -1), "nonnegative")
 })

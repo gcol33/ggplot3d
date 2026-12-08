@@ -100,7 +100,7 @@ emit_brackets_3d <- function(data, params, panel_params) {
   packets <- if (identical(params$type, "dimension")) {
     gap <- tip / 2
     plain <- params; plain$arrow <- NULL
-    params$arrow <- params$arrow %or3d% grid::arrow(angle = 20, length = grid::unit(2, "mm"), ends = "both", type = "closed")
+    params$arrow <- params[["arrow"]] %or3d% grid::arrow(angle = 20, length = grid::unit(2, "mm"), ends = "both", type = "closed")
     list(emit_paths_of_3d(data, list(a + gap * away, start), plain, panel_params),
          emit_paths_of_3d(data, list(b + gap * away, end), plain, panel_params),
          emit_paths_of_3d(data, list(start, end), params, panel_params))

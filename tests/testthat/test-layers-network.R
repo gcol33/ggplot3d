@@ -77,6 +77,7 @@ test_that("tubes are closed polygonal cylinders of the given radius", {
   curved <- stats_scene(p + geom_edge_3d(shape = "tube", curvature = 0.5, n = 10, sides = 5))$packet
   expect_equal(length(curved$faces$primitive_id), 2L * (5L * 9L * 2L + 2L))
   expect_error(geom_edge_3d(shape = "tube", arrow = grid::arrow()), "Arrows require")
+  expect_no_error(geom_edge_3d(shape = "tube", arrow.fill = "red"))
   expect_error(geom_edge_3d(shape = "spline"))
   expect_error(geom_edge_3d(radius = 0), "radius")
 })
