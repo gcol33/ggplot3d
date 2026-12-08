@@ -26,8 +26,8 @@ test_that("raster panels preserve vector furniture and bypass data ordering", {
 test_that("native rasters preserve rectangular device pixel orientation", {
   packet <- ggplot3d:::new_scene_packet(
     vertices = list(x = c(.1, .8, .1), y = c(.1, .1, .7), z = rep(.5, 3)),
-    corners = list(vertex = 1:3), faces = list(offset = 1L),
-    styles = data.frame(style_id = 1L, fill = "red"))
+    corners = list(vertex = 1:3), faces = list(offset = 1L, red = 1, green = 0, blue = 0),
+    styles = data.frame(style_id = 1L))
   viewport <- ggplot3d:::new_scene_viewport(120 * 25.4 / 96, 80 * 25.4 / 96, 96)
   result <- ggplot3d:::raster_scene_3d(packet,
     ggplot3d:::new_camera_3d(azimuth = -90, elevation = 90), viewport, 1L)

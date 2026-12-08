@@ -42,8 +42,8 @@ face_scene <- function(x = c(0, 1, 1, 0), y = c(0, 0, 1, 1),
   ggplot3d:::new_scene_packet(
     vertices = list(x = x, y = y, z = z),
     corners = list(vertex = seq_along(x)),
-    faces = list(offset = 1L, count = length(x)),
-    styles = data.frame(style_id = 1L, fill = "red"))
+    faces = list(offset = 1L, count = length(x), red = 1, green = 0, blue = 0, alpha = 1),
+    styles = data.frame(style_id = 1L))
 }
 
 compile_scene <- function(packet, camera = ggplot3d:::new_camera_3d(), width = 100, height = 100) {
@@ -171,12 +171,12 @@ test_that("all primitive tables join one draw order with stable source identity"
                     y = c(0, 0, 1, 0.2, 0.8, 0.5, 0.5),
                     z = c(0.5, 0.5, 0.5, 0.25, 0.25, 0.75, 0.9)),
     corners = list(vertex = 1:7),
-    faces = list(offset = 1L),
+    faces = list(offset = 1L, red = 1, green = 0, blue = 0, alpha = 1),
     polylines = list(offset = 4L, width_mm = 0.5, arrow_start = TRUE, arrow_end = TRUE),
     markers = list(offset = 6L, footprint_id = 1L), text = list(offset = 7L),
     footprints = list(kind = 1L, offset = 1L, count = 0L,
                       radius_x_mm = 2, radius_y_mm = 2, angle = 0),
-    styles = data.frame(style_id = 1L, fill = "red"))
+    styles = data.frame(style_id = 1L))
   before <- serialize(packet, NULL)
   result <- compile_scene(packet, ggplot3d:::new_camera_3d(elevation = 90))
   expect_identical(result$fragments$kind[result$draw_order], c(2L, 1L, 3L, 4L))
@@ -279,4 +279,11 @@ test_that("clipped paths preserve physical dash phase and original endpoints", {
   expect_gt(result$fragments$path_start_mm[1], 0)
   expect_equal(result$fragments$path_end_mm[1], result$fragments$path_start_mm[2])
   expect_equal(result$vertices$x, c(0, 0.5, 0.5, 1))
+})
+
+test_that("a face whose style carries a fill but which has no fill of its own is rejected", {
+  expect_error(ggplot3d:::new_scene_packet(
+    vertices = list(x = c(0, 1, 0), y = c(0, 0, 1), z = c(0.5, 0.5, 0.5)),
+    corners = list(vertex = 1:3), faces = list(offset = 1L, count = 3L),
+    styles = data.frame(style_id = 1L, fill = "red")), "faces table")
 })

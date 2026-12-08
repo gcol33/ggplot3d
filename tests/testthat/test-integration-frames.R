@@ -8,8 +8,9 @@ draw_plot_3d <- function(p) {
 face_packet_3d <- function(xyz, faces) {
   new_scene_packet(vertices = list(x = xyz[, 1L], y = xyz[, 2L], z = xyz[, 3L]),
     corners = list(vertex = as.integer(unlist(faces)), source_row = rep.int(1L, length(unlist(faces)))),
-    faces = list(offset = cumsum(c(1L, head(lengths(faces), -1L))), count = lengths(faces)),
-    styles = data.frame(style_id = 1L, fill = "grey50"))
+    faces = list(offset = cumsum(c(1L, head(lengths(faces), -1L))), count = lengths(faces),
+                 red = rep(127 / 255, length(faces)), green = rep(127 / 255, length(faces)), blue = rep(127 / 255, length(faces))),
+    styles = data.frame(style_id = 1L))
 }
 
 test_that("the box frame is the identity and leaves emitted packets untouched", {
@@ -210,8 +211,9 @@ test_that("oblique scenes keep exact occlusion", {
   packet <- new_scene_packet(vertices = list(x = c(0.2, 0.8, 0.8, 0.2, 0.2, 0.8, 0.8, 0.2), y = c(0.2, 0.2, 0.2, 0.2, 0.7, 0.7, 0.7, 0.7),
       z = c(0.2, 0.2, 0.8, 0.8, 0.2, 0.2, 0.8, 0.8)),
     corners = list(vertex = 1:8, source_row = rep(1:2, each = 4L)),
-    faces = list(offset = c(1L, 5L), count = c(4L, 4L), source_row = 1:2),
-    styles = data.frame(style_id = 1L, fill = "grey"))
+    faces = list(offset = c(1L, 5L), count = c(4L, 4L), source_row = 1:2,
+                 red = rep(190 / 255, 2), green = rep(190 / 255, 2), blue = rep(190 / 255, 2)),
+    styles = data.frame(style_id = 1L))
   scene <- scene_compile(packet, new_camera_3d("oblique", -90, 0, shear = c(0.3, 0.3)), new_scene_viewport(100, 100))
   order <- scene$fragments$source_row[scene$draw_order]
   expect_identical(order[length(order)], 1L)

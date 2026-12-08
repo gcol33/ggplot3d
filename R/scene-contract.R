@@ -358,6 +358,16 @@ validate_scene_packet <- function(packet) {
                  paste(sub("s$", "", name), "colours must lie in [0, 1]"))
   }
   scene_assert(all(packet$faces$sheet >= 0L), "face sheets must be nonnegative")
+  # A face's fill lives in the faces table; a fill on its style is not drawn,
+  # so a face whose style is filled must carry its own fill or corner colours.
+  styled <- packet$styles$fill
+  if (!is.null(styled) && length(packet$faces$style_id)) {
+    unfilled <- !is.na(styled[packet$faces$style_id])
+    if (!is.null(packet$faces$red)) unfilled <- unfilled & is.na(packet$faces$red)
+    if (!is.null(packet$corners$red)) unfilled <- unfilled & is.na(packet$corners$red[packet$faces$offset])
+    scene_assert(!any(unfilled),
+      "faces take their fill from the faces table (red, green, blue, alpha), not from styles$fill")
+  }
   nv <- length(packet$vertices$x)
   nc <- length(packet$corners$vertex)
   scene_assert(all(packet$corners$vertex >= 1L & packet$corners$vertex <= nv) &&

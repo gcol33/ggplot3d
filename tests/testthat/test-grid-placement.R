@@ -141,10 +141,10 @@ test_that("only text and label layers are cleared; strokes of filled shapes are 
   square <- new_scene_packet(
     vertices = list(x = c(.2, .8, .8, .2), y = c(.2, .2, .8, .8), z = rep(.5, 4)),
     corners = list(vertex = c(1:4, 1:4, 1L), source_row = rep(1L, 9)),
-    faces = list(primitive_id = 1L, layer_id = 1L, source_row = 1L, style_id = 1L, offset = 1L, count = 4L, partition = 1L, opacity = 1),
+    faces = list(primitive_id = 1L, layer_id = 1L, source_row = 1L, style_id = 1L, offset = 1L, count = 4L, partition = 1L, opacity = 1, red = 190 / 255, green = 190 / 255, blue = 190 / 255),
     polylines = list(primitive_id = 2L, layer_id = 1L, source_row = 1L, style_id = 1L, offset = 5L, count = 5L,
       partition = 1L, opacity = 1, width_mm = 0.5),
-    styles = data.frame(style_id = 1L, fill = "grey", colour = "black"))
+    styles = data.frame(style_id = 1L, colour = "black"))
   project <- function(xyz) cbind(xyz[, 1:2, drop = FALSE] * 100, 0)
   expect_equal(nrow(scene_obstacles_3d(list(square), project)), 0L)
 })
@@ -172,8 +172,8 @@ test_that("region outlines are obstacles along the convex outline of each sheet"
     vertices = list(x = c(a$x, b$x), y = c(a$y, b$y), z = c(a$z, b$z)),
     corners = list(vertex = 1:8, source_row = rep(1:2, each = 4)),
     faces = list(primitive_id = 1:2, layer_id = c(1L, 1L), source_row = 1:2, style_id = c(1L, 1L), offset = c(1L, 5L),
-      count = c(4L, 4L), partition = c(1L, 1L), opacity = c(.2, .2)),
-    styles = data.frame(style_id = 1L, fill = "grey", colour = NA_character_))
+      count = c(4L, 4L), partition = c(1L, 1L), opacity = c(.2, .2), red = rep(190 / 255, 2), green = rep(190 / 255, 2), blue = rep(190 / 255, 2)),
+    styles = data.frame(style_id = 1L, colour = NA_character_))
   project <- function(xyz) cbind(xyz[, 1:2, drop = FALSE] * 100, 0)
   boxes <- region_outline_obstacles_3d(list(packet), project, width = 0)
   expect_gt(nrow(boxes), 8L)
