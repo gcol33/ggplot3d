@@ -932,6 +932,8 @@
       if (packet[name]) Object.keys(packet[name]).forEach(key => { packet[name][key] = column(packet[name][key]); });
     });
     const materials = packet.materials = packet.materials instanceof MaterialTable ? packet.materials : new MaterialTable(packet.materials);
+    // Each face's own fill and normal, one row per face.
+    packet.face_fields = packet.face_fields instanceof MaterialTable ? packet.face_fields : new MaterialTable(packet.face_fields);
     packet.face_sheet = column(packet.face_sheet);
     const vx = packet.vertices.x, vy = packet.vertices.y, vz = packet.vertices.z, corner = packet.corners.vertex;
     // Optional corner normals and encoded colours of smooth layers.
@@ -986,17 +988,17 @@
 
   // Writes the corners of face p into the FACE vertex buffer V: position,
   // the corner normal where all three components are finite (else the face
-  // normal: the material's, or that of the first three corners), the corner
+  // normal: the face's own, or that of the first three corners), the corner
   // colour likewise (else the face's paint `colour`; always its alpha), and
   // texture coordinates when the material has a texture layer.
   const finite3 = (cols, c) => cols && Number.isFinite(cols[0][c]) && Number.isFinite(cols[1][c]) && Number.isFinite(cols[2][c]);
   const faceFill = [0, 0, 0, 0], faceNormal = [0, 0, 0];
   function faceVertices(V, p, id, clip, materialRow, colour) {
-    const P = p.packet, M = P.materials, s = p.style, vx = P.vertices.x, vy = P.vertices.y, vz = P.vertices.z, corner = P.corners.vertex;
+    const P = p.packet, M = P.materials, F = P.face_fields, s = p.style, vx = P.vertices.x, vy = P.vertices.y, vz = P.vertices.z, corner = P.corners.vertex;
     const N = P.cornerNormal, C = P.cornerColour, U = P.cornerUv, n = p.cornerCount, c0 = p.cornerStart;
-    const texture = M.get('texture', s), layer = texture >= 0 ? texture : -1, under = M.read('fill', s, faceFill)[3] > 0 ? 1 : 0;
+    const texture = M.get('texture', s), layer = texture >= 0 ? texture : -1, under = F.read('fill', p.row, faceFill)[3] > 0 ? 1 : 0;
     const shade = M.get('shade', s) ? 1 : 0, vertex = M.get('vertex', s) ? 1 : 0;
-    const normal = M.read('normal', s, faceNormal);
+    const normal = F.read('normal', p.row, faceNormal);
     let fx, fy, fz;
     if (normal) { fx = normal[0]; fy = normal[1]; fz = normal[2]; }
     else {
@@ -1029,13 +1031,14 @@
   const paint = [0, 0, 0, 0];
 
   // Paint colour of a primitive before lighting and selection, written into
-  // `out` (a new array by default): the fill of faces, quadrics and filled
-  // marker shapes, else the colour, with the primitive's opacity as alpha
-  // where the paint is visible (or the face textured) and 0 elsewhere.
+  // `out` (a new array by default): the fill of faces (their own), quadrics
+  // and filled marker shapes, else the colour, with the primitive's opacity
+  // as alpha where the paint is visible (or the face textured) and 0
+  // elsewhere.
   function paintOf(p, out = [0, 0, 0, 0]) {
     const M = p.packet.materials, s = p.style, k = p.kind;
-    const filled = k === FACE || k === QUADRIC || ((k === MARKER || k === DISC) && Number(M.get('shape', s)) >= 21);
-    M.read(filled ? 'fill' : 'colour', s, out);
+    if (k === FACE) p.packet.face_fields.read('fill', p.row, out);
+    else M.read(k === QUADRIC || ((k === MARKER || k === DISC) && Number(M.get('shape', s)) >= 21) ? 'fill' : 'colour', s, out);
     out[3] = out[3] > 0 || (k === FACE && M.get('texture', s) >= 0) ? p.opacity : 0;
     return out;
   }
@@ -2208,7 +2211,7 @@
           const svg = chrome.querySelector('svg');
           if (svg) { svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet'); }
           views = arr(x.panels).map(panel => {
-            if (panel.scene.schema_version !== 2) throw Error('Unsupported ggplot3d scene schema');
+            if (panel.scene.schema_version !== 3) throw Error('Unsupported ggplot3d scene schema');
             const scene = buildScene(gl, panel, () => schedule()), layers = new Map(), crosstalkKeys = new Set();
             arr(panel.layers).forEach(l => {
               const entry = new LayerRows(l);

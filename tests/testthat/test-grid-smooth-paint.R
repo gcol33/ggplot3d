@@ -7,8 +7,8 @@ smooth_paint_packet <- function(rgb, opacity = 1, colour = NA_character_, normal
   new_scene_packet(
     vertices = list(x = c(0.1, 0.9, 0.5), y = c(0.1, 0.1, 0.9), z = rep(0.5, 3L), w = rep(1, 3L)),
     corners = corners,
-    faces = list(offset = 1L, layer_id = 1L, opacity = opacity),
-    styles = data.frame(style_id = 1L, fill = "grey50", colour = colour, shade = FALSE))
+    faces = c(list(offset = 1L, layer_id = 1L, opacity = opacity), ggplot3d:::face_fill_table_3d("grey50")),
+    styles = data.frame(style_id = 1L, colour = colour, shade = FALSE))
 }
 
 # Vector and raster renderings of a packet on a 200 x 200 px device and the
@@ -127,8 +127,9 @@ test_that("opaque flat and gradient faces share continuous seam coverage", {
   channel <- smooth_paint_encode(c(0.25, 0.5, 0.5, 0.25, 0.5, 0.5))[vertex]
   packet <- new_scene_packet(vertices = list(x = xy$x, y = xy$y, z = rep(0.5, 6L)),
     corners = list(vertex = vertex, red = channel, green = channel, blue = channel),
-    faces = list(offset = seq(1L, 10L, by = 3L), count = rep(3L, 4L), layer_id = rep(1L, 4L)),
-    styles = data.frame(style_id = 1L, fill = "grey50", colour = NA_character_, shade = FALSE))
+    faces = c(list(offset = seq(1L, 10L, by = 3L), count = rep(3L, 4L), layer_id = rep(1L, 4L)),
+      ggplot3d:::face_fill_table_3d(rep("grey50", 4L))),
+    styles = data.frame(style_id = 1L, colour = NA_character_, shade = FALSE))
   out <- smooth_paint_compare(packet)
   expect_gt(out$pixels, 0L)
   expect_lte(out$error, 2)
@@ -140,8 +141,8 @@ test_that("adjacent one-direction gradients share continuous paint on vector dev
   packet <- new_scene_packet(
     vertices = list(x = c(0.1, 0.9, 0.9, 0.1), y = c(0.1, 0.1, 0.9, 0.9), z = rep(0.5, 4L), w = rep(1, 4L)),
     corners = list(vertex = index, source_row = index, red = rgb[, 1L], green = rgb[, 2L], blue = rgb[, 3L]),
-    faces = list(offset = c(1L, 4L), layer_id = c(1L, 1L)),
-    styles = data.frame(style_id = 1L, fill = "grey50", colour = NA_character_, shade = FALSE))
+    faces = c(list(offset = c(1L, 4L), layer_id = c(1L, 1L)), ggplot3d:::face_fill_table_3d(rep("grey50", 2L))),
+    styles = data.frame(style_id = 1L, colour = NA_character_, shade = FALSE))
   out <- smooth_paint_compare(packet)
   expect_lte(out$error, 2 + 1e-8)
   expect_true("rastergrob" %in% grob_classes(out$grob))

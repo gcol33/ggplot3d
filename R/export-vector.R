@@ -186,15 +186,18 @@ svg_scene_3d <- function(panel, layers, prefix, interactive) {
     sheet_mode <- all(f$kind[rows] == 1L & f$opacity[rows] < 1 &
       style_value_3d(styles, "alpha_mode", "face") == "surface")
     if (!sheet_mode) return(list(rows))
-    sheets <- style_value_3d(styles, "sheet", 1L)
+    sheets <- face_sheets_3d(scene$source$faces, f$source_index[rows])
     order <- unique(sheets)[order(vapply(unique(sheets), function(s) max(which(sheets == s)), integer(1)))]
     lapply(order, function(s) rows[sheets == s])
   }), recursive = FALSE)
   fills <- style_value_3d(scene$styles[f$style_id, , drop = FALSE], "fill", NA_character_)
+  face <- which(f$kind == 1L)
+  fills[face] <- fragment_face_fill_3d(scene, face)
   shaded <- which(style_value_3d(scene$styles[f$style_id, , drop = FALSE], "shade", FALSE) %in% TRUE & f$kind == 1L)
   if (length(shaded)) fills[shaded] <- shade_fill_3d(fills[shaded], f, shaded, scene$camera,
     panel_lights_3d(panel$panel_params$coord_params$light, panel$panel_params),
-    scene$styles[f$style_id[shaded], , drop = FALSE], fragment_centres_3d(scene, shaded), scene$materials)
+    scene$styles[f$style_id[shaded], , drop = FALSE], fragment_centres_3d(scene, shaded), scene$materials,
+    fragment_face_normals_3d(scene, shaded))
   definitions <- character(); commands <- character()
   for (run in seq_along(runs)) {
     rows <- runs[[run]]; first <- rows[1L]; mask <- NULL

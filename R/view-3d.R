@@ -458,11 +458,16 @@ view_packet_3d <- function(packet, pre = diag(4), share_vertices = TRUE) {
   textures <- panel_textures_3d(styles)
   columns <- c(view_style_columns_3d(styles), view_materials_3d(styles, packet$materials),
     list(texture = textures$index - 1L))
-  face_row <- match(packet$faces$style_id, styles$style_id)
-  sheet_columns <- intersect(c("colour", "fill", "alpha_mode", "sheet"), names(styles))
+  faces <- packet$faces
+  face_row <- match(faces$style_id, styles$style_id)
+  sheet_columns <- intersect(c("colour", "alpha_mode"), names(styles))
   face_styles <- structure(lapply(styles[sheet_columns], `[`, face_row), names = sheet_columns,
     row.names = c(NA_integer_, -length(face_row)), class = "data.frame")
-  sheet <- as.integer(surface_sheets_3d(face_styles, packet$faces$layer_id, packet$faces$opacity))
+  fill <- face_colours_3d(faces)
+  sheet <- as.integer(surface_sheets_3d(face_styles, fill, face_sheets_3d(faces), faces$layer_id, faces$opacity))
+  packet$face_fields <- view_material_table_3d(Filter(Negate(is.null),
+    list(fill = view_colour_column_3d(fill), normal = view_normals_3d(face_normals_3d(faces)))), length(faces$offset))
+  packet$faces <- faces[setdiff(names(faces), c(face_normal_columns_3d, face_fill_columns_3d, "sheet"))]
   packet$styles <- NULL
   packet$materials <- view_material_table_3d(columns, nrow(styles))
   # The viewer identifies rows by primitive; corner source rows stay behind.
@@ -527,12 +532,6 @@ view_style_columns_3d <- function(styles) {
     value <- style_value_3d(styles, key, default)
     if (is.list(value) && all(vapply(value, function(x) is.atomic(x) && length(x) == 1L, logical(1)))) unlist(value) else value
   }
-  normal <- NULL
-  if (all(c("normal_x", "normal_y", "normal_z") %in% names(styles))) {
-    normal <- unname(cbind(as.numeric(styles$normal_x), as.numeric(styles$normal_y), as.numeric(styles$normal_z)))
-    normal[!is.finite(rowSums(normal)) | rowSums(normal^2) == 0, ] <- NA_real_
-    normal <- structure(list(rows = normal), class = "view_normals_3d")
-  }
   linetype <- get("linetype", 1)
   dash_groups <- row_groups_3d(list(if (is.list(linetype)) vapply(linetype, as.character, "") else linetype, metrics$width_mm))
   patterns <- lapply(dash_groups$first, function(i) {
@@ -543,7 +542,7 @@ view_style_columns_3d <- function(styles) {
   out <- list(fill = view_colour_column_3d(get("fill", NA_character_)),
     colour = view_colour_column_3d(get("colour", NA_character_)),
     shape = get("shape", 19), width_mm = metrics$width_mm, border_mm = metrics$border_mm,
-    linetype = linetype, shade = get("shade", FALSE), normal = normal,
+    linetype = linetype, shade = get("shade", FALSE),
     label = view_labels_3d(style_value_3d(styles, "label", "")),
     fontsize = get("fontsize", get("size", 3.88) * 72.27 / 25.4),
     family = get("family", "sans-serif"), fontface = get("fontface", 1),
@@ -551,6 +550,14 @@ view_style_columns_3d <- function(styles) {
     anchor = get(".anchor", FALSE), alpha_mode = get("alpha_mode", "face"),
     dash = structure(list(values = patterns, index = dash_groups$id), class = "view_dictionary_3d"))
   Filter(Negate(is.null), out)
+}
+
+# A field of unit normals (rows of a matrix, NA rows for none), or NULL.
+view_normals_3d <- function(normal) {
+  if (is.null(normal)) return(NULL)
+  normal <- unname(normal)
+  normal[!is.finite(rowSums(normal)) | rowSums(normal^2) == 0, ] <- NA_real_
+  structure(list(rows = normal), class = "view_normals_3d")
 }
 
 # A colour field: RGBA rows of the distinct colours with a per-row index

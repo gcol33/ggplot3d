@@ -28,7 +28,7 @@ raster_colours_3d <- function(packet, prepared, light, edl = 0) {
   tables <- lapply(c("faces", "polylines", "markers", "text"), function(kind) {
     tab <- packet[[kind]]
     styles <- packet$styles[match(tab$style_id, packet$styles$style_id), , drop = FALSE]
-    colour <- style_value_3d(styles, if (kind == "faces") "fill" else "colour", NA_character_)
+    colour <- if (kind == "faces") face_colours_3d(tab) else style_value_3d(styles, "colour", NA_character_)
     if (kind == "markers") {
       filled <- style_value_3d(styles, "shape", 19) %in% 21:25
       colour[filled] <- style_value_3d(styles, "fill", NA_character_)[filled]
@@ -39,12 +39,13 @@ raster_colours_3d <- function(packet, prepared, light, edl = 0) {
       shade <- which(style_value_3d(styles, "shade", FALSE))
       normals <- prepared$normals
       fragments <- list(normal_x = normals[, 1L], normal_y = normals[, 2L], normal_z = normals[, 3L])
+      own_normals <- face_normals_3d(tab)
       textures <- panel_textures_3d(styles)
       textured <- textures$index > 0L & all(c("u", "v") %in% names(packet$corners))
       if (length(colour) && (any(corner_attribute_columns_3d %in% names(packet$corners)) || any(textured))) {
         lit <- !is.null(light) & style_value_3d(styles, "shade", FALSE) %in% TRUE
         smooth <- list(base = linear_rgb_3d(colour),
-          lit = lit, normal = face_shading_normals_3d(fragments, seq_along(colour), prepared$camera, styles),
+          lit = lit, normal = face_shading_normals_3d(fragments, seq_along(colour), prepared$camera, own_normals, styles),
           material = material_index_3d(styles), materials = kernel_materials_3d(packet$materials),
           lights = if (!is.null(light)) resolved_light_3d(light, prepared$camera),
           view = kernel_view_3d(prepared$camera, light))
@@ -59,7 +60,7 @@ raster_colours_3d <- function(packet, prepared, light, edl = 0) {
         }
       }
       colour[shade] <- shade_fill_3d(colour[shade], fragments, shade, prepared$camera, light, styles[shade, , drop = FALSE],
-        prepared$centres[shade, , drop = FALSE], packet$materials)
+        prepared$centres[shade, , drop = FALSE], packet$materials, own_normals[shade, , drop = FALSE])
     }
     if (!length(colour)) return(matrix(numeric(), 4L, 0L))
     rgba <- colour_channels_3d(colour, alpha = TRUE) / 255
@@ -68,7 +69,7 @@ raster_colours_3d <- function(packet, prepared, light, edl = 0) {
     outline <- colour_channels_3d(border, alpha = TRUE) / 255
     outline[4L, ] <- as.double(!is.na(border))
     attr(rgba, "outline") <- outline
-    if (kind == "faces") attr(rgba, "sheet") <- as.integer(surface_sheets_3d(styles, tab$layer_id, tab$opacity))
+    if (kind == "faces") attr(rgba, "sheet") <- as.integer(surface_sheets_3d(styles, colour, face_sheets_3d(tab), tab$layer_id, tab$opacity))
     if (!is.null(smooth)) attr(rgba, "smooth") <- smooth
     metrics <- paint_metrics_3d(styles)
     attr(rgba, "width_mm") <- if (kind == "markers") metrics$border_mm * 2 else metrics$width_mm

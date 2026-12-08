@@ -4,10 +4,10 @@ source(testthat::test_path("..", "fixtures", "scenes", "builders.R"), local = TR
 split_quad <- function(fill) {
   quad <- ref_quad(.5)
   packet <- ref_packet(faces = list(quad[c(1L, 2L, 3L), ], quad[c(1L, 3L, 4L), ]), face_alpha = .5)
-  packet$styles <- data.frame(style_id = seq_along(fill), fill = fill)
+  packet$styles <- data.frame(style_id = seq_along(fill))
   packet$style_count <- length(fill)
   packet$faces$style_id <- rep_len(seq_along(fill), 2L)
-  packet
+  face_fill_packet(packet, fill)
 }
 
 capture_grob <- function(grob, n, dpi) {
@@ -52,7 +52,7 @@ test_that("translucent colour paths composite atop the union where the device al
   expect_length(plain, 1L)
   expect_s3_class(plain[[1L]], "pathgrob")
   expect_identical(plain[[1L]]$gp$alpha, .5)
-  expect_identical(plain[[1L]]$gp$fill, c("red", "blue"))
+  expect_identical(plain[[1L]]$gp$fill, c("#FF0000", "#0000FF"))
   skip_if(getRversion() < "4.2.0")
   grouped <- render(TRUE)
   expect_length(grouped, 1L)
@@ -78,10 +78,10 @@ test_that("translucent colour paths composite atop the union where the device al
 sheet_packet <- function(mode, fill = c("red", "red", "blue")) {
   packet <- ref_packet(faces = list(ref_quad(.3, x = c(.1, .6, .6, .1)), ref_quad(.4, x = c(.3, .8, .8, .3)),
     ref_quad(.7, x = c(.2, .9, .9, .2), y = c(.5, .5, .9, .9))), face_alpha = .5)
-  packet$styles <- data.frame(style_id = 1:3, fill = fill, alpha_mode = mode, sheet = c(1L, 1L, 2L))
+  packet$styles <- data.frame(style_id = 1:3, alpha_mode = mode)
   packet$style_count <- 3L
   packet$faces$style_id <- 1:3
-  packet
+  face_fill_packet(packet, fill, c(1L, 1L, 2L))
 }
 
 render_sheets <- function(packet, n = 200L) {
@@ -103,7 +103,7 @@ test_that("alpha_mode = \"surface\" paints each sheet once and composites sheets
   paths <- surface$grob$children[[1L]]$children
   expect_length(paths, 2L)
   expect_true(all(vapply(paths, function(g) inherits(g, "pathgrob") && identical(g$gp$alpha, .5), logical(1))))
-  expect_identical(vapply(paths, function(g) g$gp$fill, "", USE.NAMES = FALSE), c("red", "blue"))
+  expect_identical(vapply(paths, function(g) g$gp$fill, "", USE.NAMES = FALSE), c("#FF0000", "#0000FF"))
   expect_lte(max(abs(surface$pixels - cbind(c(255, 128, 128), c(128, 64, 191)))), 2)
   face <- render_sheets(sheet_packet("face"))
   expect_lte(max(abs(face$pixels[, 1L] - c(255, 64, 64))), 2)
@@ -132,7 +132,7 @@ test_that("a sheet of several colours is isolated where the device has Porter-Du
 
 test_that("surface layers take alpha_mode and label sheets by shared vertices", {
   expect_error(geom_surface_3d(alpha_mode = "film"), "alpha_mode")
-  sheets <- ggplot3d:::face_sheets_3d(c(0, 1, 0, 1, 1, 0, 5, 6, 5), c(0, 0, 1, 0, 1, 1, 5, 5, 6),
+  sheets <- ggplot3d:::connected_face_sheets_3d(c(0, 1, 0, 1, 1, 0, 5, 6, 5), c(0, 0, 1, 0, 1, 1, 5, 5, 6),
     rep(0, 9), rep(1:3, each = 3L))
   expect_identical(sheets, c(1L, 1L, 3L))
   v <- expand.grid(x = seq(-1, 1, length.out = 12), y = seq(-1, 1, length.out = 12), z = seq(-1, 1, length.out = 12))
@@ -142,5 +142,5 @@ test_that("surface layers take alpha_mode and label sheets by shared vertices", 
   packet <- stats_scene(p)$packet
   faces <- packet$styles[packet$faces$style_id, , drop = FALSE]
   expect_true(all(faces$alpha_mode == "surface"))
-  expect_length(unique(faces$sheet), 2L)
+  expect_length(unique(packet$faces$sheet), 2L)
 })

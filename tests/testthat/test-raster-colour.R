@@ -5,8 +5,9 @@ srgb_decode <- function(v) ifelse(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055)
 srgb_encode <- function(v) ifelse(v <= 0.0031308, 12.92 * v, 1.055 * v^(1 / 2.4) - 0.055)
 test_that("linear blending composites the translucent stack in linear light", {
   f <- ref_fixture("translucent_points", "pole")
-  f$packet$styles <- data.frame(style_id = 1:3, fill = c("red", NA, NA), colour = c(NA, "blue", "green"))
+  f$packet$styles <- data.frame(style_id = 1:3, colour = c(NA, "blue", "green"))
   f$packet$style_count <- 3L
+  f$packet <- face_fill_packet(f$packet, "red")
   f$packet$markers$style_id <- 2:3
   f$viewport$dpi <- 80 * 25.4 / 100
   compiled <- ggplot3d:::scene_compile(f$packet, f$camera, f$viewport)
@@ -30,8 +31,9 @@ test_that("linear blending composites the translucent stack in linear light", {
 
 test_that("linear blending averages antialiasing samples in linear light", {
   f <- ref_fixture("marker_silhouette", "pole")
-  f$packet$styles <- data.frame(style_id = 1:2, fill = c("red", NA), colour = c(NA, "blue"))
+  f$packet$styles <- data.frame(style_id = 1:2, colour = c(NA, "blue"))
   f$packet$style_count <- 2L
+  f$packet <- face_fill_packet(f$packet, "red")
   f$packet$markers$style_id[] <- 2L
   f$viewport$dpi <- 64 * 25.4 / 100
   averaged <- ggplot3d:::raster_scene_3d(f$packet, f$camera, f$viewport, 2L, blend = "linear")
@@ -55,7 +57,7 @@ test_that("linear blending averages antialiasing samples in linear light", {
 
 test_that("blending spaces agree on pixels painted by one opaque colour", {
   f <- ref_fixture("A_separate", "oblique")
-  f$packet$styles$fill <- "#3366cc"
+  f$packet <- face_fill_packet(f$packet, "#3366cc")
   linear <- ggplot3d:::raster_scene_3d(f$packet, f$camera, f$viewport, 1L, blend = "linear")
   srgb <- ggplot3d:::raster_scene_3d(f$packet, f$camera, f$viewport, 1L, blend = "srgb")
   expect_identical(linear$image, srgb$image)

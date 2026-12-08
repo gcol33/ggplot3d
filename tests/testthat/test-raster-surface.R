@@ -22,10 +22,10 @@ over_white <- function(rgba) rgba[, 1:3] * rgba[, 4L] / 255 + 255 - rgba[, 4L]
 surface_sheet_packet <- function(mode, fill = c("red", "red", "blue")) {
   packet <- ref_packet(faces = list(ref_quad(.3, x = c(.1, .6, .6, .1)), ref_quad(.4, x = c(.3, .8, .8, .3)),
     ref_quad(.7, x = c(.2, .9, .9, .2), y = c(.5, .5, .9, .9))), face_alpha = .5)
-  packet$styles <- data.frame(style_id = 1:3, fill = fill, alpha_mode = mode, sheet = c(1L, 1L, 2L))
+  packet$styles <- data.frame(style_id = 1:3, alpha_mode = mode)
   packet$style_count <- 3L
   packet$faces$style_id <- 1:3
-  packet
+  face_fill_packet(packet, fill, c(1L, 1L, 2L))
 }
 
 test_that("raster alpha_mode = \"surface\" paints a sheet's nearest piece once", {
@@ -50,14 +50,14 @@ test_that("raster and grid agree on nested translucent sheets with alpha_mode = 
     f <- ref_fixture("nested_isosurfaces", view)
     f$viewport$dpi <- n * 25.4 / f$viewport$width_mm
     faces <- length(f$packet$faces$offset)
-    sheet <- ggplot3d:::face_sheets_3d(f$packet$vertices$x[f$packet$corners$vertex],
+    sheet <- ggplot3d:::connected_face_sheets_3d(f$packet$vertices$x[f$packet$corners$vertex],
       f$packet$vertices$y[f$packet$corners$vertex], f$packet$vertices$z[f$packet$corners$vertex],
       rep(seq_len(faces), f$packet$faces$count))
     expect_length(unique(sheet), 2L)
-    f$packet$styles <- data.frame(style_id = 1:2, fill = c("#D55E00", "#0072B2"), alpha_mode = "surface",
-      sheet = sort(unique(sheet)))
+    f$packet$styles <- data.frame(style_id = 1:2, alpha_mode = "surface")
     f$packet$style_count <- 2L
     f$packet$faces$style_id <- match(sheet, sort(unique(sheet)))
+    f$packet <- face_fill_packet(f$packet, c("#D55E00", "#0072B2")[f$packet$faces$style_id], sheet)
     oracle <- ref_render(f$packet, f$camera, f$viewport, n)
     interior <- !oracle$boundary & oracle$visible != 0L
     raster <- over_white(raster_pixels(ggplot3d:::raster_scene_3d(f$packet, f$camera, f$viewport, 1L,

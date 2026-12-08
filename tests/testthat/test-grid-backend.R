@@ -8,9 +8,9 @@ grid_test_device <- function(code, width = 7, height = 7) {
 grid_test_scene <- function() {
   packet <- new_scene_packet(
     vertices = list(x = c(0, 1, 0, 0.4, 0.6), y = c(0, 0, 1, 0.4, 0.6), z = c(0, 0, 0, 0.4, 0.6)),
-    corners = list(vertex = 1:5), faces = list(offset = 1L, style_id = 1L),
+    corners = list(vertex = 1:5), faces = c(list(offset = 1L, style_id = 1L), ggplot3d:::face_fill_table_3d("red")),
     text = list(offset = 4:5, style_id = 2:3),
-    styles = data.frame(style_id = 1:3, fill = c("red", NA, NA), colour = c(NA, "blue", "black"), label = c("", "a", "b")))
+    styles = data.frame(style_id = 1:3, colour = c(NA, "blue", "black"), label = c("", "a", "b")))
   scene <- scene_compile(packet, new_camera_3d(), new_scene_viewport(100, 100, 150))
   permutation <- order(scene$fragments$kind)
   scene$fragments <- lapply(scene$fragments, `[`, permutation)
@@ -29,7 +29,7 @@ test_that("backend preserves consecutive draw runs and keyed styles", {
     expect_length(result$children, 3L)
     expect_s3_class(result$children[[1]], "text")
     expect_s3_class(result$children[[2]], "pathgrob")
-    expect_identical(result$children[[2]]$gp$fill, "red")
+    expect_identical(result$children[[2]]$gp$fill, "#FF0000")
     scene$draw_order <- c(1L, 2L, 3L)
     result <- render_scene_grid(scene, scene$viewport)
     expect_length(result$children, 2L)
@@ -54,6 +54,7 @@ test_that("sparse style tables receive transparent colour defaults", {
   grid_test_device({
     scene <- grid_test_scene()
     scene$styles <- scene$styles["style_id"]
+    scene$source$faces <- set_face_fill_3d(scene$source$faces, NA_character_)
     result <- render_scene_grid(scene, scene$viewport)
     expect_true(all(is.na(result$children[[1L]]$gp$fill)))
     expect_true(all(is.na(result$children[[1L]]$gp$col)))
@@ -87,15 +88,16 @@ test_that("dash arclength advances across hidden or clipped sections", {
 test_that("equal-colour opaque faces paint one union path", {
   packet <- new_scene_packet(
     vertices = list(x = c(0, 1, 0, 1), y = c(0, 0, 1, 1), z = c(0, 0, 0, 0)),
-    corners = list(vertex = c(1L, 2L, 3L, 3L, 4L, 2L)), faces = list(offset = c(1L, 4L), style_id = c(1L, 1L)),
-    styles = data.frame(style_id = 1L, fill = "red", colour = NA))
+    corners = list(vertex = c(1L, 2L, 3L, 3L, 4L, 2L)),
+    faces = c(list(offset = c(1L, 4L), style_id = c(1L, 1L)), ggplot3d:::face_fill_table_3d(c("red", "red"))),
+    styles = data.frame(style_id = 1L, colour = NA))
   grid_test_device({
     scene <- scene_compile(packet, new_camera_3d(), new_scene_viewport(100, 100, 150))
     result <- render_scene_grid(scene, scene$viewport)
     expect_length(result$children, 1L)
     run <- result$children[[1L]]
     expect_s3_class(run, "pathgrob")
-    expect_identical(run$gp$fill, "red")
+    expect_identical(run$gp$fill, "#FF0000")
     expect_identical(run$rule, "winding")
     expect_true(is.na(run$gp$col))
     expect_null(run$children)

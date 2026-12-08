@@ -4,8 +4,8 @@ smooth_triangle_packet <- function(rgb = rbind(c(1, 0, 0), c(0, 1, 0), c(0, 0, 1
   if (!is.null(rgb)) corners[c("red", "green", "blue")] <- lapply(1:3, function(k) rgb[, k])
   new_scene_packet(
     vertices = list(x = c(0.1, 0.9, 0.5) * w, y = c(0.1, 0.1, 0.9) * w, z = c(0.5, 0.5, 0.5) * w, w = w),
-    corners = corners, faces = list(offset = 1L, layer_id = 1L),
-    styles = data.frame(style_id = 1L, fill = "grey50", colour = NA_character_, shade = FALSE))
+    corners = corners, faces = c(list(offset = 1L, layer_id = 1L), ggplot3d:::face_fill_table_3d("grey50")),
+    styles = data.frame(style_id = 1L, colour = NA_character_, shade = FALSE))
 }
 
 top_camera <- function() new_camera_3d(elevation = 90, azimuth = -90)

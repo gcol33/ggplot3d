@@ -14,7 +14,7 @@ test_that("ggplot2 filled contours draw terraced bands with mapped fills", {
     expect_gt(length(packet$faces$primitive_id), 0L)
     expect_silent(validate_scene_packet(packet))
     rows <- packet$faces$source_row
-    expect_equal(grDevices::col2rgb(packet$styles$fill[packet$faces$style_id], alpha = TRUE),
+    expect_equal(grDevices::col2rgb(face_colours_3d(packet$faces), alpha = TRUE),
                  grDevices::col2rgb(bands$fill[rows], alpha = TRUE))
     params <- scene$built$layout$panel_params[[1L]]
     normal <- normalise_positions_3d(bands, params)

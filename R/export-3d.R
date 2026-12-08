@@ -306,7 +306,7 @@ export_nodes_3d <- function(packet, scale, light, mm, key, parent = NULL) {
   if (length(f$offset)) {
     s <- styles[f$style_id, , drop = FALSE]
     keys <- table_key("faces")
-    fill <- export_rgba_3d(style_value_3d(s, "fill", NA_character_), f$opacity)
+    fill <- export_rgba_3d(face_colours_3d(f), f$opacity)
     lit <- !is.null(light) & style_value_3d(s, "shade", FALSE) %in% TRUE
     textures <- panel_textures_3d(s)
     textured <- textures$index > 0L & all(c("u", "v") %in% names(packet$corners))

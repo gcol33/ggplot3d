@@ -18,9 +18,9 @@ test_that("raster ids agree with independent rays at every interior fixture pixe
 test_that("depth peeling matches the vector translucent stack", {
   for (view in names(ref_cameras())) {
     f <- ref_fixture("translucent_points", view)
-    f$packet$styles <- data.frame(style_id = 1:3, fill = c("red", NA, NA),
-      colour = c(NA, "blue", "green"))
+    f$packet$styles <- data.frame(style_id = 1:3, colour = c(NA, "blue", "green"))
     f$packet$style_count <- 3L
+    f$packet <- face_fill_packet(f$packet, "red")
     f$packet$markers$style_id <- 2:3
     f$viewport$dpi <- 80 * 25.4 / 100
     compiled <- ggplot3d:::scene_compile(f$packet, f$camera, f$viewport)
@@ -61,7 +61,7 @@ test_that("shared triangle edges paint translucent interiors exactly once", {
     for (triangles in triangulations) for (reverse in c(FALSE, TRUE)) {
       faces <- lapply(triangles, function(i) quad[if (reverse) rev(i) else i, , drop = FALSE])
       packet <- ref_packet(faces = faces, face_alpha = .4)
-      packet$styles$fill <- "red"
+      packet <- face_fill_packet(packet, "red")
       raster <- ggplot3d:::raster_scene_3d(packet, camera, viewport, 1L)
       image <- matrix(as.integer(raster$image), n, n, byrow = TRUE)
       pixels <- as.vector(t(image[n:1L, , drop = FALSE]))
@@ -79,7 +79,7 @@ test_that("text anchors behind opaque coverage stay drawn over the image", {
     text = list(offset = 1L), styles = data.frame(style_id = 1L, colour = "black", label = "hidden"))
   text <- f$packet$text
   f$packet$text <- ggplot3d:::new_scene_packet()$text
-  f$packet$styles$fill <- "red"
+  f$packet <- face_fill_packet(f$packet, "red")
   packet <- ggplot3d:::merge_scene_packets(list(f$packet, text), 1L)
   for (partition in 1:2) {
     packet$text$partition[] <- partition
@@ -90,9 +90,10 @@ test_that("text anchors behind opaque coverage stay drawn over the image", {
 
 test_that("device-rendered translucent colours agree at shared interior samples", {
   f <- ref_fixture("translucent_points", "pole")
-  f$packet$styles <- data.frame(style_id = 1:3, fill = c("red", NA, NA),
+  f$packet$styles <- data.frame(style_id = 1:3,
     colour = c(NA, "blue", "green"), size = 4.4, stroke = 0, shape = 19L)
   f$packet$style_count <- 3L
+  f$packet <- face_fill_packet(f$packet, "red")
   f$packet$markers$style_id <- 2:3
   f$viewport$dpi <- 400 * 25.4 / 100
   compiled <- ggplot3d:::scene_compile(f$packet, f$camera, f$viewport)
@@ -114,8 +115,9 @@ test_that("device-rendered translucent colours agree at shared interior samples"
 
 test_that("supersampling averages premultiplied colour and physical dimensions", {
   f <- ref_fixture("marker_silhouette", "pole")
-  f$packet$styles <- data.frame(style_id = 1:2, fill = c("red", NA), colour = c(NA, "blue"))
+  f$packet$styles <- data.frame(style_id = 1:2, colour = c(NA, "blue"))
   f$packet$style_count <- 2L
+  f$packet <- face_fill_packet(f$packet, "red")
   f$packet$markers$style_id[] <- 2L
   f$viewport$dpi <- 64 * 25.4 / 100
   a <- ggplot3d:::raster_scene_3d(f$packet, f$camera, f$viewport, 2L)

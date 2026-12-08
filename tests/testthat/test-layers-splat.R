@@ -74,7 +74,7 @@ test_that("opaque surfaces and Gaussian layers composite in depth order", {
   skip_on_cran()
   source(testthat::test_path("..", "fixtures", "scenes", "builders.R"), local = TRUE)
   render <- function(z) {
-    p <- ref_packet(faces = list(ref_quad(z))); p$styles$fill <- "blue"
+    p <- ref_packet(faces = list(ref_quad(z))); p <- face_fill_packet(p, "blue")
     p <- ggplot3d:::merge_scene_packets(list(p, splat_packet()), 1L)
     ggplot3d:::raster_scene_3d(p, splat_camera(), splat_viewport(), 1L, blend = "srgb")
   }

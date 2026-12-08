@@ -165,8 +165,7 @@ hatch_face_grob_3d <- function(scene, rows, styles, light, x, y, id) {
   s <- styles[rows[which(!is.na(angle))[1L]], , drop = FALSE]
   darkness <- rep(0.4, length(rows))
   if (isTRUE(s$hatch_tone) && !is.null(light)) {
-    white <- styles; white$fill <- "#FFFFFF"
-    darkness <- 1 - grey_level_3d(grDevices::col2rgb(face_fill_3d(scene, rows, white, light)) / 255)
+    darkness <- 1 - grey_level_3d(grDevices::col2rgb(face_fill_3d(scene, rows, styles, light, rep("#FFFFFF", length(rows)))) / 255)
   }
   band <- hatch_bands_3d(darkness, isTRUE(s$hatch_cross))
   if (!isTRUE(s$hatch_tone)) band[] <- if (isTRUE(s$hatch_cross)) 4L else 2L

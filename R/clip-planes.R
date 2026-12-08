@@ -406,22 +406,11 @@ cap_packet_3d <- function(packet, cut, plane) {
     outward <- -plane$normal / sqrt(sum(plane$normal^2))
     for (k in 1:3) packet$corners[[c("normal_x", "normal_y", "normal_z")[k]]][added] <- outward[k]
   }
-  styles <- packet$styles
-  style <- cut$faces$style_id[source]
-  normals <- c("normal_x", "normal_y", "normal_z")
-  if (all(normals %in% names(styles))) {
-    used <- unique(style)
-    copies <- styles[used, , drop = FALSE]
-    copies[normals] <- NA_real_
-    copies$style_id <- nrow(styles) + seq_along(used)
-    packet$styles <- rbind(styles, copies)
-    packet$style_count <- nrow(packet$styles)
-    style <- copies$style_id[match(style, used)]
-  }
+  # A cap takes the fill and sheet of the face it closes, not its normal.
   caps <- lapply(cut$faces, function(column) column[source])
   caps$offset <- as.integer(appended$start + 3L * seq_along(source) - 2L)
   caps$count <- rep.int(3L, length(source))
-  caps$style_id <- as.integer(style)
+  for (name in intersect(face_normal_columns_3d, names(caps))) caps[[name]] <- rep(NA_real_, length(source))
   packet$faces <- Map(c, packet$faces, caps)
   list(packet = packet, source = source)
 }

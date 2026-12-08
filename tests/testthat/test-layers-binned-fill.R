@@ -36,9 +36,9 @@ test_that("surface bands split on scalar iso-lines under both shading modes", {
     expect_gt(length(packet$faces$count), 2450L)
     expect_lt(length(packet$faces$count), 4900L)
     mid <- vapply(split(value, f$owner), mean, numeric(1))
-    expect_identical(grDevices::col2rgb(packet$styles$fill[packet$faces$style_id]), grDevices::col2rgb(unname(scale$map(mid))))
+    expect_identical(grDevices::col2rgb(face_colours_3d(packet$faces)), grDevices::col2rgb(unname(scale$map(mid))))
     if (!is.null(packet$corners$red)) {
-      rgb <- t(grDevices::col2rgb(packet$styles$fill[packet$faces$style_id[f$owner]])) / 255
+      rgb <- t(grDevices::col2rgb(face_colours_3d(packet$faces, f$owner))) / 255
       expect_equal(cbind(packet$corners$red[f$at], packet$corners$green[f$at], packet$corners$blue[f$at]), rgb, ignore_attr = TRUE)
     }
   }
@@ -85,7 +85,7 @@ test_that("mesh triangles and polygons use transformed binned fill and colour va
     expect_false(any(vapply(split(x, f$owner), function(v) min(v) < cut - 1e-12 && max(v) > cut + 1e-12, logical(1))))
     if (aes == "fill") {
       expected <- out$built$plot@scales$get_scales(aes)$map(log10(1 + vapply(split(x, f$owner), mean, numeric(1)) * 99))
-      expect_identical(grDevices::col2rgb(p$styles$fill[p$faces$style_id]), grDevices::col2rgb(expected))
+      expect_identical(grDevices::col2rgb(face_colours_3d(p$faces)), grDevices::col2rgb(expected))
     } else {
       at <- rep(p$polylines$offset, p$polylines$count) + sequence(p$polylines$count) - 1L
       x <- p$vertices$x[p$corners$vertex[at]] * diff(x_range) + x_range[1L]
@@ -216,7 +216,7 @@ test_that("implicit binned limits train on vertex samples for flat and smooth sh
     geom_surface_3d(shading = "smooth") + ggplot2::scale_fill_steps(breaks = c(0.2, 0.8)) + coord_3d())
   expect_identical(flat$built$plot@scales$get_scales("fill")$get_limits(), c(0, 1))
   expect_identical(flat$packet$faces$count, smooth$packet$faces$count)
-  expect_identical(flat$packet$styles$fill[flat$packet$faces$style_id], smooth$packet$styles$fill[smooth$packet$faces$style_id])
+  expect_identical(face_colours_3d(flat$packet$faces), face_colours_3d(smooth$packet$faces))
   palette <- scales::new_continuous_palette(function(x) ifelse(x <= 0.37, "navy", "gold"), type = "colour")
   custom <- stats_scene(ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = x)) + geom_surface_3d() +
     ggplot2::continuous_scale("fill", palette = palette) + coord_3d())

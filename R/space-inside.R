@@ -73,14 +73,15 @@ projective_face_normals_3d <- function(packet,context,transport) {
     out <- transport(C,drop(space_model_canonical_3d(matrix(colMeans(K/size),1L),context)))
     if(all(is.finite(out))) out else rep(NA_real_,3L)
   },numeric(3)))
-  styles <- packet$styles[match(packet$faces$style_id,packet$styles$style_id),,drop=FALSE]
-  styles[c("normal_x","normal_y","normal_z")] <- as.data.frame(normal)
+  packet$faces <- set_face_columns_3d(packet$faces,stats::setNames(lapply(1:3,function(k) normal[,k]),face_normal_columns_3d))
+  # The faces' styles, copied once each, mark their normals as model-space.
+  used <- unique(packet$faces$style_id)
+  styles <- packet$styles[match(used,packet$styles$style_id),,drop=FALSE]
   styles$intrinsic_normal <- TRUE
   if(is.null(packet$styles$intrinsic_normal)) packet$styles$intrinsic_normal <- FALSE
-  for(name in setdiff(names(styles),names(packet$styles))) packet$styles[[name]] <- NA_real_
-  styles$style_id <- nrow(packet$styles)+seq_len(nrow(styles))
+  styles$style_id <- nrow(packet$styles)+seq_along(used)
   packet$styles <- rbind(packet$styles,styles)
-  packet$faces$style_id <- styles$style_id
+  packet$faces$style_id <- styles$style_id[match(packet$faces$style_id,used)]
   packet$style_count <- as.integer(nrow(packet$styles))
   packet
 }
@@ -105,5 +106,7 @@ space_depth_cue_3d <- function(packet,context,fog,area) {
   brightness <- pmin(1,fog/pmax(area(X),.Machine$double.xmin))
   styles <- primitive_styles_3d(packet)
   for(name in intersect(c("colour","fill","border_colour"),names(styles))) styles[[name]] <- apply_brightness_3d(styles[[name]],brightness,"multiply")
+  face <- seq_len(sizes[1L])
+  packet$faces <- set_face_fill_3d(packet$faces,apply_brightness_3d(face_colours_3d(packet$faces),brightness[face],"multiply"))
   restyle_primitives_3d(packet,styles,sizes)
 }

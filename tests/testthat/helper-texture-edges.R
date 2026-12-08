@@ -39,12 +39,11 @@ geometric_texture_packet <- function(packet, colours) {
   }
   counts <- vapply(vertices, nrow, integer(1))
   points <- do.call(rbind, vertices)
-  palette <- unique(fills)
   new_scene_packet(vertices = list(x = points[, 1L], y = points[, 2L], z = points[, 3L]),
     corners = list(vertex = seq_len(nrow(points))),
-    faces = list(offset = cumsum(c(1L, head(counts, -1L))), count = counts,
-      layer_id = rep(1L, length(counts)), style_id = match(fills, palette)),
-    styles = data.frame(style_id = seq_along(palette), fill = palette, colour = NA_character_, shade = FALSE))
+    faces = c(list(offset = cumsum(c(1L, head(counts, -1L))), count = counts,
+      layer_id = rep(1L, length(counts)), style_id = rep(1L, length(counts))), ggplot3d:::face_fill_table_3d(fills)),
+    styles = data.frame(style_id = 1L, colour = NA_character_, shade = FALSE))
 }
 
 texture_volcano_plot <- function() {

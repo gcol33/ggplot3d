@@ -78,7 +78,8 @@ test_that("plotter and grid visible hatch strokes agree at interior pixels", {
   packet <- stats_scene(plotter_hatch_plot())$packet
   vp <- new_scene_viewport(152.4, 101.6, 300)
   scene <- scene_compile(packet, new_camera_3d(), vp)
-  scene$styles$fill[!is.na(scene$styles$fill)] <- "white"
+  faces <- scene$source$faces
+  scene$source$faces <- set_face_fill_3d(faces, "white", which(!is.na(face_colours_3d(faces))))
   capture <- function(plotter) {
     read <- ragg::agg_capture(width = 1800, height = 1200, res = 300, background = "white")
     on.exit(grDevices::dev.off())

@@ -26,8 +26,9 @@ behind_square_packet <- function(alpha = 1, width = 3) {
   packet$faces$opacity <- c(1, alpha)
   packet$faces$style_id <- 2:3
   packet$polylines$style_id <- 1L
-  packet$styles <- data.frame(style_id = 1:3, colour = c("black", NA, NA), fill = c(NA, "grey80", "blue"))
+  packet$styles <- data.frame(style_id = 1:3, colour = c("black", NA, NA))
   packet$style_count <- 3L
+  packet <- face_fill_packet(packet, c("grey80", "blue"))
   packet
 }
 
@@ -70,8 +71,9 @@ test_that("strokes on an opaque surface are drawn after all its faces in one run
   packet <- ref_packet(faces = faces, lines = edges, line_width = 0.4)
   packet$faces$style_id <- rep(2L, length(faces))
   packet$polylines$style_id <- rep(1L, length(edges))
-  packet$styles <- data.frame(style_id = 1:2, colour = c("black", NA), fill = c(NA, "grey80"))
+  packet$styles <- data.frame(style_id = 1:2, colour = c("black", NA))
   packet$style_count <- 2L
+  packet <- face_fill_packet(packet, "grey80")
   viewport <- new_scene_viewport(60, 60)
   scene <- scene_compile(packet, new_camera_3d(azimuth = 30, elevation = 35), viewport, centreline_strokes = TRUE)
   g <- render_scene_grid(scene, viewport)

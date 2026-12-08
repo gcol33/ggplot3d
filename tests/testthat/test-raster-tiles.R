@@ -6,6 +6,7 @@ tile_scene <- function() {
   line <- list(cbind(seq(.05, .95, length.out = 25L), .5, .5 + .3 * sin(seq(0, 6, length.out = 25L))))
   packet <- ref_packet(surface, line, markers, face_alpha = .6, line_width = 1.5)
   packet$styles$fill <- "orange"; packet$styles$colour <- "navy"
+  packet <- face_fill_packet(packet, "orange")
   list(packet = packet, camera = ggplot3d:::new_camera_3d(azimuth = -50, elevation = 35),
        viewport = ggplot3d:::new_scene_viewport(90, 70, 300))
 }

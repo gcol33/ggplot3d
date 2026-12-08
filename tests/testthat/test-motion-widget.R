@@ -26,7 +26,7 @@ test_that("viewer serializes one mapped model scene with furniture and camera", 
   schemas <- ggplot3d:::scene_schemas()
   for (name in c("scene", "furniture")) {
     scene <- panel[[name]]
-    expect_identical(scene$schema_version, 2L)
+    expect_identical(scene$schema_version, 3L)
     expect_identical(scene$materials$n, as.integer(scene$style_count))
     expect_null(scene$styles)
     for (table in names(schemas)) {
@@ -41,7 +41,7 @@ test_that("viewer serializes one mapped model scene with furniture and camera", 
   expect_gt(length(decode_column(panel$scene$text$offset)), 0)
   materials <- decode_materials(panel$scene$materials)
   expect_true(all(vapply(materials, function(s) length(s$colour) == 4, logical(1))))
-  expect_true(any(vapply(materials, function(s)
+  expect_true(any(vapply(decode_materials(panel$scene$face_fields), function(s)
     isTRUE(all.equal(s$fill, ggplot3d:::view_rgba_3d("#2878A0"), tolerance = 1e-6)), logical(1))))
   expect_length(panel$axes, 3L)
   expect_identical(w$x$capabilities$opaque_visibility, "depth-buffer")

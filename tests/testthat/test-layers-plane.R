@@ -59,7 +59,7 @@ test_that("mapped points and normals draw one plane per row", {
     ggplot2::expand_limits(x = c(0, 4), y = c(0, 2), z = c(0, 10)) + coord_3d(expand = FALSE))
   faces <- which(out$packet$faces$layer_id == 2L)
   expect_length(faces, 2L)
-  expect_length(unique(out$packet$faces$style_id[faces]), 2L)
+  expect_length(unique(face_colours_3d(out$packet$faces, faces)), 2L)
   first <- ring_xyz(out$packet, out$packet$faces, faces[1L])
   expect_equal(unique(first[, 1L]), 0.25)
 })

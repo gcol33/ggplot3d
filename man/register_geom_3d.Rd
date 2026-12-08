@@ -104,11 +104,11 @@ emit_triangle <- function(data, params, panel_params) {
     vertices = list(x = as.double(data$x), y = as.double(data$y),
                     z = as.double(data$z)),
     corners = list(vertex = 1:3, source_row = as.integer(data$.source)),
-    faces = list(offset = 1L, count = 3L, style_id = 1L,
+    faces = c(list(offset = 1L, count = 3L, style_id = 1L,
       source_row = as.integer(data$.source[1]),
       layer_id = as.integer(data$.layer[1]), opacity = data$alpha[1]),
-    styles = data.frame(style_id = 1L, fill = data$fill[1],
-                        colour = NA_character_, shade = FALSE),
+      as.list(grDevices::col2rgb(data$fill[1])[, 1] / 255)),
+    styles = data.frame(style_id = 1L, colour = NA_character_, shade = FALSE),
     panel_id = panel_params$panel_id)
 }
 register_geom_3d(GeomTriangle3D, emit_triangle, replace = TRUE)

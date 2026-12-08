@@ -59,9 +59,9 @@ test_that("isometry animation in the Klein model changes only the camera pre-tra
   expect_identical(scene_vertex_matrix_3d(moved$packets[[1]]$vertices), scene_vertex_matrix_3d(packets[[1]]$vertices))
   expect_equal(moved$panel_params$space_context$action, boost)
   expect_equal(matrix(moved$panel_params$camera$pre, 4L, 4L), unname(space_action_pre_3d(moved$panel_params$space_context)))
-  expect_false(identical(moved$packets[[1]]$styles$fill, packets[[1]]$styles$fill))
+  expect_false(identical(face_colours_3d(moved$packets[[1]]$faces), face_colours_3d(packets[[1]]$faces)))
   reference <- integration_packets(p + coord_hyperbolic_3d(fog = 0.02, isometry = boost))
-  expect_equal(moved$packets[[1]]$styles$fill, reference$packet$styles$fill)
+  expect_equal(face_colours_3d(moved$packets[[1]]$faces), face_colours_3d(reference$packet$faces))
   a <- animate_3d(p, isometry = list(diag(4), boost), frames = 2, width = 120, height = 120, progress = FALSE, workers = 1)
   on.exit(unlink(a$frames), add = TRUE)
   expect_equal(a$frame_count, 2L)
@@ -146,7 +146,7 @@ test_that("a full turn of a Clifford translation returns the S^3 scene", {
   frame <- function(angle) {
     moved <- motion_isometry_panel_3d(panel, clifford(angle))
     expect_identical(scene_vertex_matrix_3d(moved$packets[[1]]$vertices), scene_vertex_matrix_3d(packets[[1]]$vertices))
-    list(scene = scene_compile(moved$packets[[1]], moved$panel_params$camera, viewport), fill = moved$packets[[1]]$styles$fill)
+    list(scene = scene_compile(moved$packets[[1]], moved$panel_params$camera, viewport), fill = face_colours_3d(moved$packets[[1]]$faces))
   }
   start <- frame(0); half <- frame(pi / 2); full <- frame(2 * pi)
   expect_identical(start$scene$draw_order, full$scene$draw_order)

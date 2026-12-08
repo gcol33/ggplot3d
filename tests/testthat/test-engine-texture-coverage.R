@@ -1,6 +1,6 @@
 test_that("coverage guarantees control occluders independently of opacity", {
   face <- texture_square_packet(texture_3d(matrix(c("red", "transparent"), 1L)))
-  face$faces$coverage_opaque <- FALSE
+  face$faces <- set_face_columns_3d(face$faces, list(coverage_opaque = FALSE))
   line <- new_scene_packet(
     vertices = list(x = c(.2, .8), y = c(.5, .5), z = c(.2, .2)),
     corners = list(vertex = 1:2), polylines = list(offset = 1L, width_mm = 1, hidden = 1L),

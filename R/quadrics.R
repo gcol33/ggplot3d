@@ -49,7 +49,7 @@ quadric_linear_3d <- function(q, rows = seq_along(q$kind)) {
 packet_from_quadrics_3d <- function(data, rows, kind, transform, params, panel_params,
                                     radius_ratio = 1, cap_0 = 1L, cap_1 = 1L) {
   if (!length(rows)) return(new_scene_packet(panel_id = panel_params$panel_id))
-  material <- styles_3d(data, rows, rep("faces", length(rows)), params)
+  material <- styles_3d(data, rows, rep("quadrics", length(rows)), params)
   if (!is.null(params$material)) material$styles$material_id <- 1L
   quadrics <- c(list(layer_id = data$.layer[rows], source_row = as.integer(data$.source[rows]),
     style_id = material$index, partition = rep.int(if (identical(params$occlusion, "overlay")) 2L else 1L, length(rows)),
@@ -150,11 +150,13 @@ quadric_faces_3d <- function(packet, rows = seq_along(packet$quadrics$kind), seg
     c(packet$corners[[column]] %or3d% rep(NA_real_, nc), added[[column]] %or3d% rep(NA_real_, length(mesh$vertex))))
   packet$corners <- scene_table(corners, scene_schemas()$corners, list(), "corners", scene_optional_schemas()$corners)
   faces <- packet$faces
-  added <- list(primitive_id = rep(0L, length(source)), layer_id = q$layer_id[source], source_row = q$source_row[source],
+  # Mesh faces take the fill of their quadric's style.
+  fill <- style_value_3d(packet$styles, "fill", NA_character_)[match(q$style_id[source], packet$styles$style_id)]
+  added <- c(list(primitive_id = rep(0L, length(source)), layer_id = q$layer_id[source], source_row = q$source_row[source],
     style_id = q$style_id[source], offset = as.integer(nc + cumsum(c(1L, utils::head(mesh$count, -1L)))),
     count = as.integer(mesh$count), role = rep(0L, length(source)), partition = q$partition[source],
-    opacity = q$opacity[source])
-  packet$faces <- lapply(stats::setNames(names(faces), names(faces)), function(column) c(faces[[column]], added[[column]]))
+    opacity = q$opacity[source]), face_fill_table_3d(fill))
+  packet$faces <- bind_table_rows_3d(faces, added, "faces")
   subset_quadrics_3d(packet, setdiff(seq_along(q$kind), rows))
 }
 

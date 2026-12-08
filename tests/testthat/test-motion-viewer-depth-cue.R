@@ -20,9 +20,9 @@ test_that("viewer fog and static fog give the same colour at the same depth", {
   cue <- depth_cue_3d(fog = "white", amount = 1, near = 0, far = 1)
   scene <- drawn_panel_3d(fog_square_plot(cue))$scene
   f <- scene$fragments
-  static <- scene$styles$fill[match(f$style_id[f$kind == 1L & f$layer_id > 0L], scene$styles$style_id)]
+  static <- ggplot3d:::fragment_face_fill_3d(scene, which(f$kind == 1L & f$layer_id > 0L))
   expected <- ggplot3d:::fog_colours_3d("black", 0.5, "white")
-  expect_true(all(static == expected))
+  expect_identical(grDevices::col2rgb(static, alpha = TRUE), grDevices::col2rgb(rep(expected, length(static)), alpha = TRUE))
   b <- viewer_browser(list(view_3d(fog_square_plot(cue), panel = 1, width = 200, height = 200, elementId = "fog")))
   on.exit(b$close(), add = TRUE)
   px <- viewer_canvas_pixels(b, "fog")$fog

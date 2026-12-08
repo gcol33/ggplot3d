@@ -151,9 +151,10 @@ fragment_centres_3d <- function(scene, rows) {
   sweep(rowsum(xyz, rep(seq_along(rows), counts), reorder = FALSE) / counts, 2L, scene$camera$model_scale, "*")
 }
 
-shade_fill_3d <- function(fill, fragments, rows, camera, light, styles = NULL, position = NULL, materials = NULL) {
+# `normals`: the faces' own normals, one row per element of `rows`, or NULL.
+shade_fill_3d <- function(fill, fragments, rows, camera, light, styles = NULL, position = NULL, materials = NULL, normals = NULL) {
   if (is.null(light) || !length(rows)) return(fill)
-  normal <- face_shading_normals_3d(fragments, rows, camera, styles)
+  normal <- face_shading_normals_3d(fragments, rows, camera, normals, styles)
   result <- encode_rgb_3d(shade_linear_3d(linear_rgb_3d(fill), normal, camera, light, position,
     if (!is.null(styles)) material_index_3d(styles), materials))
   result[is.na(fill)] <- NA_character_

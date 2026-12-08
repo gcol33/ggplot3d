@@ -36,21 +36,27 @@ shading_tolerance_3d <- function() {
   tolerance
 }
 
-# Unit model-space normals of face fragments `rows`: the style normal where a
-# layer supplies one, else the fragment's face normal.
-face_shading_normals_3d <- function(fragments, rows, camera, styles = NULL) {
+# Unit model-space normals of face fragments `rows`: the face's own normal
+# (`normals`, one row per fragment, from the faces table) where a layer
+# supplies one, else the fragment's face normal. Styles with
+# intrinsic_normal TRUE give normals already in model space.
+face_shading_normals_3d <- function(fragments, rows, camera, normals = NULL, styles = NULL) {
   normal <- cbind(fragments$normal_x[rows], fragments$normal_y[rows], fragments$normal_z[rows])
-  if (all(c("normal_x", "normal_y", "normal_z") %in% names(styles))) {
-    supplied <- as.matrix(styles[c("normal_x", "normal_y", "normal_z")])
+  if (!is.null(normals)) {
     intrinsic <- styles$intrinsic_normal %in% TRUE
-    supplied <- sweep(supplied, 2L, camera$model_scale, "/")
-    if (length(intrinsic)) supplied[intrinsic, ] <- as.matrix(styles[intrinsic, c("normal_x", "normal_y", "normal_z")])
+    supplied <- sweep(normals, 2L, camera$model_scale, "/")
+    if (any(intrinsic)) supplied[intrinsic, ] <- normals[intrinsic, , drop = FALSE]
     lengths <- sqrt(rowSums(supplied^2))
     valid <- is.finite(lengths) & lengths > 0
     normal[valid, ] <- supplied[valid, , drop = FALSE] / lengths[valid]
   }
   normal
 }
+
+# Fill colours and supplied normals of the face fragments `rows` of a
+# compiled scene, read from the faces table of its source packet.
+fragment_face_fill_3d <- function(scene, rows) face_colours_3d(scene$source$faces, scene$fragments$source_index[rows])
+fragment_face_normals_3d <- function(scene, rows) face_normals_3d(scene$source$faces, scene$fragments$source_index[rows])
 
 # Face fragments whose colour varies over the fragment: some vertex carries a
 # corner colour, or a corner normal on a lit face.
@@ -78,14 +84,14 @@ smooth_fragments_3d <- function(scene, attributes, styles, light) {
 # Linear-light colours at the vertices of face fragments `rows` (one row per
 # vertex, fragments in order) from the linear vertex attributes of
 # scene_linear_attributes_3d(): the corner colour where interpolated, else the
-# style fill, lit at the interpolated corner normal where one exists, else at
+# face fill, lit at the interpolated corner normal where one exists, else at
 # the face normal. Gouraud (1971) shading over the clipped fragment.
 fragment_vertex_linear_3d <- function(scene, rows, styles, attributes, light) {
   f <- scene$fragments
   counts <- f$count[rows]
   index <- rep(f$offset[rows], counts) + sequence(counts) - 1L
   owner <- rep(seq_along(rows), counts)
-  linear <- linear_rgb_3d(styles$fill)[owner, , drop = FALSE]
+  linear <- linear_rgb_3d(fragment_face_fill_3d(scene, rows))[owner, , drop = FALSE]
   columns <- colnames(attributes)
   if (all(c("red", "green", "blue") %in% columns)) {
     rgb <- attributes[index, c("red", "green", "blue"), drop = FALSE]
@@ -98,7 +104,7 @@ fragment_vertex_linear_3d <- function(scene, rows, styles, attributes, light) {
   lit <- lit_face[owner]
   accessibility <- NULL
   if (any(lit)) {
-    normal <- face_shading_normals_3d(f, rows, scene$camera, styles)[owner, , drop = FALSE]
+    normal <- face_shading_normals_3d(f, rows, scene$camera, fragment_face_normals_3d(scene, rows), styles)[owner, , drop = FALSE]
     if (all(c("normal_x", "normal_y", "normal_z") %in% columns)) {
       corner <- attributes[index, c("normal_x", "normal_y", "normal_z"), drop = FALSE]
       ok <- rowSums(is.finite(corner)) == 3L & rowSums(corner^2) > 0
@@ -472,7 +478,7 @@ vertex_lit_packet_3d <- function(packet, camera, light, pre = diag(4)) {
   owner_style <- match(faces$style_id, styles$style_id)
   take <- which(vertex[owner_style] & faces$count >= 3L)
   if (!length(take)) return(packet)
-  fill <- style_value_3d(styles, "fill", NA_character_)[owner_style[take]]
+  fill <- face_colours_3d(faces, take)
   take <- take[!is.na(fill)]
   fill <- fill[!is.na(fill)]
   if (!length(take)) return(packet)
@@ -488,7 +494,7 @@ vertex_lit_packet_3d <- function(packet, camera, light, pre = diag(4)) {
     (a[, 1L] - b[, 1L]) * (a[, 2L] + b[, 2L])), owner, reorder = FALSE)
   newell <- unit_rows_3d(newell)
   face_normal <- face_shading_normals_3d(list(normal_x = newell[, 1L], normal_y = newell[, 2L], normal_z = newell[, 3L]),
-    seq_along(take), camera, styles[owner_style[take], , drop = FALSE])
+    seq_along(take), camera, face_normals_3d(faces, take), styles[owner_style[take], , drop = FALSE])
   normal <- face_normal[owner, , drop = FALSE]
   corners <- packet$corners
   if (all(c("normal_x", "normal_y", "normal_z") %in% names(corners))) {

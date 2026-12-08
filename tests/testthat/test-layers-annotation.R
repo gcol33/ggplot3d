@@ -17,7 +17,7 @@ test_that("rectangles and tiles emit one quad face and one closed outline per ro
   packet <- integration_packets(tiles)$packet
   expect_equal(packet$faces$count, rep(4L, 6L))
   expect_length(packet$polylines$count, 0L)
-  expect_length(unique(packet$styles$fill), 6L)
+  expect_length(unique(face_colours_3d(packet$faces)), 6L)
 })
 
 test_that("reference lines span the box at their intercepts", {
@@ -157,7 +157,7 @@ test_that("stat_density_2d_3d draws on the floor or a plane, filled by density",
   floor <- integration_packets(ggplot2::ggplot(faithful, ggplot2::aes(eruptions, waiting)) +
     stat_density_2d_3d(n = 8, plane = "floor") + coord_3d())$packet
   expect_true(all(floor$vertices$z == 0))
-  expect_gt(length(unique(floor$styles$fill)), 1L)
+  expect_gt(length(unique(face_colours_3d(floor$faces))), 1L)
   expect_false(any(floor$styles$shade))
   out <- integration_packets(ggplot2::ggplot(faithful, ggplot2::aes(eruptions, waiting)) +
     stat_density_2d_3d(n = 8, plane = 0.01) + coord_3d())

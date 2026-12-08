@@ -4,8 +4,8 @@ texture_square_packet <- function(texture, fill = NA_character_, opacity = 1) {
   new_scene_packet(
     vertices = list(x = c(0.1, 0.9, 0.9, 0.1), y = c(0.1, 0.1, 0.9, 0.9), z = rep(0.5, 4L)),
     corners = list(vertex = 1:4, source_row = rep(1L, 4L), u = c(0, 1, 1, 0), v = c(0, 0, 1, 1)),
-    faces = list(offset = 1L, count = 4L, layer_id = 1L, opacity = opacity),
-    styles = data.frame(style_id = 1L, fill = fill, colour = NA_character_, shade = FALSE,
+    faces = c(list(offset = 1L, count = 4L, layer_id = 1L, opacity = opacity), ggplot3d:::face_fill_table_3d(fill)),
+    styles = data.frame(style_id = 1L, colour = NA_character_, shade = FALSE,
       texture_id = 1L, texture = I(list(texture))))
 }
 
@@ -18,13 +18,12 @@ checker_square_packet <- function(colours) {
   x <- as.vector(rbind(s[cell$i], s[cell$i + 1L], s[cell$i + 1L], s[cell$i]))
   y <- as.vector(rbind(s[cell$j], s[cell$j], s[cell$j + 1L], s[cell$j + 1L]))
   fill <- colours[cbind(n - cell$j + 1L, cell$i)]
-  palette <- unique(fill)
   new_scene_packet(
     vertices = list(x = x, y = y, z = rep(0.5, length(x))),
     corners = list(vertex = seq_along(x), source_row = rep(seq_len(nrow(cell)), each = 4L)),
-    faces = list(offset = seq(1L, by = 4L, length.out = nrow(cell)), count = rep(4L, nrow(cell)),
-      layer_id = rep(1L, nrow(cell)), style_id = match(fill, palette)),
-    styles = data.frame(style_id = seq_along(palette), fill = palette, colour = NA_character_, shade = FALSE))
+    faces = c(list(offset = seq(1L, by = 4L, length.out = nrow(cell)), count = rep(4L, nrow(cell)),
+      layer_id = rep(1L, nrow(cell)), style_id = rep(1L, nrow(cell))), ggplot3d:::face_fill_table_3d(fill)),
+    styles = data.frame(style_id = 1L, colour = NA_character_, shade = FALSE))
 }
 
 checker_colours <- function(n = 8L) {
@@ -77,7 +76,7 @@ crossing_texture_packet <- function() {
     faces = list(offset = c(1L, 5L), count = c(4L, 4L), layer_id = c(1L, 2L), coverage_opaque = c(FALSE, FALSE)),
     markers = list(offset = 9L, style_id = 2L, footprint_id = 1L),
     footprints = list(kind = 1L, offset = 1L, count = 0L, radius_x_mm = 1, radius_y_mm = 1, angle = 0),
-    styles = data.frame(style_id = 1:2, fill = NA_character_, colour = c(NA, "red"),
+    styles = data.frame(style_id = 1:2, colour = c(NA, "red"),
       shade = c(TRUE, FALSE), shape = 19, size = 2, linewidth = 0,
       texture_id = c(1L, NA_integer_), texture = I(list(texture, NULL))))
 }

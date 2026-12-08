@@ -17,6 +17,7 @@ compare_scenes <- function() {
   for (name in names(ref_fixture_builders())) for (view in names(ref_cameras())) {
     f <- ref_fixture(name, view)
     f$packet$styles$fill <- "red"; f$packet$styles$colour <- "blue"
+    f$packet$faces <- ggplot3d:::set_face_fill_3d(f$packet$faces, "red")
     out[[paste(name, view, "opaque")]] <- f
     g <- f
     g$packet$faces$opacity[] <- 0.45; g$packet$markers$opacity[] <- 0.6; g$packet$polylines$opacity[] <- 0.7
@@ -24,6 +25,7 @@ compare_scenes <- function() {
   }
   f <- ref_fixture("thick_line", "oblique")
   f$packet$styles$fill <- "red"; f$packet$styles$colour <- "blue"
+  f$packet$faces <- ggplot3d:::set_face_fill_3d(f$packet$faces, "red")
   for (hidden in 0:2) { g <- f; g$packet$polylines$hidden[] <- hidden; out[[paste("hidden", hidden)]] <- g }
   g <- f
   g$packet$styles$arrow <- I(rep(list(grid::arrow(length = grid::unit(8, "mm"), type = "closed")), nrow(g$packet$styles)))

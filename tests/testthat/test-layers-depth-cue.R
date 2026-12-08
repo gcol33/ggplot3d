@@ -94,8 +94,7 @@ test_that("a shadow film lies over the pane fill and the grid lines and is one c
   grid_lines <- which(f$kind == 2L & f$layer_id == 0L & f$partition == 0L)
   expect_gt(min(position), max(match(panes, scene$draw_order)))
   expect_gt(min(position), max(match(grid_lines, scene$draw_order)))
-  styles <- scene$styles[match(f$style_id[rows], scene$styles$style_id), , drop = FALSE]
-  expect_identical(length(unique(styles$sheet)), 2L)
+  expect_identical(length(unique(face_sheets_3d(scene$source$faces, f$source_index[rows]))), 2L)
   vector <- drawn$children[[which(vapply(drawn$children, function(g) identical(g$name, "scene-vector-3d"), logical(1)))]]
   paths <- Filter(function(g) inherits(g, "pathgrob"), unlist(lapply(vector$children, function(g)
     if (inherits(g, "gTree")) as.list(g$children) else list(g)), recursive = FALSE))
@@ -109,7 +108,7 @@ test_that("a layer with cast_shadow = FALSE casts no shadow while the others sti
   sheets <- function(p) {
     scene <- drawn_panel_3d(p)$scene
     rows <- shadow_fragments_3d(scene)
-    unique(scene$styles$sheet[match(scene$fragments$style_id[rows], scene$styles$style_id)])
+    unique(face_sheets_3d(scene$source$faces, scene$fragments$source_index[rows]))
   }
   expect_length(sheets(base + geom_point_3d(size = 4) + geom_path_3d(colour = "blue")), 2L)
   expect_length(sheets(base + geom_point_3d(size = 4, cast_shadow = FALSE) + geom_path_3d(colour = "blue")), 1L)
@@ -150,7 +149,7 @@ test_that("fog moves colours toward the fog colour in linear light by camera dep
   expect_gt(grey[1L], grey[2L])
   pane_fill <- function(scene) {
     f <- scene$fragments
-    scene$styles$fill[match(f$style_id[f$layer_id == 0L & f$kind == 1L], scene$styles$style_id)]
+    fragment_face_fill_3d(scene, which(f$layer_id == 0L & f$kind == 1L))
   }
   expect_identical(pane_fill(plain), pane_fill(fogged))
 })

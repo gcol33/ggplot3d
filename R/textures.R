@@ -234,7 +234,7 @@ texture_styles_3d <- function(material, data, rows, kinds, counts, texture, uv) 
   material$coverage_opaque <- rep(TRUE, length(kinds))
   face <- which(kinds == "faces")
   if (length(face)) {
-    fill <- material$styles$fill[material$index[face]]
+    fill <- material$face_fill[face]
     alpha <- if (is.null(data$alpha)) rep(1, length(face)) else data$alpha[rows[face]]
     alpha[is.na(alpha)] <- 1
     bare <- is.na(fill)

@@ -4,9 +4,11 @@ source(testthat::test_path("..", "fixtures", "scenes", "builders.R"), local = TR
 viewer_sheet_packet <- function(mode) {
   packet <- ref_packet(faces = list(ref_quad(.3, x = c(.1, .6, .6, .1)), ref_quad(.4, x = c(.3, .8, .8, .3)),
     ref_quad(.7, x = c(.2, .9, .9, .2), y = c(.5, .5, .9, .9))), face_alpha = .5)
-  packet$styles <- data.frame(style_id = 1:3, fill = "red", alpha_mode = mode, sheet = c(1L, 1L, 2L))
+  packet$styles <- data.frame(style_id = 1:3, alpha_mode = mode)
   packet$style_count <- 3L
   packet$faces$style_id <- 1:3
+  packet$faces <- ggplot3d:::set_face_columns_3d(packet$faces, c(ggplot3d:::face_fill_table_3d(rep("red", 3L)),
+    list(sheet = c(1L, 1L, 2L))))
   packet
 }
 
@@ -15,7 +17,8 @@ test_that("viewer packets carry alpha_mode and the sheet key of every face", {
     packet <- viewer_sheet_packet(mode)
     view <- ggplot3d:::view_packet_3d(packet)
     styles <- packet$styles[match(packet$faces$style_id, packet$styles$style_id), , drop = FALSE]
-    expected <- as.integer(ggplot3d:::surface_sheets_3d(styles, packet$faces$layer_id, packet$faces$opacity))
+    expected <- as.integer(ggplot3d:::surface_sheets_3d(styles, ggplot3d:::face_colours_3d(packet$faces),
+      ggplot3d:::face_sheets_3d(packet$faces), packet$faces$layer_id, packet$faces$opacity))
     expect_identical(decode_column(view$face_sheet), expected)
     expect_identical(vapply(decode_materials(view$materials), `[[`, "", "alpha_mode"), rep(mode, 3L))
   }

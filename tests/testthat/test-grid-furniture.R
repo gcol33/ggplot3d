@@ -67,7 +67,7 @@ test_that("front panes cover the facing panes left undrawn, over the data", {
     front <- faces$partition == 2L
     expect_equal(sum(front), 3L)
     expect_equal(sum(faces$partition == 0L), 3L)
-    expect_true(all(furniture$packet$styles$fill[faces$style_id[front]] == fill))
+    expect_true(all(face_colours_3d(faces, which(front)) == fill))
     expect_true(all(vapply(furniture$tags[faces$primitive_id[front]], is.null, logical(1))))
     loose <- furniture_test_build(furniture_test_plot(panes = c("back", "floor", "front"), clip_data = FALSE))
     expect_equal(loose$packet$faces$partition, rep(1L, 6L))

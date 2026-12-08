@@ -66,7 +66,7 @@ test_that("tubes are closed polygonal cylinders of the given radius", {
   packet <- stats_scene(p + geom_edge_3d(shape = "tube", radius = 0.05, sides = 6, colour = "red"))$packet
   expect_equal(length(packet$faces$primitive_id), 2L * (6L * 2L + 2L))
   expect_equal(sort(unique(packet$faces$count)), c(3L, 6L))
-  expect_true(all(packet$styles$fill == "#FF0000"))
+  expect_true(all(face_colours_3d(packet$faces) == "#FF0000"))
   expect_true(all(packet$styles$shade))
   single <- ggplot2::ggplot(d[1L, ]) + ggplot2::lims(x = c(0, 1), y = c(0, 1)) + zlim(0, 1) + coord_3d(expand = FALSE)
   ring <- do.call(rbind, edge_vertices(stats_scene(single + geom_edge_3d(shape = "tube", radius = 0.05))$packet, "faces"))

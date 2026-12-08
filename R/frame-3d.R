@@ -640,9 +640,8 @@ munch_packet_3d <- function(frame, packet, clip = TRUE, coordinates = NULL) {
     for (part in out_attributes) value[part$ids] <- part$values[[name]]
     packet$corners[[name]] <- value[corner_ids]
   }
-  if (all(c("normal_x", "normal_y", "normal_z") %in% names(packet$styles))) {
-    packet$styles$normal_x <- NA_real_; packet$styles$normal_y <- NA_real_; packet$styles$normal_z <- NA_real_
-  }
+  # Subdivided faces bend with the frame, so a flat normal no longer applies.
+  for (name in intersect(face_normal_columns_3d, names(packet$faces))) packet$faces[[name]] <- rep(NA_real_, length(packet$faces$offset))
   validate_scene_packet(packet)
   parent <- list(faces = face_rows$parent, polylines = line_rows$parent,
     markers = point_rows$markers$parent, text = point_rows$text$parent)

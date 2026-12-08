@@ -83,7 +83,8 @@ test_that("emissive triangles illuminate other surfaces", {
   skip_on_cran()
   wall <- rbind(c(.8, .1, .3), c(.8, .9, .3), c(.8, .9, .9), c(.8, .1, .9))
   packet <- ref_packet(faces = list(ref_quad(.2), wall))
-  packet$styles <- data.frame(style_id = 1:2, fill = "white", material_id = c(NA_integer_, 1L))
+  packet$styles <- data.frame(style_id = 1:2, material_id = c(NA_integer_, 1L))
+  packet <- face_fill_packet(packet, "white")
   packet$materials <- ggplot3d:::material_table_3d(material_3d(emission = "red", emission_strength = 4))
   packet$style_count <- 2L; packet$faces$style_id <- 1:2
   light <- light_3d(light_directional_3d(intensity = 0), ambient = 0)

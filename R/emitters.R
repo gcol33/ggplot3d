@@ -155,11 +155,11 @@ extent_3d <- function(lower = NA_character_, upper, centre = NA_character_) {
 #'     vertices = list(x = as.double(data$x), y = as.double(data$y),
 #'                     z = as.double(data$z)),
 #'     corners = list(vertex = 1:3, source_row = as.integer(data$.source)),
-#'     faces = list(offset = 1L, count = 3L, style_id = 1L,
+#'     faces = c(list(offset = 1L, count = 3L, style_id = 1L,
 #'       source_row = as.integer(data$.source[1]),
 #'       layer_id = as.integer(data$.layer[1]), opacity = data$alpha[1]),
-#'     styles = data.frame(style_id = 1L, fill = data$fill[1],
-#'                         colour = NA_character_, shade = FALSE),
+#'       as.list(grDevices::col2rgb(data$fill[1])[, 1] / 255)),
+#'     styles = data.frame(style_id = 1L, colour = NA_character_, shade = FALSE),
 #'     panel_id = panel_params$panel_id)
 #' }
 #' register_geom_3d(GeomTriangle3D, emit_triangle, replace = TRUE)
@@ -382,7 +382,7 @@ emit_scene_3d <- function(data, params, panel_params, layer_id) {
 # position. The label is the smallest face index of the component, reached by
 # taking the minimum over shared vertices and then following labels to their
 # own label until nothing changes.
-face_sheets_3d <- function(x, y, z, face) {
+connected_face_sheets_3d <- function(x, y, z, face) {
   o <- order(x, y, z, method = "radix")
   vertex <- integer(length(x))
   vertex[o] <- cumsum(c(TRUE, diff(x[o]) != 0 | diff(y[o]) != 0 | diff(z[o]) != 0))
@@ -407,9 +407,13 @@ face_sheets_3d <- function(x, y, z, face) {
 # Aesthetics of a halo behind screen text, named as in ggrepel.
 text_halo_aesthetics_3d <- c("bg.colour", "bg.r")
 
+# Shared styles of primitives and their own paint: `opacity` per primitive
+# (alpha times the alpha of its paint colour) and `face_fill`, the fill of
+# each face primitive (NA for other kinds), which the faces table carries.
+# Faces and quadrics are painted by their fill; a quadric's stays a style.
 # `fill`, when given, holds one colour per primitive that replaces the fill
 # of its rows.
-styles_3d <- function(data, rows, kinds, params, normals = NULL, sheets = NULL, fill = NULL) {
+styles_3d <- function(data, rows, kinds, params, fill = NULL) {
   defaults <- list(colour = "black", fill = NA_character_, alpha = 1, linewidth = 0.5,
                    size = 1.5, shape = 19, linetype = 1, label = "", family = "", fontface = 1,
                    hjust = 0.5, vjust = 0.5, angle = 0, stroke = 0.5)
@@ -422,33 +426,34 @@ styles_3d <- function(data, rows, kinds, params, normals = NULL, sheets = NULL, 
   for (name in intersect(c("label_padding", "label_r", "border_colour"), names(data))) styles[[name]] <- data[[name]][rows]
   # Halo around text: colour and radius (bg.colour and bg.r aesthetics).
   for (name in intersect(c("bg.colour", "bg.r"), names(data))) styles[[sub("bg.", "halo_", name, fixed = TRUE)]] <- data[[name]][rows]
-  styles$colour[kinds == "faces"] <- NA_character_
-  styles$alpha[is.na(styles$alpha)] <- 1
-  if (!is.null(normals)) styles[c("normal_x", "normal_y", "normal_z")] <- as.data.frame(normals)
+  face <- kinds == "faces"
+  surface <- kinds %in% c("faces", "quadrics")
+  styles$colour[surface] <- NA_character_
+  alpha <- styles$alpha
+  alpha[is.na(alpha)] <- 1
+  chosen <- ifelse(surface, styles$fill, styles$colour)
+  filled <- kinds == "markers" & styles$shape %in% 21:25 & !is.na(styles$fill)
+  chosen[filled] <- styles$fill[filled]
+  opacity <- as.double(alpha * colour_channels_3d(chosen, alpha = TRUE)[4L, ] / 255)
+  face_fill <- ifelse(face, styles$fill, NA_character_)
+  styles$fill[face] <- NA_character_
+  styles$alpha <- 1
   if (!is.null(params$alpha_mode)) styles$alpha_mode <- rep(check_choice_3d(params$alpha_mode, c("face", "surface"), "alpha_mode"), length(rows))
-  if (!is.null(sheets)) styles$sheet <- sheets
   groups <- row_groups_3d(as.list(styles[setdiff(names(styles), "style_id")]))
   representatives <- groups$first
   index <- groups$id
   styles <- slice_rows_3d(styles, representatives)
   styles$style_id <- seq_len(nrow(styles))
-  chosen <- ifelse(kinds == "faces", styles$fill[index], styles$colour[index])
-  filled <- kinds == "markers" & styles$shape[index] %in% 21:25 & !is.na(styles$fill[index])
-  chosen[filled] <- styles$fill[index[filled]]
-  rgba <- colour_channels_3d(chosen, alpha = TRUE)
-  opacity <- as.double(styles$alpha[index] * rgba[4L, ] / 255)
   for (name in intersect(c("colour", "fill", "border_colour", "halo_colour"), names(styles))) {
     palette <- unique(styles[[name]])
     rgb <- grDevices::col2rgb(palette, alpha = TRUE)
     hex <- ifelse(is.na(palette), NA_character_, grDevices::rgb(rgb[1, ], rgb[2, ], rgb[3, ], maxColorValue = 255))
     styles[[name]] <- hex[match(styles[[name]], palette)]
   }
-  styles$alpha <- 1
   styles$shade <- isTRUE(params$shade)
   hatch <- params$hatch
   if (inherits(hatch, "ggplot3d_hatch") && hatch$space == "screen") {
-    face <- kinds[representatives] == "faces"
-    styles$hatch_angle <- ifelse(face, hatch$angle, NA_real_)
+    styles$hatch_angle <- ifelse(surface[representatives], hatch$angle, NA_real_)
     styles$hatch_spacing <- hatch$spacing
     styles$hatch_cross <- hatch$cross
     styles$hatch_tone <- hatch$tone
@@ -466,7 +471,7 @@ styles_3d <- function(data, rows, kinds, params, normals = NULL, sheets = NULL, 
   if (any(gaps > 0)) { styles$gap_start_mm <- gaps[1L]; styles$gap_end_mm <- gaps[2L] }
   styles$fontsize <- styles$size * text_size_pt_3d(params$size.unit)
   if (isTRUE(params$parse)) styles$label <- I(lapply(as.character(styles$label), function(x) parse(text = x)))
-  list(styles = styles, opacity = opacity, index = index)
+  list(styles = styles, opacity = opacity, index = index, face_fill = face_fill)
 }
 
 vertex_identity_3d <- function(data, columns) {
@@ -530,10 +535,10 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
     sheets <- integer(length(rows))
     if (any(corner)) {
       p <- primitives[corner]
-      sheets[unique(owner[corner])] <- face_sheets_3d(data$x[p], data$y[p], data$z[p], match(owner[corner], unique(owner[corner])))
+      sheets[unique(owner[corner])] <- connected_face_sheets_3d(data$x[p], data$y[p], data$z[p], match(owner[corner], unique(owner[corner])))
     }
   }
-  material <- styles_3d(data, rows, kinds, params, normals, sheets, fill)
+  material <- styles_3d(data, rows, kinds, params, fill)
   if (!is.null(params$material)) material$styles$material_id <- 1L
   texture <- texture_argument_3d(params$texture)
   if (!is.null(texture)) {
@@ -561,7 +566,15 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
     tables[[kind]] <- list(primitive_id = i, layer_id = data$.layer[rows[i]],
       source_row = as.integer(data$.source[rows[i]]), style_id = style, offset = offsets[i], count = counts[i],
       partition = rep.int(if (identical(params$occlusion, "overlay")) 2L else 1L, length(i)), opacity = material$opacity[i])
-    if (kind == "faces" && !is.null(texture)) tables[[kind]]$coverage_opaque <- material$coverage_opaque[i]
+    if (kind == "faces") {
+      if (!is.null(texture)) tables[[kind]]$coverage_opaque <- material$coverage_opaque[i]
+      if (!is.null(normals)) tables[[kind]][face_normal_columns_3d] <- lapply(1:3, function(k) {
+        value <- as.double(normals[i, k])
+        ifelse(is.finite(value), value, NA_real_)
+      })
+      tables[[kind]] <- c(tables[[kind]], face_fill_table_3d(material$face_fill[i], alpha = FALSE))
+      if (!is.null(sheets)) tables[[kind]]$sheet <- sheets[i]
+    }
     if (kind == "polylines") {
       tables[[kind]]$width_mm <- paint_metrics_3d(material$styles)$width_mm[style]
       tables[[kind]]$cap <- rep.int(match(params$lineend %or3d% "butt", c("butt", "round", "square")) - 1L, length(i))
@@ -713,7 +726,7 @@ emit_segments_3d <- function(data, params, panel_params) {
 
 # The value an optional column takes in rows of a packet that lacks it.
 scene_optional_default_3d <- function(column) {
-  switch(column, coverage_opaque = TRUE, clip_data = TRUE, see_through = FALSE, cut_start = 0L, cut_end = 0L, NA_real_)
+  switch(column, coverage_opaque = TRUE, clip_data = TRUE, see_through = FALSE, cut_start = 0L, cut_end = 0L, sheet = 1L, NA_real_)
 }
 
 merge_scene_packets <- function(packets, panel_id) {

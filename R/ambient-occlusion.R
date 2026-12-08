@@ -16,7 +16,7 @@ ambient_light_3d <- function(packet, camera, viewport, light) {
   tab <- packet$faces
   if (!length(tab$offset)) return(light)
   styles <- packet$styles[match(tab$style_id, packet$styles$style_id), , drop = FALSE]
-  fill <- style_value_3d(styles, "fill", NA_character_)
+  fill <- face_colours_3d(tab)
   fill_alpha <- as.double(colour_channels_3d(fill, alpha = TRUE)[4L, ]) / 255
   fill_alpha[is.na(fill)] <- 0
   alpha <- fill_alpha * tab$opacity

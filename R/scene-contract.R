@@ -1,4 +1,4 @@
-scene_schema_version <- 2L
+scene_schema_version <- 3L
 
 # Column-major entries of the 4 x 4 affine map of a quadric's unit primitive.
 quadric_transform_columns <- paste0("transform_", 1:16)
@@ -37,10 +37,85 @@ scene_optional_schemas <- function() {
   list(corners = c(normal_x = "double", normal_y = "double", normal_z = "double",
                    red = "double", green = "double", blue = "double",
                    alpha = "double", u = "double", v = "double"),
-       faces = c(coverage_opaque = "logical"),
+       faces = c(coverage_opaque = "logical", normal_x = "double", normal_y = "double", normal_z = "double",
+                 red = "double", green = "double", blue = "double", alpha = "double", sheet = "integer"),
        polylines = c(cut_start = "integer", cut_end = "integer"),
        text = c(see_through = "logical"),
        quadrics = c(clip_data = "logical"))
+}
+
+# Optional face columns of a face's own attributes: its flat normal, its fill
+# as encoded sRGB channels in [0, 1] (NA for a face without fill; alpha
+# absent means opaque) and its alpha_mode = "surface" sheet (absent means 1).
+face_normal_columns_3d <- c("normal_x", "normal_y", "normal_z")
+face_fill_columns_3d <- c("red", "green", "blue", "alpha")
+
+# Face fill columns for colours `fill`, NA for faces without fill. Alpha is
+# included where some fill is translucent and `alpha` is TRUE.
+face_fill_table_3d <- function(fill, alpha = TRUE) {
+  given <- !is.na(fill)
+  rgba <- matrix(NA_real_, 4L, length(fill))
+  if (any(given)) rgba[, given] <- colour_channels_3d(fill[given], alpha = TRUE) / 255
+  out <- list(red = rgba[1L, ], green = rgba[2L, ], blue = rgba[3L, ])
+  if (alpha && any(rgba[4L, given] < 1)) out$alpha <- rgba[4L, ]
+  out
+}
+
+# Fill colours of faces `rows`: "#RRGGBB", "#RRGGBBAA" where translucent, NA
+# for faces without fill.
+face_colours_3d <- function(faces, rows = seq_along(faces$offset)) {
+  out <- rep(NA_character_, length(rows))
+  if (is.null(faces$red)) return(out)
+  byte <- function(x) floor(x * 255 + 0.5)
+  r <- byte(faces$red[rows]); g <- byte(faces$green[rows]); b <- byte(faces$blue[rows])
+  a <- if (is.null(faces$alpha)) rep(255, length(rows)) else byte(faces$alpha[rows])
+  a[is.na(a)] <- 255
+  given <- which(!is.na(r))
+  if (!length(given)) return(out)
+  key <- ((a[given] * 256 + r[given]) * 256 + g[given]) * 256 + b[given]
+  distinct <- unique(key)
+  first <- given[match(distinct, key)]
+  hex <- ifelse(a[first] < 255, grDevices::rgb(r[first], g[first], b[first], a[first], maxColorValue = 255),
+    grDevices::rgb(r[first], g[first], b[first], maxColorValue = 255))
+  out[given] <- hex[match(key, distinct)]
+  out
+}
+
+# Flat normals of faces `rows` as a matrix, or NULL without normal columns.
+face_normals_3d <- function(faces, rows = seq_along(faces$offset)) {
+  if (!all(face_normal_columns_3d %in% names(faces))) return(NULL)
+  cbind(faces$normal_x[rows], faces$normal_y[rows], faces$normal_z[rows])
+}
+
+# Sheets of faces `rows`.
+face_sheets_3d <- function(faces, rows = seq_along(faces$offset)) {
+  if (is.null(faces$sheet)) rep.int(1L, length(rows)) else faces$sheet[rows]
+}
+
+# Faces table with `columns` (named vectors, one value per face) set and the
+# optional columns in their canonical order.
+set_face_columns_3d <- function(faces, columns) {
+  faces[names(columns)] <- columns
+  faces[names(scene_table_columns(faces, scene_schemas()$faces, scene_optional_schemas()$faces, "faces"))]
+}
+
+# Faces table whose faces `rows` take fill colours `fill`.
+set_face_fill_3d <- function(faces, fill, rows = seq_along(faces$offset)) {
+  colours <- face_colours_3d(faces)
+  colours[rows] <- fill
+  faces$alpha <- NULL
+  set_face_columns_3d(faces, face_fill_table_3d(colours))
+}
+
+# Rows `added` appended to the primitive table `tab` of kind `kind`; an
+# optional column that only one of them has takes its default in the other.
+bind_table_rows_3d <- function(tab, added, kind) {
+  columns <- names(scene_table_columns(c(tab, added[setdiff(names(added), names(tab))]), scene_schemas()[[kind]],
+    scene_optional_schemas()[[kind]], kind))
+  n <- c(length(tab[[1L]]), length(added[[1L]]))
+  stats::setNames(lapply(columns, function(column)
+    c(tab[[column]] %or3d% rep(scene_optional_default_3d(column), n[1L]),
+      added[[column]] %or3d% rep(scene_optional_default_3d(column), n[2L]))), columns)
 }
 
 scene_table_columns <- function(x, schema, optional, name) {
@@ -124,7 +199,13 @@ scene_table <- function(x, schema, defaults, name, optional = character()) {
 #'   and text to one. Common columns include count, primitive_id, layer_id,
 #'   source_row, style_id, role, partition and opacity. Markers also require
 #'   footprint_id. Faces may carry logical coverage_opaque (default TRUE):
-#'   whether their entire area is opaque when opacity is 1. Text sizes use
+#'   whether their entire area is opaque when opacity is 1, and their own
+#'   attributes: normal_x, normal_y, normal_z (a flat face normal in
+#'   normalised panel coordinates, NA for none, used by face lighting), red,
+#'   green, blue, alpha (the face fill as encoded sRGB channels in \[0, 1\],
+#'   NA for a face without fill; absent alpha means opaque) and integer sheet
+#'   (the connected sheet of an `alpha_mode = "surface"` layer, default 1),
+#'   in that order. Corner colours take precedence over the face fill. Text sizes use
 #'   width_mm and height_mm; text may carry logical see_through (default
 #'   FALSE): a label whose anchor an opaque face hides is kept, with those faces
 #'   as its occluders, instead of being removed. Polylines take an
@@ -150,10 +231,10 @@ scene_table <- function(x, schema, defaults, name, optional = character()) {
 #' @param footprints Marker shapes: kind (1 for ellipse, 2 for polygon), offset,
 #'   count, radius_x_mm, radius_y_mm and angle.
 #' @param footprint_vertices Polygon footprint coordinates x_mm, y_mm and ring.
-#' @param styles Data frame with contiguous integer style_id keys, fill, colour
-#'   and other rendering properties. Face lighting uses shade and optional
-#'   normal_x, normal_y, normal_z in normalised panel coordinates. An optional
-#'   integer texture_id (NA for none) names a texture held on the R side.
+#' @param styles Data frame with contiguous integer style_id keys, colour,
+#'   the fill of markers and other rendering properties that primitives share.
+#'   Face lighting uses shade. An optional integer texture_id (NA for none)
+#'   names a texture held on the R side.
 #' @param materials Data frame of surface materials with contiguous integer
 #'   material_id keys and columns ambient, diffuse, specular, shininess,
 #'   specular_colour and back (a colour or NA), as made by [material_3d()].
@@ -171,8 +252,8 @@ scene_table <- function(x, schema, defaults, name, optional = character()) {
 #'   vertices = list(x = c(0.2, 0.2, 1), y = c(0.2, 0.8, 0), z = c(0.5, 0.5, 0),
 #'                   w = c(1, 1, 0)),
 #'   corners = list(vertex = 1:3),
-#'   faces = list(offset = 1L),
-#'   styles = data.frame(style_id = 1L, fill = "grey60"))
+#'   faces = list(offset = 1L, red = 0.6, green = 0.6, blue = 0.6),
+#'   styles = data.frame(style_id = 1L))
 #' @export
 new_scene_packet <- function(vertices = list(), corners = list(),
                              faces = list(), polylines = list(),
@@ -271,9 +352,12 @@ validate_scene_packet <- function(packet) {
   v <- packet$vertices
   scene_assert(all(v$w != 0 | v$x != 0 | v$y != 0 | v$z != 0),
                "vertices must not be the zero vector: ideal vertices (w = 0) need a nonzero direction")
-  colours <- intersect(c("red", "green", "blue", "alpha"), names(packet$corners))
-  scene_assert(all(vapply(packet$corners[colours], function(x) all(is.na(x) | (x >= 0 & x <= 1)), logical(1))),
-               "corner colours must lie in [0, 1]")
+  for (name in c("corners", "faces")) {
+    colours <- intersect(face_fill_columns_3d, names(packet[[name]]))
+    scene_assert(all(vapply(packet[[name]][colours], function(x) all(is.na(x) | (x >= 0 & x <= 1)), logical(1))),
+                 paste(sub("s$", "", name), "colours must lie in [0, 1]"))
+  }
+  scene_assert(all(packet$faces$sheet >= 0L), "face sheets must be nonnegative")
   nv <- length(packet$vertices$x)
   nc <- length(packet$corners$vertex)
   scene_assert(all(packet$corners$vertex >= 1L & packet$corners$vertex <= nv) &&

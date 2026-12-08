@@ -81,17 +81,17 @@ test_that("a translucent raster quad inside a volume composites at its depth", {
   }
   for (z in c(.2, .5, .8)) {
     packet <- ref_packet(faces = list(ref_quad(z)), face_alpha = alpha)
-    packet$styles$fill <- "red"
+    packet <- face_fill_packet(packet, "red")
     result <- ggplot3d:::raster_scene_3d(packet, traced_camera, traced_viewport, 1L, buffers = TRUE,
       traced = list(traced_volume(sigma)))
     expect_equal(traced_pixel(result, 16L, 16L), expected(z), tolerance = 1.5 / 255)
     expect_lt(result$buffers$depth[16, 16], result$buffers$coverage_depth[16, 16])
   }
   front <- traced_pixel(ggplot3d:::raster_scene_3d({
-    p <- ref_packet(faces = list(ref_quad(.8)), face_alpha = alpha); p$styles$fill <- "red"; p
+    p <- ref_packet(faces = list(ref_quad(.8)), face_alpha = alpha); p <- face_fill_packet(p, "red"); p
   }, traced_camera, traced_viewport, 1L, traced = list(traced_volume(sigma))), 16L, 16L)
   back <- traced_pixel(ggplot3d:::raster_scene_3d({
-    p <- ref_packet(faces = list(ref_quad(.2)), face_alpha = alpha); p$styles$fill <- "red"; p
+    p <- ref_packet(faces = list(ref_quad(.2)), face_alpha = alpha); p <- face_fill_packet(p, "red"); p
   }, traced_camera, traced_viewport, 1L, traced = list(traced_volume(sigma))), 16L, 16L)
   expect_gt(front[1L] - front[3L], back[1L] - back[3L])
 })
@@ -104,7 +104,7 @@ test_that("coverage depth of a homogeneous volume is its half-alpha depth", {
   half <- -log(1 - total / 2) / sigma
   plane <- function(z) {
     packet <- ref_packet(faces = list(ref_quad(z)))
-    packet$styles$fill <- "red"
+    packet <- face_fill_packet(packet, "red")
     ggplot3d:::raster_scene_3d(packet, traced_camera, traced_viewport, 1L, buffers = TRUE)$buffers$opaque_depth[16, 16]
   }
   top <- plane(1); bottom <- plane(0)
@@ -114,7 +114,7 @@ test_that("coverage depth of a homogeneous volume is its half-alpha depth", {
 
 test_that("traced primitive ids extend the raster ids and agree with the item buffers", {
   packet <- ref_packet(faces = list(ref_quad(.1, x = c(0, 1, 1, 0), y = c(0, 0, 1, 1))))
-  packet$styles$fill <- "red"
+  packet <- face_fill_packet(packet, "red")
   plain <- ggplot3d:::raster_scene_3d(packet, traced_camera, traced_viewport, 1L, buffers = TRUE)
   traced <- ggplot3d:::raster_scene_3d(packet, traced_camera, traced_viewport, 1L, buffers = TRUE,
     traced = list(traced_sphere()))
@@ -135,7 +135,7 @@ test_that("traced and face depths share the camera coordinate under every projec
     camera <- ggplot3d:::new_camera_3d(projection = projection, azimuth = -90, elevation = 90)
     draw <- function(z) {
       packet <- ref_packet(faces = list(ref_quad(z)))
-      packet$styles$fill <- "red"
+      packet <- face_fill_packet(packet, "red")
       ggplot3d:::raster_scene_3d(packet, camera, traced_viewport, 1L, buffers = TRUE, traced = list(traced_sphere()))
     }
     front <- draw(.9); behind <- draw(.1)

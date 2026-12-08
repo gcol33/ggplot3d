@@ -73,7 +73,7 @@ region_outline_obstacles_3d <- function(packets, project, pre = diag(4), width =
     rows <- lapply(keep, function(f) seq.int(faces$offset[f], length.out = faces$count[f]))
     corner <- packet$corners$vertex[unlist(rows)]
     face <- rep(seq_along(keep), lengths(rows))
-    sheet <- face_sheets_3d(xyz[corner, 1L], xyz[corner, 2L], xyz[corner, 3L], face)
+    sheet <- connected_face_sheets_3d(xyz[corner, 1L], xyz[corner, 2L], xyz[corner, 3L], face)
     for (s in unique(sheet)) {
       points <- unique(xy[corner[sheet[face] == s], , drop = FALSE])
       points <- points[rowSums(is.finite(points)) == 2L, , drop = FALSE]

@@ -614,7 +614,8 @@ panel_furniture_3d <- function(panel_params, theme, viewport, frame_group = list
 }
 
 # Style rows of furniture primitives, one per primitive, with the opacity of
-# the colour that paints each kind as attribute.
+# the colour that paints each kind and the fill of the faces, which the faces
+# table carries, as attributes.
 furniture_styles_3d <- function(kinds, materials) {
   n <- length(kinds)
   elements <- lapply(materials, `[[`, "element")
@@ -649,6 +650,8 @@ furniture_styles_3d <- function(kinds, materials) {
     styles[[key]][rows] <- grDevices::rgb(rgb[1L, ], rgb[2L, ], rgb[3L, ], maxColorValue = 255)
   }
   attr(styles, "opacity") <- opacity
+  attr(styles, "face_fill") <- styles$fill
+  styles$fill[kinds == "faces"] <- NA_character_
   styles
 }
 
@@ -659,7 +662,8 @@ scene_furniture_layer_3d <- .Machine$integer.max
 # A scene packet of the selected furniture primitives. Primitive, style and
 # source row identifiers stay those of the whole furniture.
 furniture_packet_3d <- function(vertices, primitives, kinds, materials, styles, panel_id, selected) {
-  opacity <- attr(styles, "opacity"); attr(styles, "opacity") <- NULL
+  opacity <- attr(styles, "opacity"); fill <- attr(styles, "face_fill")
+  attr(styles, "opacity") <- attr(styles, "face_fill") <- NULL
   counts <- lengths(primitives)[selected]
   offsets <- cumsum(c(1L, head(counts, -1L)))
   text_defaults <- c(hjust = 0.5, vjust = 0.5, angle = 0)
@@ -668,6 +672,7 @@ furniture_packet_3d <- function(vertices, primitives, kinds, materials, styles, 
     tab <- list(primitive_id = i, offset = offsets[j], count = counts[j], style_id = i,
       layer_id = as.integer(ifelse(vapply(materials[i], function(m) isTRUE(m$scene), logical(1)), scene_furniture_layer_3d, 0L)),
       source_row = as.integer(i), partition = vapply(materials[i], `[[`, integer(1), "partition"), opacity = opacity[i])
+    if (kind == "faces") tab <- c(tab, face_fill_table_3d(fill[i]))
     if (kind == "polylines") tab$width_mm <- styles$linewidth[i]
     if (kind == "text") for (key in names(text_defaults)) {
       tab[[key]] <- vapply(materials[i], function(m) as.double(m$text[[key]] %or3d% text_defaults[[key]]), numeric(1))

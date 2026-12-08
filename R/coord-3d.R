@@ -701,7 +701,8 @@ minimal_scene_panel_3d <- function(packets, params, viewport = new_scene_viewpor
     indices <- seq.int(fragments$offset[i], length.out = fragments$count[i])
     style <- scene$styles[match(fragments$style_id[i], scene$styles$style_id), , drop = FALSE]
     x <- scene$vertices$x_npc[indices]; y <- scene$vertices$y_npc[indices]
-    gp <- grid::gpar(col = style$colour, fill = style$fill, alpha = fragments$opacity[i])
+    fill <- if (fragments$kind[i] == 1L) fragment_face_fill_3d(scene, i) else style$fill
+    gp <- grid::gpar(col = style$colour, fill = fill, alpha = fragments$opacity[i])
     switch(fragments$kind[i], grid::polygonGrob(x, y, gp = gp), grid::linesGrob(x, y, gp = gp),
            grid::pointsGrob(x, y, pch = style$shape, size = grid::unit(style$size, "mm"), default.units = "npc", gp = gp),
            grid::textGrob(style$label, x, y, gp = gp))

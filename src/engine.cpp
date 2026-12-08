@@ -72,6 +72,25 @@ Index integer_scalar(const Rcpp::List& x, const char* name) {
   return integers(x, name, 1)[0];
 }
 
+// Optional double attribute columns of a table with n rows: finite or NA,
+// colour channels in [0, 1]. The engine checks them and does not read them.
+void check_attributes(const Rcpp::List& table, const std::vector<std::string>& names, int n,
+                      const std::string& label) {
+  for (const auto& name : names) {
+    if (name == "sheet" || name == "coverage_opaque") continue;
+    SEXP column = table[name];
+    require(TYPEOF(column) == REALSXP && Rf_xlength(column) == n && !Rf_isObject(column) &&
+            Rf_isNull(Rf_getAttrib(column, R_DimSymbol)), "invalid " + label + " attribute: " + name);
+    const bool colour = name == "red" || name == "green" || name == "blue" || name == "alpha";
+    const double* values = REAL(column);
+    for (int i = 0; i < n; ++i) {
+      if (R_IsNA(values[i])) continue;
+      require(std::isfinite(values[i]) && (!colour || (values[i] >= 0 && values[i] <= 1)),
+              label + " attributes must be finite or NA, colours in [0, 1]: " + name);
+    }
+  }
+}
+
 PrimitiveTable read_common(const Rcpp::List& x, int minimum, int nc, int styles,
                            std::set<Index>& ids) {
   PrimitiveTable p;
@@ -130,18 +149,7 @@ ScenePacket read_packet(const Rcpp::List& x) {
   p.corners.vertex = integers(c, "vertex");
   int nc = p.corners.vertex.size();
   p.corners.source_row = integers(c, "source_row", nc);
-  for (const auto& name : attributes) {
-    SEXP column = c[name];
-    require(TYPEOF(column) == REALSXP && Rf_xlength(column) == nc && !Rf_isObject(column) &&
-            Rf_isNull(Rf_getAttrib(column, R_DimSymbol)), "invalid corner attribute: " + name);
-    const bool colour = name == "red" || name == "green" || name == "blue" || name == "alpha";
-    const double* values = REAL(column);
-    for (int i = 0; i < nc; ++i) {
-      if (R_IsNA(values[i])) continue;
-      require(std::isfinite(values[i]) && (!colour || (values[i] >= 0 && values[i] <= 1)),
-              "corner attributes must be finite or NA, colours in [0, 1]: " + name);
-    }
-  }
+  check_attributes(c, attributes, nc, "corner");
   for (int i = 0; i < nc; ++i) {
     require(p.corners.vertex[i] >= 1 && p.corners.vertex[i] <= nv &&
             p.corners.source_row[i] >= 0, "invalid corner references");
@@ -149,8 +157,11 @@ ScenePacket read_packet(const Rcpp::List& x) {
   }
   std::set<Index> ids;
   Rcpp::List f = x["faces"], l = x["polylines"], m = x["markers"], t = x["text"];
-  fields(f, {"primitive_id", "layer_id", "source_row", "style_id", "offset", "count",
-             "role", "partition", "opacity"}, {"coverage_opaque"});
+  // A face's own normal, fill and sheet belong to the backends; the engine
+  // only checks them.
+  auto face_attributes = fields(f, {"primitive_id", "layer_id", "source_row", "style_id", "offset", "count",
+             "role", "partition", "opacity"},
+             {"coverage_opaque", "normal_x", "normal_y", "normal_z", "red", "green", "blue", "alpha", "sheet"});
   fields(l, {"primitive_id", "layer_id", "source_row", "style_id", "offset", "count",
              "role", "partition", "opacity", "width_mm", "mitre_limit", "cap", "join",
              "hidden", "arrow_start", "arrow_end", "mask_width_mm"}, {"cut_start", "cut_end"});
@@ -161,6 +172,10 @@ ScenePacket read_packet(const Rcpp::List& x) {
   static_cast<PrimitiveTable&>(p.faces) = read_common(f, 3, nc, p.style_count, ids);
   p.faces.coverage_opaque = f.containsElementNamed("coverage_opaque") ?
     logicals(f, "coverage_opaque", p.faces.count.size()) : std::vector<bool>(p.faces.count.size(), true);
+  check_attributes(f, face_attributes, p.faces.count.size(), "face");
+  if (f.containsElementNamed("sheet")) {
+    for (Index sheet : integers(f, "sheet", p.faces.count.size())) require(sheet >= 0, "face sheets must be nonnegative");
+  }
   static_cast<PrimitiveTable&>(p.polylines) = read_common(l, 2, nc, p.style_count, ids);
   static_cast<PrimitiveTable&>(p.markers) = read_common(m, 1, nc, p.style_count, ids);
   static_cast<PrimitiveTable&>(p.text) = read_common(t, 1, nc, p.style_count, ids);

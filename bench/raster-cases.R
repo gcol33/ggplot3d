@@ -32,12 +32,13 @@ raster_case_faces <- function(parts, fills) {
   corners <- unlist(Map(function(p, o) p$corners + o, parts, offsets))
   nf <- length(corners) %/% 3L
   layer <- rep(seq_along(parts), vapply(parts, function(p) length(p$style), integer(1)))
+  style <- as.integer(unlist(lapply(parts, `[[`, "style")))
   list(vertices = vertices, corners = list(vertex = as.integer(corners)),
-       faces = list(offset = as.integer(seq(1L, by = 3L, length.out = nf)),
-                    count = rep(3L, nf), layer_id = as.integer(layer),
-                    style_id = as.integer(unlist(lapply(parts, `[[`, "style"))),
-                    opacity = unlist(lapply(parts, `[[`, "opacity"))),
-       styles = data.frame(style_id = seq_along(fills), fill = fills))
+       faces = c(list(offset = as.integer(seq(1L, by = 3L, length.out = nf)),
+                      count = rep(3L, nf), layer_id = as.integer(layer), style_id = style,
+                      opacity = unlist(lapply(parts, `[[`, "opacity"))),
+                 ggplot3d:::face_fill_table_3d(fills[style])),
+       styles = data.frame(style_id = seq_along(fills)))
 }
 
 raster_case_packet <- function(f, markers = list(), text = list(), footprints = list(), styles = f$styles) {

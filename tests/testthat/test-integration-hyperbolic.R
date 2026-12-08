@@ -56,7 +56,7 @@ test_that("Klein face lighting uses transported Minkowski normals", {
   out <- stats_scene(p)$packet
   styles <- out$styles[match(out$faces$style_id,out$styles$style_id),]
   expect_true(all(styles$intrinsic_normal))
-  normal <- unname(as.matrix(styles[c("normal_x","normal_y","normal_z")]))
+  normal <- face_normals_3d(out$faces)
   expect_equal(rowSums(normal^2),rep(1,nrow(normal)),tolerance=1e-12)
   X <- c(0,.1,.3,1)/sqrt(1-.1^2-.3^2)
   expected <- drop(hyperbolic_origin_boost_3d(X,TRUE)%*%(c(0,0,1,.3)/sqrt(1-.3^2)))[1:3]

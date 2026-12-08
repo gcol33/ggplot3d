@@ -382,13 +382,13 @@ seam_group_grob_3d <- function(x, y, id, fill, gp, opacity, caps) {
 # Sheet key of each face for alpha_mode = "surface": faces of one layer and
 # one sheet share a positive key; faces composited one by one take 0. Only
 # translucent faces with a fill and no border form sheets. Shadow films are
-# furniture (layer 0) sheets.
-surface_sheets_3d <- function(styles, layer_id, opacity) {
-  surface <- opacity < 1 & is.na(style_value_3d(styles, "colour", NA_character_)) &
-    !is.na(style_value_3d(styles, "fill", NA_character_)) &
+# furniture (layer 0) sheets. `styles` holds the style row of each face,
+# `fill` and `sheet` its own fill and sheet.
+surface_sheets_3d <- function(styles, fill, sheet, layer_id, opacity) {
+  surface <- opacity < 1 & is.na(style_value_3d(styles, "colour", NA_character_)) & !is.na(fill) &
     style_value_3d(styles, "alpha_mode", "face") == "surface"
   if (!any(surface, na.rm = TRUE)) return(integer(length(surface)))
-  key <- paste(layer_id, style_value_3d(styles, "sheet", 1L))
+  key <- paste(layer_id, sheet)
   ifelse(surface, match(key, unique(key[surface])), 0L)
 }
 
@@ -599,14 +599,13 @@ arrow_heads_3d <- function(scene, rows, styles, viewport, strokes_only = FALSE) 
   } else grid::polylineGrob(xx, yy, default.units = "mm", id = id, gp = gp)
 }
 
-# Fill of face fragments `rows`, shaded by the panel light where their style
-# asks for it.
-face_fill_3d <- function(scene, rows, styles, light) {
+# Fill of face fragments `rows` (their faces' fill by default), shaded by the
+# panel light where their style asks for it.
+face_fill_3d <- function(scene, rows, styles, light, fill = fragment_face_fill_3d(scene, rows)) {
   s <- slice_rows_3d(styles, rows)
-  fill <- s$fill
   shade <- style_value_3d(s, "shade", FALSE)
   if (any(shade)) fill[shade] <- shade_fill_3d(fill[shade], scene$fragments, rows[shade], scene$camera, light, s[shade, , drop = FALSE],
-    fragment_centres_3d(scene, rows[shade]), scene$materials)
+    fragment_centres_3d(scene, rows[shade]), scene$materials, fragment_face_normals_3d(scene, rows[shade]))
   fill
 }
 
@@ -999,7 +998,6 @@ render_scene_grid <- function(scene, viewport, light = NULL, regions = NULL, str
   f <- scene$fragments; order <- scene$draw_order
   styles <- scene$styles[match(f$style_id, scene$styles$style_id), , drop = FALSE]
   if (is.null(styles$colour)) styles$colour <- rep(NA_character_, nrow(styles))
-  if (is.null(styles$fill)) styles$fill <- rep(NA_character_, nrow(styles))
   anchors <- if (is.null(styles$.anchor)) rep(FALSE, nrow(styles)) else !is.na(styles$.anchor) & styles$.anchor
   order <- order[!anchors[order]]
   caps <- grid_capabilities_3d()
@@ -1056,10 +1054,14 @@ render_scene_grid <- function(scene, viewport, light = NULL, regions = NULL, str
   uv <- scene_vertex_attributes_3d(scene, c("u", "v"))
   textured <- face & textures$index > 0L & !is.null(uv) & ncol(uv %or3d% matrix(0, 0, 0)) == 2L
   smooth <- smooth & !textured
+  face_rows <- which(face)
+  own_fill <- own_sheet <- rep(NA, length(f$kind))
+  own_fill[face_rows] <- fragment_face_fill_3d(scene, face_rows)
+  own_sheet[face_rows] <- face_sheets_3d(scene$source$faces, f$source_index[face_rows])
   # Translucent seam groups paint from flat compound paths only.
-  seam <- face & (f$layer_id > 0L | sheet_style) & f$mask_count == 0L & is.na(styles$colour) & !is.na(styles$fill) &
+  seam <- face & (f$layer_id > 0L | sheet_style) & f$mask_count == 0L & is.na(styles$colour) & !is.na(own_fill) &
     !(smooth & f$opacity < 1) & !textured
-  surface <- seam & surface_sheets_3d(styles, f$layer_id, f$opacity) > 0L
+  surface <- seam & surface_sheets_3d(styles, own_fill, own_sheet, f$layer_id, f$opacity) > 0L
   smooth_run <- seam & smooth & f$opacity >= 1 & smooth_vector_mode_3d() == "auto"
   smooth_layer <- ifelse(smooth_run, f$layer_id, NA_integer_)
   image_run <- smooth_run & (duplicated(smooth_layer) | duplicated(smooth_layer, fromLast = TRUE))
@@ -1081,9 +1083,8 @@ render_scene_grid <- function(scene, viewport, light = NULL, regions = NULL, str
   run_id <- cumsum(c(TRUE, key[order][-1L] != head(key[order], -1L)))
   runs <- unname(split(order, run_id))
   path_cache <- new.env(parent = emptyenv())
-  face_rows <- which(face)
   face_fill <- character(length(f$kind))
-  if (length(face_rows)) face_fill[face_rows] <- face_fill_3d(scene, face_rows, styles, light)
+  if (length(face_rows)) face_fill[face_rows] <- face_fill_3d(scene, face_rows, styles, light, own_fill[face_rows])
   varied <- logical(length(f$kind))
   for (rows in split(which(seam), f$layer_id[seam]))
     varied[rows] <- length(unique(face_fill[rows])) > 1L
@@ -1158,7 +1159,7 @@ render_scene_grid <- function(scene, viewport, light = NULL, regions = NULL, str
             smooth_face_grob_3d(painted, s, f$opacity[rows], viewport, all(seam[rows]), caps)
         }
       } else g <- if (all(surface[rows])) translucent_sheets_3d(x, y, id, fill, f$seam_group[rows],
-          style_value_3d(s, "sheet", 1L), f$opacity[rows[1L]], caps) else
+          own_sheet[rows], f$opacity[rows[1L]], caps) else
         if (all(seam[rows])) seam_group_grob_3d(x, y, id, fill, gp, f$opacity[rows[1L]], caps) else
           grid::polygonGrob(x, y, id = id, gp = gp)
       hatched <- hatch_face_grob_3d(scene, rows, styles, light, x, y, id)

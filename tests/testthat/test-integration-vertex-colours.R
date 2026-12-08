@@ -3,8 +3,9 @@ colour_faces_packet <- function(x, y, z, rgb) {
   new_scene_packet(
     vertices = list(x = x, y = y, z = z, w = rep(1, n)),
     corners = list(vertex = seq_len(n), source_row = seq_len(n), red = rgb[, 1L], green = rgb[, 2L], blue = rgb[, 3L]),
-    faces = list(offset = seq.int(1L, n, by = 3L), layer_id = rep(1L, n %/% 3L)),
-    styles = data.frame(style_id = 1L, fill = "grey50", colour = NA_character_, shade = FALSE))
+    faces = c(list(offset = seq.int(1L, n, by = 3L), layer_id = rep(1L, n %/% 3L)),
+      ggplot3d:::face_fill_table_3d(rep("grey50", n %/% 3L))),
+    styles = data.frame(style_id = 1L, colour = NA_character_, shade = FALSE))
 }
 
 # A horizontal triangle and a tilted one that passes through it.

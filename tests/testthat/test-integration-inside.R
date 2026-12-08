@@ -80,7 +80,7 @@ test_that("gnomonic Lambert normals are spherical tangent normals", {
     coord_spherical_geometry_3d(model="gnomonic")
   packet <- stats_scene(p)$packet
   styles <- packet$styles[match(packet$faces$style_id,packet$styles$style_id),]
-  normal <- unname(as.matrix(styles[c("normal_x","normal_y","normal_z")]))
+  normal <- face_normals_3d(packet$faces)
   expect_true(all(styles$intrinsic_normal))
   expect_equal(rowSums(normal^2),rep(1,nrow(normal)),tolerance=1e-12)
   X <- c(0,.1,.4,1)/sqrt(1+.1^2+.4^2)

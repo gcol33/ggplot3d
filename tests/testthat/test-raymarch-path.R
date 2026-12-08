@@ -60,8 +60,9 @@ test_that("diffuse paths transfer colour between surfaces", {
   floor <- ref_quad(.2)
   wall <- rbind(c(.25,.1,.2),c(.25,.9,.2),c(.25,.9,.9),c(.25,.1,.9))
   packet <- ref_packet(faces=list(floor,wall))
-  packet$styles <- data.frame(style_id=1:2,fill=c("white","red"))
+  packet$styles <- data.frame(style_id=1:2)
   packet$style_count <- 2L;packet$faces$style_id <- 1:2
+  packet <- face_fill_packet(packet,c("white","red"))
   direct <- pathtrace_test_scene(backend_3d("pathtrace",samples=96,bounces=1,seed=34),packet)
   indirect <- pathtrace_test_scene(backend_3d("pathtrace",samples=96,bounces=3,seed=34),packet)
   expect_equal(direct$sum[41,1],direct$sum[41,2])
@@ -70,7 +71,7 @@ test_that("diffuse paths transfer colour between surfaces", {
 
 test_that("unclipped path-traced canvases include the projected mesh", {
   packet <- ref_packet(faces = list(ref_quad(.3)))
-  packet$styles$fill <- "white"
+  packet <- face_fill_packet(packet, "white")
   camera <- new_camera_3d(azimuth = -90, elevation = 90, zoom = 4, clip = FALSE)
   viewport <- new_scene_viewport(25.4, 25.4, 12)
   raster <- raster_scene_3d(packet, camera, viewport, antialias = 1L)

@@ -11,14 +11,14 @@ test_that("surface materials carry averaged vertex normals through panel scaling
   expected <- c(-2, -3, 1) * vapply(panel$ranges[c("x", "y", "z")], diff, numeric(1))
   expected <- expected / sqrt(sum(expected^2))
   styles <- s$packet$styles[s$packet$faces$style_id, ]
-  expect_equal(as.matrix(styles[c("normal_x", "normal_y", "normal_z")]),
-    matrix(rep(expected, each = nrow(styles)), ncol = 3), ignore_attr = TRUE)
+  normals <- face_normals_3d(s$packet$faces)
+  expect_equal(normals, matrix(rep(expected, each = nrow(normals)), ncol = 3), ignore_attr = TRUE)
   camera <- list(model_scale = c(1, 0.5, 1.5), forward = c(0, 0, -1))
   light <- light_3d(light_directional_3d(c(0, 0, 1), space = "data", intensity = 1), ambient = 0)
   normal <- expected / camera$model_scale
   normal <- normal / sqrt(sum(normal^2))
   f <- list(normal_x = 1, normal_y = 0, normal_z = 0)
-  actual <- shade_fill_3d("white", f, 1L, camera, light, styles[1, ])
+  actual <- shade_fill_3d("white", f, 1L, camera, light, styles[1, ], normals = normals[1, , drop = FALSE])
   reference <- shade_fill_3d("white", as.list(stats::setNames(normal,
     c("normal_x", "normal_y", "normal_z"))), 1L, camera, light)
   expect_identical(actual, reference)
@@ -34,8 +34,7 @@ test_that("isosurface lighting preserves face means in both backends", {
   normal <- as.matrix(b[c("nx", "ny", "nz")])
   mean <- sapply(seq_len(3), function(j) colMeans(matrix(normal[, j], nrow = 3)))
   mean <- mean / sqrt(rowSums(mean^2))
-  styles <- s$packet$styles[s$packet$faces$style_id, ]
-  expect_equal(as.matrix(styles[c("normal_x", "normal_y", "normal_z")]), mean, ignore_attr = TRUE)
+  expect_equal(face_normals_3d(s$packet$faces), mean, ignore_attr = TRUE)
   camera <- new_camera_3d(aspect = c(2, 1, 3))
   viewport <- new_scene_viewport(60, 60, dpi = 72)
   vector <- scene_compile(s$packet, camera, viewport)
@@ -43,7 +42,8 @@ test_that("isosurface lighting preserves face means in both backends", {
   rgba <- raster_colours_3d(s$packet, prepared, light_3d())[[1L]]
   rows <- which(vector$fragments$kind == 1L)
   st <- s$packet$styles[vector$fragments$style_id[rows], ]
-  fill <- shade_fill_3d(st$fill, vector$fragments, rows, vector$camera, light_3d(), st)
+  fill <- shade_fill_3d(fragment_face_fill_3d(vector, rows), vector$fragments, rows, vector$camera, light_3d(), st,
+    normals = fragment_face_normals_3d(vector, rows))
   expect_equal(colour_channels_3d(fill) / 255,
     rgba[1:3, vector$fragments$source_index[rows], drop = FALSE], ignore_attr = TRUE)
 })

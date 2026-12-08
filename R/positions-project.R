@@ -213,8 +213,8 @@ place_planar_packet_3d <- function(packet, axes, target) {
   vertices <- packet$vertices
   placed <- list(vertices$x, vertices$y, target$value * vertices$w)
   packet$vertices <- c(stats::setNames(placed[order(slots)], c("x", "y", "z")), list(w = vertices$w))
-  normals <- c("normal_x", "normal_y", "normal_z")
-  if (all(normals %in% names(packet$styles))) packet$styles[normals] <- packet$styles[normals][order(slots)]
+  if (all(face_normal_columns_3d %in% names(packet$faces)))
+    packet$faces[face_normal_columns_3d] <- packet$faces[face_normal_columns_3d][order(slots)]
   packet
 }
 

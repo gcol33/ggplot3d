@@ -88,7 +88,7 @@ test_that("texture lighting preserves transparent holes and layer alpha", {
   case <- texture_lighting_case(material_3d("shiny"), light_3d(light_head_3d()))
   case$packet$styles$texture[[1L]] <- texture_3d(matrix(c("#102030", "transparent"), 1L), interpolate = FALSE)
   case$packet$faces$opacity <- .5
-  case$packet$faces$coverage_opaque <- FALSE
+  case$packet$faces <- ggplot3d:::set_face_columns_3d(case$packet$faces, list(coverage_opaque = FALSE))
   camera <- new_camera_3d(elevation = 90, azimuth = -90)
   viewport <- new_scene_viewport(40, 40, dpi = 100 * 25.4 / 40)
   path <- tempfile(fileext = ".png")

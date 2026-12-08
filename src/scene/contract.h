@@ -7,7 +7,7 @@
 
 namespace ggplot3d {
 
-inline constexpr int scene_schema_version = 2;
+inline constexpr int scene_schema_version = 3;
 struct PhysicalMaterial {
   double roughness = 1, metallic = 0, transmission = 0, ior = 1.5;
 };
@@ -42,6 +42,8 @@ struct PrimitiveTable {
   std::vector<double> opacity;
 };
 
+// A face's optional normal, fill and sheet columns are read by the R
+// backends; the reader checks them and keeps none of them here.
 struct Faces : PrimitiveTable {
   std::vector<bool> coverage_opaque;
   bool opaque(Index row) const { return opacity[row]==1 && coverage_opaque[row]; }

@@ -41,7 +41,13 @@ into corners. Faces default to three corners, polylines to two, and markers
 and text to one. Common columns include count, primitive_id, layer_id,
 source_row, style_id, role, partition and opacity. Markers also require
 footprint_id. Faces may carry logical coverage_opaque (default TRUE):
-whether their entire area is opaque when opacity is 1. Text sizes use
+whether their entire area is opaque when opacity is 1, and their own
+attributes: normal_x, normal_y, normal_z (a flat face normal in
+normalised panel coordinates, NA for none, used by face lighting), red,
+green, blue, alpha (the face fill as encoded sRGB channels in [0, 1],
+NA for a face without fill; absent alpha means opaque) and integer sheet
+(the connected sheet of an \code{alpha_mode = "surface"} layer, default 1),
+in that order. Corner colours take precedence over the face fill. Text sizes use
 width_mm and height_mm; text may carry logical see_through (default
 FALSE): a label whose anchor an opaque face hides is kept, with those faces
 as its occluders, instead of being removed. Polylines take an
@@ -58,10 +64,10 @@ count, radius_x_mm, radius_y_mm and angle.}
 
 \item{footprint_vertices}{Polygon footprint coordinates x_mm, y_mm and ring.}
 
-\item{styles}{Data frame with contiguous integer style_id keys, fill, colour
-and other rendering properties. Face lighting uses shade and optional
-normal_x, normal_y, normal_z in normalised panel coordinates. An optional
-integer texture_id (NA for none) names a texture held on the R side.}
+\item{styles}{Data frame with contiguous integer style_id keys, colour,
+the fill of markers and other rendering properties that primitives share.
+Face lighting uses shade. An optional integer texture_id (NA for none)
+names a texture held on the R side.}
 
 \item{panel_id}{Positive integer panel identifier.}
 
@@ -102,6 +108,6 @@ new_scene_packet(
   vertices = list(x = c(0.2, 0.2, 1), y = c(0.2, 0.8, 0), z = c(0.5, 0.5, 0),
                   w = c(1, 1, 0)),
   corners = list(vertex = 1:3),
-  faces = list(offset = 1L),
-  styles = data.frame(style_id = 1L, fill = "grey60"))
+  faces = list(offset = 1L, red = 0.6, green = 0.6, blue = 0.6),
+  styles = data.frame(style_id = 1L))
 }

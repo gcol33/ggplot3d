@@ -334,6 +334,8 @@ depth_cue_packet_3d <- function(packet, cue, fog, depth_of, pre = diag(4)) {
     for (name in intersect(c("colour", "fill", "border_colour", "arrow_fill"), names(styles)))
       if (is.character(styles[[name]])) styles[[name]][geometry] <-
         fog_colours_3d(styles[[name]][geometry], cue$amount * weight[geometry], fog)
+    face <- seq_len(sizes[1L])
+    packet$faces <- set_face_fill_3d(packet$faces, fog_colours_3d(face_colours_3d(packet$faces), cue$amount * weight[face], fog))
   }
   if (cue$linewidth > 0 && sizes[2L]) {
     rows <- sizes[1L] + seq_len(sizes[2L])
@@ -465,7 +467,7 @@ shadow_part_3d <- function(packet, plane, towards, partition, spec, camera, basi
   add <- function(p, count) { points[[length(points) + 1L]] <<- p; counts <<- c(counts, count) }
   faces <- packet$faces
   s <- styles_of(faces)
-  filled <- which(!is.na(style_value_3d(s, "fill", NA_character_)) & faces$opacity > 0 & casts(s, "faces"))
+  filled <- which(!is.na(face_colours_3d(faces)) & faces$opacity > 0 & casts(s, "faces"))
   if (length(filled)) {
     ring <- corners_of(faces, filled)
     add(onto(xyz[ring$vertex, , drop = FALSE]), faces$count[filled])
@@ -520,12 +522,12 @@ shadow_part_3d <- function(packet, plane, towards, partition, spec, camera, basi
   layer <- min(unlist(lapply(packet[c("faces", "polylines", "markers")], `[[`, "layer_id")))
   shadow <- new_scene_packet(vertices = list(x = geometry[, 1L], y = geometry[, 2L], z = geometry[, 3L]),
     corners = list(vertex = seq_len(nrow(geometry)), source_row = rep.int(0L, nrow(geometry))),
-    faces = list(offset = as.integer(cumsum(c(1L, utils::head(counts, -1L)))), count = as.integer(counts),
+    faces = c(list(offset = as.integer(cumsum(c(1L, utils::head(counts, -1L)))), count = as.integer(counts),
       layer_id = rep.int(0L, length(counts)), role = rep.int(2L, length(counts)),
       partition = rep.int(as.integer(partition), length(counts)),
-      opacity = rep(spec$alpha, length(counts))),
-    styles = data.frame(style_id = 1L, fill = spec$colour, colour = NA_character_, alpha_mode = "surface",
-      sheet = as.integer(layer), stringsAsFactors = FALSE),
+      opacity = rep(spec$alpha, length(counts))), face_fill_table_3d(rep(spec$colour, length(counts))),
+      list(sheet = rep.int(as.integer(layer), length(counts)))),
+    styles = data.frame(style_id = 1L, colour = NA_character_, alpha_mode = "surface", stringsAsFactors = FALSE),
     panel_id = packet$panel_id)
   shadow <- clean_flat_faces_3d(shadow)
   box <- unit_box_planes_3d()[c(2L * setdiff(1:3, k) - 1L, 2L * setdiff(1:3, k))]

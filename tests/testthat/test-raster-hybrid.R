@@ -5,7 +5,7 @@ crossing_scene <- function(aa = 2L) {
   camera <- ref_cameras()$pole
   viewport <- ggplot3d:::new_scene_viewport(100, 100, 100)
   quad <- ref_packet(faces = list(ref_quad(.5)))
-  quad$styles$fill <- "grey70"
+  quad <- face_fill_packet(quad, "grey70")
   line <- ref_packet(lines = list(rbind(c(.2, .5, .2), c(.8, .5, .8))), line_width = 1)
   line$styles$colour <- "red"
   result <- ggplot3d:::raster_scene_3d(quad, camera, viewport, aa, buffers = TRUE)

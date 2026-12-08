@@ -56,7 +56,7 @@ test_that("geom_text_3d(orientation = 'plane') lays labels in the plane as scene
     packet <- scene(plane)
     expect_gt(length(packet$faces$offset), 5L)
     expect_length(packet$text$offset, 0L)
-    expect_true(all(packet$styles$fill[packet$faces$style_id] == "#FF0000"))
+    expect_true(all(face_colours_3d(packet$faces) == "#FF0000"))
     fixed <- c(xy = "z", xz = "y", yz = "x")[[plane]]
     expect_true(all(packet$vertices[[fixed]] %in% range(packet$vertices[[fixed]])))
     expect_length(unique(round(packet$vertices[[fixed]], 9)), 2L)
