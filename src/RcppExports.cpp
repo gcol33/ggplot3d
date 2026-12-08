@@ -323,6 +323,66 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// face_normals_cpp
+Rcpp::List face_normals_cpp(Rcpp::NumericVector nx, Rcpp::NumericVector ny, Rcpp::NumericVector nz, Rcpp::IntegerVector primitives, Rcpp::IntegerVector counts, Rcpp::LogicalVector face);
+RcppExport SEXP _ggplot3d_face_normals_cpp(SEXP nxSEXP, SEXP nySEXP, SEXP nzSEXP, SEXP primitivesSEXP, SEXP countsSEXP, SEXP faceSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type nx(nxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type ny(nySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type nz(nzSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type primitives(primitivesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type counts(countsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::LogicalVector >::type face(faceSEXP);
+    rcpp_result_gen = Rcpp::wrap(face_normals_cpp(nx, ny, nz, primitives, counts, face));
+    return rcpp_result_gen;
+END_RCPP
+}
+// compact_rows_cpp
+Rcpp::List compact_rows_cpp(Rcpp::IntegerVector index, int n);
+RcppExport SEXP _ggplot3d_compact_rows_cpp(SEXP indexSEXP, SEXP nSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type index(indexSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    rcpp_result_gen = Rcpp::wrap(compact_rows_cpp(index, n));
+    return rcpp_result_gen;
+END_RCPP
+}
+// value_codes_cpp
+Rcpp::List value_codes_cpp(SEXP x);
+RcppExport SEXP _ggplot3d_value_codes_cpp(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(value_codes_cpp(x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// row_groups_cpp
+Rcpp::List row_groups_cpp(Rcpp::List columns, int n);
+RcppExport SEXP _ggplot3d_row_groups_cpp(SEXP columnsSEXP, SEXP nSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type columns(columnsSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    rcpp_result_gen = Rcpp::wrap(row_groups_cpp(columns, n));
+    return rcpp_result_gen;
+END_RCPP
+}
+// face_colour_codes_cpp
+Rcpp::List face_colour_codes_cpp(Rcpp::NumericVector red, Rcpp::NumericVector green, Rcpp::NumericVector blue, Rcpp::Nullable<Rcpp::NumericVector> alpha);
+RcppExport SEXP _ggplot3d_face_colour_codes_cpp(SEXP redSEXP, SEXP greenSEXP, SEXP blueSEXP, SEXP alphaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type red(redSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type green(greenSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type blue(blueSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type alpha(alphaSEXP);
+    rcpp_result_gen = Rcpp::wrap(face_colour_codes_cpp(red, green, blue, alpha));
+    return rcpp_result_gen;
+END_RCPP
+}
 // parametric_grid_cpp
 Rcpp::List parametric_grid_cpp(Rcpp::IntegerVector n, Rcpp::LogicalVector closed, Rcpp::LogicalVector twist, Rcpp::NumericMatrix xyz, Rcpp::NumericVector u, Rcpp::NumericVector v);
 RcppExport SEXP _ggplot3d_parametric_grid_cpp(SEXP nSEXP, SEXP closedSEXP, SEXP twistSEXP, SEXP xyzSEXP, SEXP uSEXP, SEXP vSEXP) {
@@ -1032,6 +1092,47 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// scene_column_cpp
+int scene_column_cpp(SEXP x, std::string type, bool allow_na, double lo, double hi);
+RcppExport SEXP _ggplot3d_scene_column_cpp(SEXP xSEXP, SEXP typeSEXP, SEXP allow_naSEXP, SEXP loSEXP, SEXP hiSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< std::string >::type type(typeSEXP);
+    Rcpp::traits::input_parameter< bool >::type allow_na(allow_naSEXP);
+    Rcpp::traits::input_parameter< double >::type lo(loSEXP);
+    Rcpp::traits::input_parameter< double >::type hi(hiSEXP);
+    rcpp_result_gen = Rcpp::wrap(scene_column_cpp(x, type, allow_na, lo, hi));
+    return rcpp_result_gen;
+END_RCPP
+}
+// scene_unfilled_faces_cpp
+bool scene_unfilled_faces_cpp(Rcpp::LogicalVector filled, Rcpp::IntegerVector style_id, SEXP face_red, SEXP corner_red, Rcpp::IntegerVector offset);
+RcppExport SEXP _ggplot3d_scene_unfilled_faces_cpp(SEXP filledSEXP, SEXP style_idSEXP, SEXP face_redSEXP, SEXP corner_redSEXP, SEXP offsetSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::LogicalVector >::type filled(filledSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type style_id(style_idSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type face_red(face_redSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type corner_red(corner_redSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type offset(offsetSEXP);
+    rcpp_result_gen = Rcpp::wrap(scene_unfilled_faces_cpp(filled, style_id, face_red, corner_red, offset));
+    return rcpp_result_gen;
+END_RCPP
+}
+// scene_integral_cpp
+bool scene_integral_cpp(SEXP x);
+RcppExport SEXP _ggplot3d_scene_integral_cpp(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(scene_integral_cpp(x));
+    return rcpp_result_gen;
+END_RCPP
+}
 // scene_int_range_cpp
 bool scene_int_range_cpp(Rcpp::IntegerVector x, double lo, double hi);
 RcppExport SEXP _ggplot3d_scene_int_range_cpp(SEXP xSEXP, SEXP loSEXP, SEXP hiSEXP) {
@@ -1042,20 +1143,6 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type lo(loSEXP);
     Rcpp::traits::input_parameter< double >::type hi(hiSEXP);
     rcpp_result_gen = Rcpp::wrap(scene_int_range_cpp(x, lo, hi));
-    return rcpp_result_gen;
-END_RCPP
-}
-// scene_dbl_range_cpp
-bool scene_dbl_range_cpp(Rcpp::NumericVector x, double lo, double hi, bool allow_na);
-RcppExport SEXP _ggplot3d_scene_dbl_range_cpp(SEXP xSEXP, SEXP loSEXP, SEXP hiSEXP, SEXP allow_naSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
-    Rcpp::traits::input_parameter< double >::type lo(loSEXP);
-    Rcpp::traits::input_parameter< double >::type hi(hiSEXP);
-    Rcpp::traits::input_parameter< bool >::type allow_na(allow_naSEXP);
-    rcpp_result_gen = Rcpp::wrap(scene_dbl_range_cpp(x, lo, hi, allow_na));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1098,6 +1185,58 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// view_f32_bytes_cpp
+Rcpp::RawVector view_f32_bytes_cpp(Rcpp::NumericVector x, int ncol);
+RcppExport SEXP _ggplot3d_view_f32_bytes_cpp(SEXP xSEXP, SEXP ncolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type ncol(ncolSEXP);
+    rcpp_result_gen = Rcpp::wrap(view_f32_bytes_cpp(x, ncol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// view_byte_planes_cpp
+Rcpp::RawVector view_byte_planes_cpp(Rcpp::RawVector bytes, int size);
+RcppExport SEXP _ggplot3d_view_byte_planes_cpp(SEXP bytesSEXP, SEXP sizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::RawVector >::type bytes(bytesSEXP);
+    Rcpp::traits::input_parameter< int >::type size(sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(view_byte_planes_cpp(bytes, size));
+    return rcpp_result_gen;
+END_RCPP
+}
+// view_normal_rows_cpp
+Rcpp::NumericMatrix view_normal_rows_cpp(Rcpp::NumericMatrix m);
+RcppExport SEXP _ggplot3d_view_normal_rows_cpp(SEXP mSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type m(mSEXP);
+    rcpp_result_gen = Rcpp::wrap(view_normal_rows_cpp(m));
+    return rcpp_result_gen;
+END_RCPP
+}
+// view_oct16_bytes_cpp
+Rcpp::RawVector view_oct16_bytes_cpp(Rcpp::NumericMatrix m);
+RcppExport SEXP _ggplot3d_view_oct16_bytes_cpp(SEXP mSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type m(mSEXP);
+    rcpp_result_gen = Rcpp::wrap(view_oct16_bytes_cpp(m));
+    return rcpp_result_gen;
+END_RCPP
+}
+// view_column_kind_cpp
+int view_column_kind_cpp(SEXP x);
+RcppExport SEXP _ggplot3d_view_column_kind_cpp(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(view_column_kind_cpp(x));
+    return rcpp_result_gen;
+END_RCPP
+}
 // voxel_faces_cpp
 Rcpp::IntegerMatrix voxel_faces_cpp(Rcpp::IntegerVector n, Rcpp::IntegerVector material, Rcpp::LogicalVector translucent, bool greedy);
 RcppExport SEXP _ggplot3d_voxel_faces_cpp(SEXP nSEXP, SEXP materialSEXP, SEXP translucentSEXP, SEXP greedySEXP) {
@@ -1134,6 +1273,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_mesh_process_cpp", (DL_FUNC) &_ggplot3d_mesh_process_cpp, 6},
     {"_ggplot3d_mesh_geodesic_path_cpp", (DL_FUNC) &_ggplot3d_mesh_geodesic_path_cpp, 5},
     {"_ggplot3d_outline_lines_cpp", (DL_FUNC) &_ggplot3d_outline_lines_cpp, 10},
+    {"_ggplot3d_face_normals_cpp", (DL_FUNC) &_ggplot3d_face_normals_cpp, 6},
+    {"_ggplot3d_compact_rows_cpp", (DL_FUNC) &_ggplot3d_compact_rows_cpp, 2},
+    {"_ggplot3d_value_codes_cpp", (DL_FUNC) &_ggplot3d_value_codes_cpp, 1},
+    {"_ggplot3d_row_groups_cpp", (DL_FUNC) &_ggplot3d_row_groups_cpp, 2},
+    {"_ggplot3d_face_colour_codes_cpp", (DL_FUNC) &_ggplot3d_face_colour_codes_cpp, 4},
     {"_ggplot3d_parametric_grid_cpp", (DL_FUNC) &_ggplot3d_parametric_grid_cpp, 6},
     {"_ggplot3d_parametric_edges_cpp", (DL_FUNC) &_ggplot3d_parametric_edges_cpp, 4},
     {"_ggplot3d_parametric_bisect_cpp", (DL_FUNC) &_ggplot3d_parametric_bisect_cpp, 6},
@@ -1187,11 +1331,18 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_streamlines_cpp", (DL_FUNC) &_ggplot3d_streamlines_cpp, 12},
     {"_ggplot3d_sweep_frames_cpp", (DL_FUNC) &_ggplot3d_sweep_frames_cpp, 3},
     {"_ggplot3d_scene_finite_cpp", (DL_FUNC) &_ggplot3d_scene_finite_cpp, 2},
+    {"_ggplot3d_scene_column_cpp", (DL_FUNC) &_ggplot3d_scene_column_cpp, 5},
+    {"_ggplot3d_scene_unfilled_faces_cpp", (DL_FUNC) &_ggplot3d_scene_unfilled_faces_cpp, 5},
+    {"_ggplot3d_scene_integral_cpp", (DL_FUNC) &_ggplot3d_scene_integral_cpp, 1},
     {"_ggplot3d_scene_int_range_cpp", (DL_FUNC) &_ggplot3d_scene_int_range_cpp, 3},
-    {"_ggplot3d_scene_dbl_range_cpp", (DL_FUNC) &_ggplot3d_scene_dbl_range_cpp, 4},
     {"_ggplot3d_scene_ranges_cpp", (DL_FUNC) &_ggplot3d_scene_ranges_cpp, 4},
     {"_ggplot3d_scene_nonzero_cpp", (DL_FUNC) &_ggplot3d_scene_nonzero_cpp, 4},
     {"_ggplot3d_scene_unique_ids_cpp", (DL_FUNC) &_ggplot3d_scene_unique_ids_cpp, 1},
+    {"_ggplot3d_view_f32_bytes_cpp", (DL_FUNC) &_ggplot3d_view_f32_bytes_cpp, 2},
+    {"_ggplot3d_view_byte_planes_cpp", (DL_FUNC) &_ggplot3d_view_byte_planes_cpp, 2},
+    {"_ggplot3d_view_normal_rows_cpp", (DL_FUNC) &_ggplot3d_view_normal_rows_cpp, 1},
+    {"_ggplot3d_view_oct16_bytes_cpp", (DL_FUNC) &_ggplot3d_view_oct16_bytes_cpp, 1},
+    {"_ggplot3d_view_column_kind_cpp", (DL_FUNC) &_ggplot3d_view_column_kind_cpp, 1},
     {"_ggplot3d_voxel_faces_cpp", (DL_FUNC) &_ggplot3d_voxel_faces_cpp, 4},
     {NULL, NULL, 0}
 };

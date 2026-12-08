@@ -71,24 +71,25 @@ model_scale_3d <- function(panel_params) {
 # increasing order. Values compare as match() compares them: NA equals NA,
 # NaN only NaN, list elements by value.
 row_groups_3d <- function(columns) {
-  # List columns, and columns with missing values (which ordering leaves
-  # interleaved with NaN), are compared through their match() codes.
-  columns <- lapply(columns, function(column) if (is.list(column) || anyNA(column)) match(column, unique(column)) else column)
   n <- length(columns[[1L]])
-  # A column with one value throughout cannot split a group.
-  columns <- columns[!vapply(columns, constant_column_3d, logical(1))]
-  if (!length(columns)) return(list(id = rep.int(1L, n), first = if (n) 1L else integer()))
-  o <- do.call(order, c(unname(columns), list(method = "radix")))
-  same <- rep(TRUE, max(0L, n - 1L))
-  for (column in columns) {
-    sorted <- column[o]
-    same <- same & sorted[-1L] == sorted[-n]
+  # Columns other than logical, integer, double and character vectors (lists
+  # among them) are compared through their match() codes.
+  columns <- lapply(unname(columns), function(column) {
+    if (is.null(column) || ((is.logical(column) || is.numeric(column) || is.character(column)) && !is.list(column))) column
+    else match(column, unique(column))
+  })
+  row_groups_cpp(Filter(Negate(is.null), columns), n)
+}
+
+# unique(x) as `values` and match(x, values) as `index`.
+value_codes_3d <- function(x) {
+  if (is.atomic(x) && typeof(x) %in% c("logical", "integer", "double", "character")) {
+    codes <- value_codes_cpp(x)
+    values <- if (is.object(x)) unname(x)[codes$first] else codes$values
+    return(list(values = values, index = codes$index))
   }
-  first <- c(TRUE, !same)[seq_len(n)]
-  representative <- o[first]
-  id <- integer(n)
-  id[o] <- rank(representative, ties.method = "first")[cumsum(first)]
-  list(id = id, first = sort(representative))
+  values <- unique(x)
+  list(values = values, index = match(x, values))
 }
 
 # Whether every element equals the first, as match() compares: NA equals NA,

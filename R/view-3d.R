@@ -555,19 +555,17 @@ view_style_columns_3d <- function(styles) {
 # A field of unit normals (rows of a matrix, NA rows for none), or NULL.
 view_normals_3d <- function(normal) {
   if (is.null(normal)) return(NULL)
-  normal <- unname(normal)
-  normal[!is.finite(rowSums(normal)) | rowSums(normal^2) == 0, ] <- NA_real_
-  structure(list(rows = normal), class = "view_normals_3d")
+  structure(list(rows = view_normal_rows_cpp(matrix(as.double(normal), ncol = 3L))), class = "view_normals_3d")
 }
 
 # A colour field: RGBA rows of the distinct colours with a per-row index
 # when they repeat (a quarter of the rows or fewer), else RGBA rows; missing
 # colours are zero rows.
 view_colour_column_3d <- function(colour) {
-  distinct <- unique(colour)
-  if (length(distinct) * 4L > length(colour)) return(view_rgba_rows_3d(colour, zero = TRUE))
-  rgba <- view_rgba_rows_3d(distinct, zero = TRUE)
-  structure(list(values = lapply(seq_along(distinct), function(i) rgba[i, ]), index = match(colour, distinct)),
+  codes <- value_codes_3d(colour)
+  rgba <- view_rgba_rows_3d(codes$values, zero = TRUE)
+  if (length(codes$values) * 4L > length(colour)) return(rgba[codes$index, , drop = FALSE])
+  structure(list(values = lapply(seq_along(codes$values), function(i) rgba[i, ]), index = codes$index),
     class = "view_dictionary_3d")
 }
 
@@ -575,21 +573,8 @@ view_colour_column_3d <- function(colour) {
 view_rgba_rows_3d <- function(colour, zero) {
   out <- matrix(if (zero) 0 else NA_real_, length(colour), 4L)
   given <- !is.na(colour)
-  if (any(given)) out[given, ] <- t(grDevices::col2rgb(colour[given], alpha = TRUE)) / 255
+  if (any(given)) out[given, ] <- t(colour_channels_3d(colour[given], alpha = TRUE)) / 255
   out
-}
-
-# Unit vectors (rows) in octahedral coordinates (Cigolle, Donow, Evangelakos,
-# Mara, McGuire and Meyer 2014) quantised to int16: the vector over its L1
-# norm, the lower hemisphere folded over the diagonals of the upper one.
-octahedral_3d <- function(m) {
-  p <- m / rowSums(abs(m))
-  sign1 <- function(v) ifelse(v >= 0, 1, -1)
-  low <- p[, 3L] < 0
-  x <- p[, 1L]; y <- p[, 2L]
-  x[low] <- (1 - abs(p[low, 2L])) * sign1(p[low, 1L])
-  y[low] <- (1 - abs(p[low, 1L])) * sign1(p[low, 2L])
-  round(cbind(x, y) * 32767)
 }
 
 # The viewer's materials as one columnar table of `n` style rows. Each field
@@ -606,7 +591,7 @@ view_material_field_3d <- function(x, n) {
   if (inherits(x, "view_normals_3d")) {
     m <- x$rows
     if (anyNA(m) || n == 1L || all(vapply(1:3, function(j) all(m[, j] == m[1L, j]), logical(1)))) x <- m
-    else return(c(list(type = "oct16", width = 3L), view_bytes_3d(writeBin(as.integer(t(octahedral_3d(m))), raw(), size = 2L, endian = "little"), 2L)))
+    else return(c(list(type = "oct16", width = 3L), view_bytes_3d(view_oct16_bytes_cpp(m), 2L)))
   }
   if (inherits(x, "view_dictionary_3d")) {
     if (length(x$values) == 1L) return(list(const = x$values[[1L]]))
@@ -618,19 +603,19 @@ view_material_field_3d <- function(x, n) {
   }
   if (is.factor(x)) x <- as.character(x)
   m <- if (is.matrix(x)) x else matrix(x, ncol = 1L)
-  missing <- rowSums(is.na(m)) == ncol(m)
   same <- if (n == 1L) TRUE else all(vapply(seq_len(ncol(m)), function(j) {
     v <- m[, j]; if (anyNA(v)) all(is.na(v)) else all(v == v[1L])
   }, logical(1)))
-  if (same) return(list(const = if (missing[1L]) NULL else unname(m[1L, ])))
+  if (same) return(list(const = if (all(is.na(m[1L, ]))) NULL else unname(m[1L, ])))
   if ((is.numeric(m) || is.logical(m)) && !anyNA(m)) {
     groups <- row_groups_3d(lapply(seq_len(ncol(m)), function(j) as.double(m[, j])))
     if (length(groups$first) * 4L <= n) {
       return(list(width = ncol(m), dictionary = lapply(groups$first, function(i) unname(m[i, ])),
         index = view_column_3d(groups$id - 1L)))
     }
-    return(c(list(type = "f32", width = ncol(m)), view_bytes_3d(writeBin(as.double(t(m)), raw(), size = 4L, endian = "little"), 4L)))
+    return(c(list(type = "f32", width = ncol(m)), view_bytes_3d(view_f32_bytes_cpp(as.double(m), ncol(m)), 4L)))
   }
+  missing <- rowSums(is.na(m)) == ncol(m)
   list(rows = lapply(seq_len(n), function(i) if (missing[i]) NULL else unname(m[i, ])))
 }
 
@@ -659,15 +644,11 @@ view_lights_3d <- function(light) {
 view_column_3d <- function(x) {
   type <- if (is.logical(x)) "u8" else if (is.integer(x)) "i32" else "f32"
   n <- length(x)
-  if (n > 1L && !anyNA(x) && all(is.finite(as.double(x)))) {
-    if (all(x == x[1L])) return(list(type = type, n = n, first = as.double(x[1L]), step = 0))
-    if (type == "i32") {
-      d <- x[2L] - x[1L]
-      if (all(diff(x) == d)) return(list(type = type, n = n, first = x[1L], step = d))
-    }
-  }
+  kind <- view_column_kind_cpp(x)
+  if (kind == 1L) return(list(type = type, n = n, first = as.double(x[1L]), step = 0))
+  if (kind == 2L) return(list(type = type, n = n, first = x[1L], step = x[2L] - x[1L]))
   bytes <- switch(type, u8 = as.raw(as.integer(x)), i32 = writeBin(x, raw(), size = 4L, endian = "little"),
-    f32 = writeBin(as.double(x), raw(), size = 4L, endian = "little"))
+    f32 = view_f32_bytes_cpp(as.double(x), 1L))
   c(list(type = type), view_bytes_3d(bytes, if (type == "u8") 1L else 4L))
 }
 
@@ -678,7 +659,7 @@ view_column_3d <- function(x) {
 view_bytes_3d <- function(bytes, size) {
   n <- length(bytes)
   if (n >= 4096L && n %% size == 0L) {
-    planes <- if (size > 1L) as.vector(t(matrix(bytes, size))) else bytes
+    planes <- if (size > 1L) view_byte_planes_cpp(bytes, size) else bytes
     packed <- memCompress(planes, type = "gzip")
     if (length(packed) < 0.9 * n) return(list(zip = size, b64 = base64_3d(packed)))
   }

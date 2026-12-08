@@ -2,6 +2,7 @@
 // every element passes, with the semantics of the R expression it replaces.
 #include <Rcpp.h>
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <vector>
 
@@ -17,26 +18,83 @@ bool scene_finite_cpp(Rcpp::NumericVector x, bool allow_na) {
   return true;
 }
 
+// One packet column in one pass: 1 unless it is a vector of typeof `type`
+// without dim or class whose values are finite (doubles; NA allowed with
+// `allow_na`) or not NA (integers, logicals); otherwise 2 when some value
+// lies outside [lo, hi] (NA doubles excepted), else 0.
+// [[Rcpp::export]]
+int scene_column_cpp(SEXP x, std::string type, bool allow_na, double lo, double hi) {
+  const int expected = type == "double" ? REALSXP : type == "integer" ? INTSXP : type == "logical" ? LGLSXP : -1;
+  if (TYPEOF(x) != expected || Rf_isObject(x) || Rf_getAttrib(x, R_DimSymbol) != R_NilValue) return 1;
+  const R_xlen_t n = XLENGTH(x);
+  bool outside = false;
+  if (expected == REALSXP) {
+    const double* v = REAL(x);
+    for (R_xlen_t i = 0; i < n; ++i) {
+      if (!std::isfinite(v[i])) {
+        if (allow_na && R_IsNA(v[i])) continue;
+        return 1;
+      }
+      if (v[i] < lo || v[i] > hi) outside = true;
+    }
+  } else {
+    const int* v = expected == INTSXP ? INTEGER(x) : LOGICAL(x);
+    for (R_xlen_t i = 0; i < n; ++i) {
+      if (v[i] == NA_INTEGER) return 1;
+      if (v[i] < lo || v[i] > hi) outside = true;
+    }
+  }
+  return outside ? 2 : 0;
+}
+
+// Whether some face has a style with a fill (`filled` per style) but neither
+// its own red channel nor that of its first corner: the faces table, not the
+// style, carries a face's fill. Styles and corners outside the tables count
+// as unfilled and as NA.
+// [[Rcpp::export]]
+bool scene_unfilled_faces_cpp(Rcpp::LogicalVector filled, Rcpp::IntegerVector style_id, SEXP face_red,
+                              SEXP corner_red, Rcpp::IntegerVector offset) {
+  const R_xlen_t n = style_id.size();
+  const double* own = face_red == R_NilValue ? nullptr : REAL(face_red);
+  const double* corner = corner_red == R_NilValue ? nullptr : REAL(corner_red);
+  const R_xlen_t corners = corner ? XLENGTH(corner_red) : 0;
+  for (R_xlen_t i = 0; i < n; ++i) {
+    const int s = style_id[i];
+    if (s == NA_INTEGER || s < 1 || s > filled.size() || filled[s - 1] != TRUE) continue;
+    if (own && !std::isnan(own[i])) continue;
+    if (corner) {
+      const int o = offset[i];
+      if (o != NA_INTEGER && o >= 1 && o <= corners && !std::isnan(corner[o - 1])) continue;
+    }
+    return true;
+  }
+  return false;
+}
+
+// is.numeric(x) && all(is.finite(x)) && all(x == trunc(x)) &&
+// all(abs(x) <= .Machine$integer.max).
+// [[Rcpp::export]]
+bool scene_integral_cpp(SEXP x) {
+  const R_xlen_t n = XLENGTH(x);
+  if (TYPEOF(x) == INTSXP) {
+    if (Rf_inherits(x, "factor")) return false;
+    const int* v = INTEGER(x);
+    for (R_xlen_t i = 0; i < n; ++i) if (v[i] == NA_INTEGER) return false;
+    return true;
+  }
+  if (TYPEOF(x) != REALSXP) return false;
+  const double* v = REAL(x);
+  for (R_xlen_t i = 0; i < n; ++i)
+    if (!std::isfinite(v[i]) || v[i] != std::trunc(v[i]) || std::fabs(v[i]) > INT_MAX) return false;
+  return true;
+}
+
 // all(x >= lo & x <= hi) for an integer vector; NA fails.
 // [[Rcpp::export]]
 bool scene_int_range_cpp(Rcpp::IntegerVector x, double lo, double hi) {
   for (R_xlen_t i = 0; i < x.size(); ++i) {
     const int v = x[i];
     if (v == NA_INTEGER || v < lo || v > hi) return false;
-  }
-  return true;
-}
-
-// all(x >= lo & x <= hi) for a double vector; NA fails unless `allow_na`.
-// [[Rcpp::export]]
-bool scene_dbl_range_cpp(Rcpp::NumericVector x, double lo, double hi, bool allow_na) {
-  for (R_xlen_t i = 0; i < x.size(); ++i) {
-    const double v = x[i];
-    if (std::isnan(v)) {
-      if (allow_na) continue;
-      return false;
-    }
-    if (v < lo || v > hi) return false;
   }
   return true;
 }

@@ -82,10 +82,13 @@ view_default_tooltip_3d <- function(mapping, labels, d, input, rows, built) {
 # formatted once; numbers are rounded to the digits shown before that.
 view_tooltip_line_3d <- function(label, value) {
   if (!is.null(label) && view_formats_number_3d(value)) value <- signif(as.numeric(value), 4L)
-  distinct <- unique(value)
-  text <- if (is.null(label)) as.character(distinct) else view_format_values_3d(distinct)
-  levels <- unique(text[!is.na(text)])
-  list(label = label, levels = levels, index = match(text, levels)[match(value, distinct)])
+  codes <- value_codes_3d(value)
+  text <- if (is.null(label)) as.character(codes$values) else view_format_values_3d(codes$values)
+  formatted <- value_codes_3d(text)
+  given <- !is.na(formatted$values)
+  level <- cumsum(given)
+  level[!given] <- NA_integer_
+  list(label = label, levels = formatted$values[given], index = level[formatted$index][codes$index])
 }
 
 # Tooltip strings of rows `j` of a layer's tooltip lines, NA where a mapped

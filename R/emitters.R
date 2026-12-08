@@ -417,15 +417,22 @@ styles_3d <- function(data, rows, kinds, params, fill = NULL) {
   defaults <- list(colour = "black", fill = NA_character_, alpha = 1, linewidth = 0.5,
                    size = 1.5, shape = 19, linetype = 1, label = "", family = "", fontface = 1,
                    hjust = 0.5, vjust = 0.5, angle = 0, stroke = 0.5)
-  styles <- data.frame(style_id = seq_along(rows))
-  for (name in names(defaults)) styles[[name]] <- if (name %in% names(data)) data[[name]][rows] else rep(defaults[[name]], length(rows))
-  if (!is.null(fill)) styles$fill <- fill
+  # Label boxes behind text: padding and corner radius in mm, border colour.
+  # Halo around text: colour and radius (bg.colour and bg.r aesthetics).
+  extra <- c(intersect(c("label_padding", "label_r", "border_colour"), names(data)), intersect(c("bg.colour", "bg.r"), names(data)))
+  given <- c(intersect(names(defaults), names(data)), extra)
+  values <- stats::setNames(lapply(given, function(name) data[[name]][rows]), given)
+  if (!is.null(fill)) values$fill <- fill
+  # Primitives of one kind with the same aesthetics share their paint, so it
+  # is worked out once per distinct combination, at its first primitive.
+  inputs <- row_groups_3d(c(unname(values), list(rep_len(kinds, length(rows)))))
+  first <- inputs$first
+  kinds <- rep_len(kinds, length(rows))[first]
+  styles <- data.frame(style_id = seq_along(first))
+  for (name in names(defaults)) styles[[name]] <- if (name %in% names(values)) values[[name]][first] else rep(defaults[[name]], length(first))
   # Classed labels (factors, dates) are drawn by their printed value, as grid's as.graphicsAnnot() does.
   if (is.object(styles$label) && !is.list(styles$label)) styles$label <- as.character(styles$label)
-  # Label boxes behind text: padding and corner radius in mm, border colour.
-  for (name in intersect(c("label_padding", "label_r", "border_colour"), names(data))) styles[[name]] <- data[[name]][rows]
-  # Halo around text: colour and radius (bg.colour and bg.r aesthetics).
-  for (name in intersect(c("bg.colour", "bg.r"), names(data))) styles[[sub("bg.", "halo_", name, fixed = TRUE)]] <- data[[name]][rows]
+  for (name in extra) styles[[sub("bg.", "halo_", name, fixed = TRUE)]] <- values[[name]][first]
   face <- kinds == "faces"
   surface <- kinds %in% c("faces", "quadrics")
   styles$colour[surface] <- NA_character_
@@ -438,10 +445,12 @@ styles_3d <- function(data, rows, kinds, params, fill = NULL) {
   face_fill <- ifelse(face, styles$fill, NA_character_)
   styles$fill[face] <- NA_character_
   styles$alpha <- 1
-  if (!is.null(params$alpha_mode)) styles$alpha_mode <- rep(check_choice_3d(params$alpha_mode, c("face", "surface"), "alpha_mode"), length(rows))
+  if (!is.null(params$alpha_mode)) styles$alpha_mode <- rep(check_choice_3d(params$alpha_mode, c("face", "surface"), "alpha_mode"), length(first))
   groups <- row_groups_3d(as.list(styles[setdiff(names(styles), "style_id")]))
   representatives <- groups$first
-  index <- groups$id
+  index <- groups$id[inputs$id]
+  opacity <- opacity[inputs$id]
+  face_fill <- face_fill[inputs$id]
   styles <- slice_rows_3d(styles, representatives)
   styles$style_id <- seq_len(nrow(styles))
   for (name in intersect(c("colour", "fill", "border_colour", "halo_colour"), names(styles))) {
@@ -513,22 +522,18 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
   }
   offsets <- cumsum(c(1L, counts[-length(counts)]))
   rows <- primitives[offsets]
+  # Per primitive its flat normal as three columns, NA where undefined: a
+  # face takes the mean of its unit vertex normals, renormalised.
   normals <- NULL
-  if (all(c("nx", "ny", "nz") %in% names(data))) {
-    # Each face takes the mean of its unit vertex normals, renormalised.
-    normals <- matrix(NA_real_, length(rows), 3L)
-    owner <- rep.int(seq_along(counts), counts)
-    corner <- kinds[owner] == "faces"
-    if (any(corner)) {
-      vertex_normals <- cbind(data$nx, data$ny, data$nz)[primitives[corner], , drop = FALSE]
-      vertex_normals <- unit_rows_3d(vertex_normals, NaN)
-      face <- unique(owner[corner])
-      normals[face, ] <- unit_rows_3d(rowsum(vertex_normals, owner[corner], reorder = FALSE) / counts[face], NaN)
-    }
-  }
+  if (all(c("nx", "ny", "nz") %in% names(data)))
+    normals <- face_normals_cpp(as.double(data$nx), as.double(data$ny), as.double(data$nz),
+      as.integer(primitives), as.integer(counts), kinds == "faces")
   sheets <- NULL
   if (all(c(".band_nx", ".band_ny", ".band_nz") %in% names(data)))
-    normals <- as.matrix(data[rows, c(".band_nx", ".band_ny", ".band_nz")])
+    normals <- lapply(data[c(".band_nx", ".band_ny", ".band_nz")], function(column) {
+      value <- as.double(column[rows])
+      ifelse(is.finite(value), value, NA_real_)
+    })
   if (identical(params$alpha_mode, "surface")) {
     owner <- rep.int(seq_along(counts), counts)
     corner <- kinds[owner] == "faces"
@@ -545,10 +550,11 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
     uv <- texture_corners_3d(data, primitives, kinds, counts, texture)
     material <- texture_styles_3d(material, data, rows, kinds, counts, texture, uv)
   }
-  used <- which(tabulate(primitives, nrow(data)) > 0L)
-  vertices <- lapply(data[used, c("x", "y", "z"), drop = FALSE], as.double)
+  compact <- compact_rows_cpp(as.integer(primitives), nrow(data))
+  used <- compact$rows
+  vertices <- lapply(data[c("x", "y", "z")], function(column) as.double(column[used]))
   if (!is.null(data$.w)) vertices$w <- as.double(data$.w[used])
-  corners <- list(vertex = match(primitives, used),
+  corners <- list(vertex = compact$index,
                   source_row = as.integer(data$.source[primitives]))
   if (identical(params$shading, "smooth")) corners <- c(corners, smooth_corners_3d(data, primitives, kinds, counts, isTRUE(params$.band_normals)))
   if (!is.null(texture)) corners <- c(corners, uv)
@@ -568,10 +574,7 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
       partition = rep.int(if (identical(params$occlusion, "overlay")) 2L else 1L, length(i)), opacity = material$opacity[i])
     if (kind == "faces") {
       if (!is.null(texture)) tables[[kind]]$coverage_opaque <- material$coverage_opaque[i]
-      if (!is.null(normals)) tables[[kind]][face_normal_columns_3d] <- lapply(1:3, function(k) {
-        value <- as.double(normals[i, k])
-        ifelse(is.finite(value), value, NA_real_)
-      })
+      if (!is.null(normals)) tables[[kind]][face_normal_columns_3d] <- lapply(normals, `[`, i)
       tables[[kind]] <- c(tables[[kind]], face_fill_table_3d(material$face_fill[i], alpha = FALSE))
       if (!is.null(sheets)) tables[[kind]]$sheet <- sheets[i]
     }
@@ -747,26 +750,28 @@ merge_scene_packets <- function(packets, panel_id) {
   material_shift <- c(0L, head(cumsum(material_count), -1L))
   texture_count <- vapply(packets, function(p) max(c(0L, p$styles$texture_id), na.rm = TRUE), numeric(1))
   texture_shift <- c(0L, head(cumsum(texture_count), -1L))
+  # Validated index columns are integer, so a zero shift keeps them as they are.
+  shifted <- function(x, by) if (by == 0) x else as.integer(x + by)
   for (j in seq_along(packets)) {
     packet <- packets[[j]]
     shift <- shifts[, j]
-    packet$corners$vertex <- as.integer(packet$corners$vertex + shift[["vertex"]])
+    packet$corners$vertex <- shifted(packet$corners$vertex, shift[["vertex"]])
     packet$footprints$offset <- as.integer(ifelse(packet$footprints$count == 0L, 1L,
       packet$footprints$offset + shift[["footprint_vertex"]]))
     next_id <- shift[["primitive"]]
     for (kind in c("faces", "polylines", "markers", "text")) {
       tab <- packet[[kind]]
-      tab$primitive_id <- as.integer(seq_along(tab$primitive_id) + next_id)
+      tab$primitive_id <- seq_along(tab$primitive_id) + as.integer(next_id)
       next_id <- next_id + length(tab$primitive_id)
-      tab$offset <- as.integer(tab$offset + shift[["corner"]])
-      tab$style_id <- as.integer(tab$style_id + shift[["style"]])
-      if (kind == "markers") tab$footprint_id <- as.integer(tab$footprint_id + shift[["footprint"]])
+      tab$offset <- shifted(tab$offset, shift[["corner"]])
+      tab$style_id <- shifted(tab$style_id, shift[["style"]])
+      if (kind == "markers") tab$footprint_id <- shifted(tab$footprint_id, shift[["footprint"]])
       for (column in intersect(c("cut_start", "cut_end"), names(tab)))
         tab[[column]] <- as.integer(ifelse(tab[[column]] > 0L, tab[[column]] + shift[["vertex"]], 0L))
       packet[[kind]] <- tab
     }
     quadric <- packet$quadrics
-    quadric$primitive_id <- as.integer(seq_along(quadric$primitive_id) + next_id)
+    quadric$primitive_id <- seq_along(quadric$primitive_id) + as.integer(next_id)
     quadric$style_id <- as.integer(quadric$style_id + shift[["style"]])
     packet$quadrics <- quadric
     packet$styles$style_id <- as.integer(packet$styles$style_id + shift[["style"]])
@@ -779,9 +784,11 @@ merge_scene_packets <- function(packets, panel_id) {
   tables <- lapply(names(schema), function(kind) {
     extra <- names(optional[[kind]])
     extra <- extra[extra %in% unlist(lapply(packets, function(p) names(p[[kind]])))]
-    columns <- lapply(c(names(schema[[kind]]), extra), function(column)
-      unlist(lapply(packets, function(p) p[[kind]][[column]] %or3d%
-        rep(scene_optional_default_3d(column), length(p[[kind]][[1L]]))), use.names = FALSE))
+    columns <- lapply(c(names(schema[[kind]]), extra), function(column) {
+      parts <- lapply(packets, function(p) p[[kind]][[column]] %or3d%
+        rep(scene_optional_default_3d(column), length(p[[kind]][[1L]])))
+      if (length(parts) == 1L) parts[[1L]] else unlist(parts, use.names = FALSE)
+    })
     names(columns) <- c(names(schema[[kind]]), extra)
     columns
   })

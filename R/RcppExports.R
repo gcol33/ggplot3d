@@ -85,6 +85,26 @@ outline_lines_cpp <- function(xyz, view, normals, tri, eye, perspective, silhoue
     .Call(`_ggplot3d_outline_lines_cpp`, xyz, view, normals, tri, eye, perspective, silhouette, crease, boundary, corner)
 }
 
+face_normals_cpp <- function(nx, ny, nz, primitives, counts, face) {
+    .Call(`_ggplot3d_face_normals_cpp`, nx, ny, nz, primitives, counts, face)
+}
+
+compact_rows_cpp <- function(index, n) {
+    .Call(`_ggplot3d_compact_rows_cpp`, index, n)
+}
+
+value_codes_cpp <- function(x) {
+    .Call(`_ggplot3d_value_codes_cpp`, x)
+}
+
+row_groups_cpp <- function(columns, n) {
+    .Call(`_ggplot3d_row_groups_cpp`, columns, n)
+}
+
+face_colour_codes_cpp <- function(red, green, blue, alpha) {
+    .Call(`_ggplot3d_face_colour_codes_cpp`, red, green, blue, alpha)
+}
+
 parametric_grid_cpp <- function(n, closed, twist, xyz, u, v) {
     .Call(`_ggplot3d_parametric_grid_cpp`, n, closed, twist, xyz, u, v)
 }
@@ -297,12 +317,20 @@ scene_finite_cpp <- function(x, allow_na) {
     .Call(`_ggplot3d_scene_finite_cpp`, x, allow_na)
 }
 
-scene_int_range_cpp <- function(x, lo, hi) {
-    .Call(`_ggplot3d_scene_int_range_cpp`, x, lo, hi)
+scene_column_cpp <- function(x, type, allow_na, lo, hi) {
+    .Call(`_ggplot3d_scene_column_cpp`, x, type, allow_na, lo, hi)
 }
 
-scene_dbl_range_cpp <- function(x, lo, hi, allow_na) {
-    .Call(`_ggplot3d_scene_dbl_range_cpp`, x, lo, hi, allow_na)
+scene_unfilled_faces_cpp <- function(filled, style_id, face_red, corner_red, offset) {
+    .Call(`_ggplot3d_scene_unfilled_faces_cpp`, filled, style_id, face_red, corner_red, offset)
+}
+
+scene_integral_cpp <- function(x) {
+    .Call(`_ggplot3d_scene_integral_cpp`, x)
+}
+
+scene_int_range_cpp <- function(x, lo, hi) {
+    .Call(`_ggplot3d_scene_int_range_cpp`, x, lo, hi)
 }
 
 scene_ranges_cpp <- function(offset, count, minimum, corners) {
@@ -315,6 +343,26 @@ scene_nonzero_cpp <- function(x, y, z, w) {
 
 scene_unique_ids_cpp <- function(ids) {
     .Call(`_ggplot3d_scene_unique_ids_cpp`, ids)
+}
+
+view_f32_bytes_cpp <- function(x, ncol) {
+    .Call(`_ggplot3d_view_f32_bytes_cpp`, x, ncol)
+}
+
+view_byte_planes_cpp <- function(bytes, size) {
+    .Call(`_ggplot3d_view_byte_planes_cpp`, bytes, size)
+}
+
+view_normal_rows_cpp <- function(m) {
+    .Call(`_ggplot3d_view_normal_rows_cpp`, m)
+}
+
+view_oct16_bytes_cpp <- function(m) {
+    .Call(`_ggplot3d_view_oct16_bytes_cpp`, m)
+}
+
+view_column_kind_cpp <- function(x) {
+    .Call(`_ggplot3d_view_column_kind_cpp`, x)
 }
 
 voxel_faces_cpp <- function(n, material, translucent, greedy) {

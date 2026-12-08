@@ -53,32 +53,32 @@ face_fill_columns_3d <- c("red", "green", "blue", "alpha")
 # Face fill columns for colours `fill`, NA for faces without fill. Alpha is
 # included where some fill is translucent and `alpha` is TRUE.
 face_fill_table_3d <- function(fill, alpha = TRUE) {
-  given <- !is.na(fill)
-  rgba <- matrix(NA_real_, 4L, length(fill))
-  if (any(given)) rgba[, given] <- colour_channels_3d(fill[given], alpha = TRUE) / 255
-  out <- list(red = rgba[1L, ], green = rgba[2L, ], blue = rgba[3L, ])
-  if (alpha && any(rgba[4L, given] < 1)) out$alpha <- rgba[4L, ]
+  codes <- value_codes_3d(fill)
+  given <- !is.na(codes$values)
+  rgba <- matrix(NA_real_, 4L, length(codes$values))
+  if (any(given)) rgba[, given] <- grDevices::col2rgb(codes$values[given], alpha = TRUE) / 255
+  channel <- function(k) rgba[k, codes$index]
+  out <- list(red = channel(1L), green = channel(2L), blue = channel(3L))
+  if (alpha && any(rgba[4L, given] < 1)) out$alpha <- channel(4L)
   out
 }
 
 # Fill colours of faces `rows`: "#RRGGBB", "#RRGGBBAA" where translucent, NA
 # for faces without fill.
 face_colours_3d <- function(faces, rows = seq_along(faces$offset)) {
-  out <- rep(NA_character_, length(rows))
-  if (is.null(faces$red)) return(out)
-  byte <- function(x) floor(x * 255 + 0.5)
-  r <- byte(faces$red[rows]); g <- byte(faces$green[rows]); b <- byte(faces$blue[rows])
-  a <- if (is.null(faces$alpha)) rep(255, length(rows)) else byte(faces$alpha[rows])
+  if (is.null(faces$red)) return(rep(NA_character_, length(rows)))
+  pick <- function(x) as.double(x[rows])
+  codes <- face_colour_codes_cpp(pick(faces$red), pick(faces$green), pick(faces$blue),
+    if (is.null(faces$alpha)) NULL else pick(faces$alpha))
+  first <- rows[codes$first]
+  if (!length(first)) return(rep(NA_character_, length(rows)))
+  byte <- function(x) floor(x[first] * 255 + 0.5)
+  r <- byte(faces$red); g <- byte(faces$green); b <- byte(faces$blue)
+  a <- if (is.null(faces$alpha)) rep(255, length(first)) else byte(faces$alpha)
   a[is.na(a)] <- 255
-  given <- which(!is.na(r))
-  if (!length(given)) return(out)
-  key <- ((a[given] * 256 + r[given]) * 256 + g[given]) * 256 + b[given]
-  distinct <- unique(key)
-  first <- given[match(distinct, key)]
-  hex <- ifelse(a[first] < 255, grDevices::rgb(r[first], g[first], b[first], a[first], maxColorValue = 255),
-    grDevices::rgb(r[first], g[first], b[first], maxColorValue = 255))
-  out[given] <- hex[match(key, distinct)]
-  out
+  hex <- ifelse(a < 255, grDevices::rgb(r, g, b, a, maxColorValue = 255),
+    grDevices::rgb(r, g, b, maxColorValue = 255))
+  hex[codes$index]
 }
 
 # Flat normals of faces `rows` as a matrix, or NULL without normal columns.
@@ -155,14 +155,10 @@ scene_table <- function(x, schema, defaults, name, optional = character()) {
                  paste(name, column, "must be an unclassed vector"))
     type <- schema[[column]]
     if (type == "integer") {
-      scene_assert(is.numeric(value) && all(is.finite(value)) &&
-                     all(value == trunc(value)) &&
-                     all(abs(value) <= .Machine$integer.max),
-                   paste(name, column, "must contain finite integers"))
+      scene_assert(scene_integral_cpp(value), paste(name, column, "must contain finite integers"))
       value <- as.integer(value)
     } else if (type == "double") {
-      scene_assert(is.numeric(value) &&
-                     all(is.finite(value) | (column %in% names(optional) & is.na(value) & !is.nan(value))),
+      scene_assert(is.numeric(value) && scene_finite_cpp(as.double(value), column %in% names(optional)),
                    paste(name, column, "must contain finite numbers"))
       value <- as.double(value)
     } else {
@@ -329,6 +325,11 @@ validate_scene_packet <- function(packet) {
   scene_assert(is.null(texture) || (is.numeric(texture) && is.null(dim(texture)) &&
                  all(is.na(texture) | (texture >= 1 & texture == trunc(texture)))),
                "styles texture_id must hold positive integers or NA")
+  # Value ranges are checked in the same pass as types; each is reported at
+  # its own check below.
+  nv <- length(packet$vertices$x)
+  ranges <- scene_column_ranges_3d(nv, packet$style_count)
+  outside <- character()
   for (name in names(schemas)) {
     tab <- packet[[name]]
     spec <- schemas[[name]]
@@ -342,36 +343,31 @@ validate_scene_packet <- function(packet) {
     scene_assert(length(unique(lengths(tab))) == 1L,
                  paste(name, "has unequal column lengths"))
     for (column in names(spec)) {
-      x <- tab[[column]]
-      ok <- identical(typeof(x), spec[[column]]) && is.null(dim(x)) && !is.object(x)
+      range <- ranges[[name]][[column]] %or3d% c(-Inf, Inf)
       # Optional double columns may hold NA (not supplied) but not NaN or Inf.
-      if (ok) ok <- if (is.double(x)) scene_finite_cpp(x, column %in% names(extra)) else !anyNA(x)
-      scene_assert(ok, paste(name, column, "has invalid type or non-finite values"))
+      code <- scene_column_cpp(tab[[column]], spec[[column]], column %in% names(extra), range[1L], range[2L])
+      scene_assert(code != 1L, paste(name, column, "has invalid type or non-finite values"))
+      if (code == 2L) outside <- c(outside, paste(name, column))
     }
   }
+  inside <- function(name, columns) !any(paste(name, columns) %in% outside)
   v <- packet$vertices
   scene_assert(scene_nonzero_cpp(v$x, v$y, v$z, v$w),
                "vertices must not be the zero vector: ideal vertices (w = 0) need a nonzero direction")
   for (name in c("corners", "faces")) {
-    colours <- intersect(face_fill_columns_3d, names(packet[[name]]))
-    scene_assert(all(vapply(packet[[name]][colours], scene_dbl_range_cpp, logical(1), lo = 0, hi = 1, allow_na = TRUE)),
-                 paste(sub("s$", "", name), "colours must lie in [0, 1]"))
+    scene_assert(inside(name, face_fill_columns_3d), paste(sub("s$", "", name), "colours must lie in [0, 1]"))
   }
-  scene_assert(is.null(packet$faces$sheet) || scene_int_range_cpp(packet$faces$sheet, 0, Inf), "face sheets must be nonnegative")
+  scene_assert(inside("faces", "sheet"), "face sheets must be nonnegative")
   # A face's fill lives in the faces table; a fill on its style is not drawn,
   # so a face whose style is filled must carry its own fill or corner colours.
   styled <- packet$styles$fill
   if (!is.null(styled) && length(packet$faces$style_id)) {
-    unfilled <- !is.na(styled[packet$faces$style_id])
-    if (!is.null(packet$faces$red)) unfilled <- unfilled & is.na(packet$faces$red)
-    if (!is.null(packet$corners$red)) unfilled <- unfilled & is.na(packet$corners$red[packet$faces$offset])
-    scene_assert(!any(unfilled),
+    scene_assert(!scene_unfilled_faces_cpp(!is.na(styled), packet$faces$style_id, packet$faces$red,
+                                           packet$corners$red, packet$faces$offset),
       "faces take their fill from the faces table (red, green, blue, alpha), not from styles$fill")
   }
-  nv <- length(packet$vertices$x)
   nc <- length(packet$corners$vertex)
-  scene_assert(scene_int_range_cpp(packet$corners$vertex, 1, nv) &&
-                 scene_int_range_cpp(packet$corners$source_row, 0, Inf), "invalid corner references")
+  scene_assert(inside("corners", c("vertex", "source_row")), "invalid corner references")
   ids <- integer()
   for (name in c("faces", "polylines", "markers", "text")) {
     tab <- packet[[name]]
@@ -381,11 +377,7 @@ validate_scene_packet <- function(packet) {
     if (name %in% c("markers", "text")) {
       scene_assert(scene_int_range_cpp(tab$count, 1, 1), paste(name, "requires one anchor"))
     }
-    scene_assert(scene_int_range_cpp(tab$layer_id, 0, Inf) && scene_int_range_cpp(tab$source_row, 0, Inf) &&
-                   scene_int_range_cpp(tab$style_id, 1, packet$style_count) &&
-                   scene_int_range_cpp(tab$role, 0, 3) && scene_int_range_cpp(tab$partition, 0, 2) &&
-                   scene_dbl_range_cpp(tab$opacity, 0, 1, FALSE),
-                 paste(name, "has invalid metadata"))
+    scene_assert(inside(name, scene_metadata_columns_3d), paste(name, "has invalid metadata"))
   }
   q <- packet$quadrics
   ids <- c(ids, q$primitive_id)
@@ -452,6 +444,20 @@ validate_scene_packet <- function(packet) {
   scene_assert(all(packet$text$width_mm >= 0 & packet$text$height_mm >= 0),
                "text measurements must be nonnegative")
   invisible(packet)
+}
+
+# Metadata columns of the primitive tables, and the value ranges of the
+# packet columns that validate_scene_packet() checks: corner references,
+# colour channels, sheets and metadata.
+scene_metadata_columns_3d <- c("layer_id", "source_row", "style_id", "role", "partition", "opacity")
+
+scene_column_ranges_3d <- function(nv, style_count) {
+  metadata <- stats::setNames(list(c(0, Inf), c(0, Inf), c(1, style_count), c(0, 3), c(0, 2), c(0, 1)),
+                              scene_metadata_columns_3d)
+  colour <- stats::setNames(rep(list(c(0, 1)), length(face_fill_columns_3d)), face_fill_columns_3d)
+  list(corners = c(list(vertex = c(1, nv), source_row = c(0, Inf)), colour),
+       faces = c(metadata, colour, list(sheet = c(0, Inf))),
+       polylines = metadata, markers = metadata, text = metadata)
 }
 
 # Materials table: contiguous material_id keys, nonnegative strengths,
@@ -583,16 +589,17 @@ scene_vertices_3d <- function(points) {
 # consumers without a homogeneous clipper (viewer, export).
 scene_finite_packet_3d <- function(packet, pre = diag(4)) {
   packet <- quadric_faces_3d(packet)
-  xyzw <- scene_vertex_matrix_3d(packet$vertices)
   if (!identical(as.double(pre), as.double(diag(4)))) {
-    xyzw <- xyzw %*% t(matrix(as.double(pre), 4L, 4L))
+    xyzw <- scene_vertex_matrix_3d(packet$vertices) %*% t(matrix(as.double(pre), 4L, 4L))
     packet$vertices <- scene_vertices_3d(xyzw)
   }
-  if (any(xyzw[, 4L] <= 0)) {
+  if (any(packet$vertices$w <= 0)) {
     packet <- clip_packet_planes_3d(packet, unit_box_planes_3d())
     attr(packet, "parent") <- NULL
   }
-  packet$vertices <- scene_vertices_3d(scene_vertices_xyz_3d(packet$vertices))
+  v <- packet$vertices
+  scene_assert(all(v$w > 0), "unbounded geometry: this step needs finite vertices (w > 0)")
+  packet$vertices <- list(x = v$x / v$w, y = v$y / v$w, z = v$z / v$w, w = rep(1, length(v$x)))
   validate_scene_packet(packet)
   packet
 }

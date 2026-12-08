@@ -1,8 +1,8 @@
 utils::globalVariables(c("shade_cpp", "shade_swatch_cpp", "shade_transfer_cpp", "shade_glsl_cpp"))
 
 colour_channels_3d <- function(colour, alpha = FALSE) {
-  palette <- unique(colour)
-  grDevices::col2rgb(palette, alpha = alpha)[, match(colour, palette), drop = FALSE]
+  codes <- value_codes_3d(colour)
+  grDevices::col2rgb(codes$values, alpha = alpha)[, codes$index, drop = FALSE]
 }
 
 # sRGB transfer function (IEC 61966-2-1) between encoded values and linear
