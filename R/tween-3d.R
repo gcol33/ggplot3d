@@ -96,7 +96,7 @@ tween_rows_3d <- function(a, b, t) {
   stopifnot(nrow(a) == nrow(b))
   if (!nrow(a)) return(a)
   out <- a
-  discrete <- c("PANEL", "group", ".source", ".layer", ".tween_group", ".face", ".corner", ".vertex", ".mesh", "subgroup", "shape", "fontface", "linetype")
+  discrete <- c("PANEL", "group", ".source", ".layer", ".tween_group", ".face", ".corner", ".vertex", ".mesh", "subgroup", "shape", "fontface", "linetype", surface_face_columns_3d)
   colours <- c("colour", "fill", "border.colour", "border_colour", "segment.colour", "bg.colour")
   for (name in intersect(names(a), names(b))) {
     x <- a[[name]]; y <- b[[name]]
@@ -215,6 +215,7 @@ tween_group_pair_3d <- function(a, b, t, type, spec) {
     return(list(tween_paths_3d(a, b, t, type == "polygon")))
   }
   keys <- intersect(c(".mesh", ".face", ".corner"), names(a))
+  if (!length(keys) && surface_vertex_rows_3d(a)) keys <- ".vertex"
   if (type == "row" || !length(keys)) {
     if (spec$match == ".source") {
       ka <- as.character(a$.source %or3d% seq_len(nrow(a)))

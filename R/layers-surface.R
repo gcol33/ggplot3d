@@ -140,10 +140,96 @@ surface_triangles_3d <- function(data, method, max_edge, lattice = surface_latti
   triangles
 }
 
+# Faces of surface vertex rows: each row is the first corner of at most two
+# triangles, given by their ids (numbered per group, in drawing order) and the
+# .vertex ids of their second and third corners.
+surface_face_columns_3d <- c(".face1", ".face1_2", ".face1_3", ".face2", ".face2_2", ".face2_3")
+
+surface_vertex_rows_3d <- function(data) !is.null(data[[".face1"]])
+
+# One row per grid point used by a triangle, in grid order (x, then y), with
+# .vertex ids numbered from 1 per group in that order and the face columns
+# above, so that ids do not depend on the order of the input rows. Normals
+# and lattice coordinates come from the whole grid, so points next to a
+# missing height keep their normals.
+surface_vertex_table_3d <- function(data, triangles) {
+  data <- surface_normals_3d(data)
+  lattice <- surface_lattice_3d(data)
+  data <- lattice_columns_3d(data, lattice$i - 1L, lattice$j - 1L)
+  used <- which(tabulate(triangles, nrow(data)) > 0L)
+  used <- used[order(lattice$i[used], lattice$j[used], method = "radix")]
+  vertex <- integer(nrow(data)); vertex[used] <- seq_along(used)
+  out <- lapply(data, `[`, used)
+  out <- structure(out, class = "data.frame", row.names = .set_row_names(length(used)))
+  out$.vertex <- seq_along(used)
+  first <- vertex[triangles[, 1L]]
+  second <- duplicated(first)
+  if (anyDuplicated(first[second])) stop("A surface vertex starts at most two triangles.", call. = FALSE)
+  for (k in 1:2) {
+    pick <- if (k == 1L) !second else second
+    id <- corner2 <- corner3 <- rep(NA_integer_, length(used))
+    id[first[pick]] <- which(pick)
+    corner2[first[pick]] <- vertex[triangles[pick, 2L]]
+    corner3[first[pick]] <- vertex[triangles[pick, 3L]]
+    out[surface_face_columns_3d[3L * k - 2:0]] <- list(id, corner2, corner3)
+  }
+  out
+}
+
+# Triangles of surface vertex rows as rows of `data`, three per face, ordered
+# by panel and group as the rows are and by face id within a group, with the
+# face ids.
+surface_vertex_faces_3d <- function(data) {
+  n <- nrow(data)
+  panel <- as.integer(data$PANEL %or3d% rep(1L, n))
+  group <- data$group %or3d% rep(1L, n)
+  groups <- unique(group)
+  pair <- (panel - 1) * length(groups) + match(group, groups)
+  block <- match(pair, unique(pair))
+  vertex <- data[[".vertex"]]
+  span <- max(0L, vertex) + 1
+  key <- block * span + vertex
+  if (anyDuplicated(key)) stop("Surface vertex rows require unique .vertex ids within each group.", call. = FALSE)
+  parts <- lapply(c(1L, 4L), function(k) {
+    rows <- which(!is.na(data[[surface_face_columns_3d[k]]]))
+    cbind(rows, match(block[rows] * span + data[[surface_face_columns_3d[k + 1L]]][rows], key),
+          match(block[rows] * span + data[[surface_face_columns_3d[k + 2L]]][rows], key),
+          data[[surface_face_columns_3d[k]]][rows])
+  })
+  faces <- unname(rbind(parts[[1L]], parts[[2L]]))
+  faces <- faces[order(block[faces[, 1L]], faces[, 4L], method = "radix"), , drop = FALSE]
+  if (anyNA(faces[, 2:3])) stop("Surface faces require three keyed corners.", call. = FALSE)
+  list(faces = faces[, 1:3, drop = FALSE], id = faces[, 4L])
+}
+
+# One row per triangle corner, the layout of the other surface stats: .face
+# and .corner keys, the face-mean height z_mean and, under flat shading, a
+# numeric fill averaged over each face.
+surface_corner_table_3d <- function(data, triangles, face, shading) {
+  rows <- as.vector(t(triangles))
+  out <- lapply(data, `[`, rows)
+  out <- structure(out, class = "data.frame", row.names = .set_row_names(length(rows)))
+  out$.face <- rep(face, each = 3L)
+  out$.corner <- rep.int(1:3, nrow(triangles))
+  out$z_mean <- rep(rowMeans(matrix(data$z[triangles], ncol = 3L)), each = 3L)
+  face_fill_samples_3d(out, out$.face, shading,
+    rep(rowMeans(matrix(data$fill[triangles], ncol = 3L)), each = 3L))
+}
+
+# Grid surfaces leave the stat as vertex rows. corner_rows() turns them into
+# corner rows for a geom whose emitter reads corners, and for mappings that
+# refer to a per-face variable (face_variables) after the stat.
 StatSurface3D <- ggplot2::ggproto("StatSurface3D", ggplot2::Stat,
   required_aes = c("x", "y"),
   optional_aes = c("z", "fill", "u", "v"),
   extra_params = c("na.rm", "method", "max_edge"),
+  face_variables = "z_mean",
+  is_vertex_rows = function(data) surface_vertex_rows_3d(data),
+  corner_rows = function(data, params) {
+    faces <- surface_vertex_faces_3d(data)
+    data <- data[setdiff(names(data), c(".vertex", surface_face_columns_3d))]
+    surface_corner_table_3d(data, faces$faces, faces$id, params$shading %or3d% "flat")
+  },
   setup_params = function(data, params) {
     if (is.null(data$z)) stop("A surface requires a z aesthetic.", call. = FALSE)
     params$method <- check_choice_3d(params$method %or3d% "grid", c("grid", "delaunay"), "method")
@@ -162,34 +248,53 @@ StatSurface3D <- ggplot2::ggproto("StatSurface3D", ggplot2::Stat,
     if (any(vapply(scales[c("x", "y", "z")], function(s) s$is_discrete(), logical(1)))) stop("Surfaces require continuous x/y/z scales.", call. = FALSE)
     triangles <- surface_triangles_3d(data, method, max_edge)
     if (!length(triangles)) return(data.frame())
-    if (method == "grid") {
-      data <- surface_normals_3d(data)
-      lattice <- surface_lattice_3d(data)
-      data <- lattice_columns_3d(data, lattice$i - 1L, lattice$j - 1L)
-    }
-    rows <- as.vector(t(triangles))
-    out <- lapply(data, `[`, rows)
-    out <- structure(out, class = "data.frame", row.names = .set_row_names(length(rows)))
-    out$.face <- rep(seq_len(nrow(triangles)), each = 3L)
-    out$.corner <- rep.int(1:3, nrow(triangles))
-    out$z_mean <- rep(rowMeans(matrix(data$z[triangles], ncol = 3L)), each = 3L)
-    face_fill_samples_3d(out, out$.face, shading,
-      rep(rowMeans(matrix(data$fill[triangles], ncol = 3L)), each = 3L))
+    if (method == "grid") return(surface_vertex_table_3d(data, triangles))
+    surface_corner_table_3d(data, triangles, seq_len(nrow(triangles)), shading)
   }
 )
 
 GeomSurface3D <- ggplot2::ggproto("GeomSurface3D", ggplot2::GeomPolygon,
-  required_aes = c("x", "y", "z", ".face", ".corner"),
-  optional_aes = c("nx", "ny", "nz", "u", "v", ".texture_u", ".texture_v"),
+  required_aes = c("x", "y", "z"),
+  optional_aes = c(".face", ".corner", "nx", "ny", "nz", "u", "v", ".texture_u", ".texture_v"),
   default_aes = ggplot2::aes(colour = NA, fill = "grey70", linewidth = 0.3, linetype = 1, alpha = NA)
 )
 
+# Faces of surface vertex rows, or of corner rows keyed by .face and .corner.
+# Faces with a corner at a missing position are dropped. Under flat shading a
+# numeric fill of vertex rows (.fill_value, kept through scale mapping) is
+# averaged over each face and mapped through the fill scale, unless a binned
+# or stepped fill scale splits the faces at its breaks; a stroked edge takes
+# the fill of the first face that has it, so that it shares that face's style.
 emit_surface_3d <- function(data, params, panel_params) {
+  valid <- valid_rows_3d(data, params)
+  vertex_rows <- surface_vertex_rows_3d(data)
+  if (vertex_rows) {
+    faces <- surface_vertex_faces_3d(data)$faces
+    faces <- faces[rowSums(matrix(valid[faces], ncol = 3L)) == 3L, , drop = FALSE]
+  } else faces <- surface_corner_faces_3d(data, valid)
+  fill <- NULL
+  value <- data$.fill_value %or3d% if (is.numeric(data$fill)) data$fill
+  banded <- "fill" %in% names(params$.band_scales) && ".band_fill" %in% names(data)
+  if (vertex_rows && !identical(params$shading, "smooth") && !is.null(value) && !banded) {
+    average <- rowMeans(matrix(value[faces], ncol = 3L))
+    scale <- params$.key_context$fill_scale
+    fill <- if (is.null(scale)) average else scale$map(average)
+  }
+  check_face_materials_3d(data, as.vector(t(faces)), rep(seq_len(nrow(faces)), each = 3L), params, "Surface",
+    if (!is.null(fill)) "fill" else character())
+  edges <- matrix(integer(), ncol = 2L)
+  if (isTRUE(params$wireframe) || any(!is.na(data$colour))) edges <- surface_edges_3d(data, faces)
+  edge_fill <- if (!is.null(fill)) fill[attr(edges, "face")]
+  surface_strokes_3d(packet_from_faces_edges_3d(data, faces, edges, params, panel_params, fill, edge_fill), data, faces, params, panel_params)
+}
+
+surface_corner_faces_3d <- function(data, valid) {
+  if (is.null(data[[".face"]]) || is.null(data[[".corner"]]))
+    stop("Surfaces require .face and .corner keys, or the vertex rows of stat_surface_3d().", call. = FALSE)
   rows <- order(data$group, data$.face, data$.corner)
   first <- c(TRUE, data$group[head(rows, -1L)] != data$group[tail(rows, -1L)] |
                     data$.face[head(rows, -1L)] != data$.face[tail(rows, -1L)])[seq_along(rows)]
   counts <- diff(c(which(first), length(rows) + 1L))
-  valid <- valid_rows_3d(data, params)
   bad <- c(0L, cumsum(!valid[rows]))
   keep <- diff(bad[c(which(first), length(rows) + 1L)]) == 0L
   rows <- rows[rep.int(keep, counts)]
@@ -198,19 +303,17 @@ emit_surface_3d <- function(data, params, panel_params) {
   faces <- matrix(rows, ncol = 3L, byrow = TRUE)
   corner <- matrix(data$.corner[faces], ncol = 3L)
   if (any(corner[, 1L] == corner[, 2L] | corner[, 2L] == corner[, 3L] | corner[, 1L] == corner[, 3L])) stop("Surface faces require three keyed corners.", call. = FALSE)
-  check_face_materials_3d(data, as.vector(t(faces)), rep(seq_len(nrow(faces)), each = 3L), params, "Surface")
-  edges <- matrix(integer(), ncol = 2L)
-  if (isTRUE(params$wireframe) || any(!is.na(data$colour))) edges <- surface_edges_3d(data, faces)
-  surface_strokes_3d(packet_from_faces_edges_3d(data, faces, edges, params, panel_params), data, faces, params, panel_params)
+  faces
 }
 
 # Materials of the corner rows (rows, in face order, with face ids) must be
 # constant per face, except a fill under smooth shading, which is
-# interpolated across the face from its corner colours.
-check_face_materials_3d <- function(data, rows, face, params, label) {
+# interpolated across the face from its corner colours, and the materials
+# named in per_face, which the caller gives per face.
+check_face_materials_3d <- function(data, rows, face, params, label, per_face = character()) {
   same <- face[-1L] == face[-length(face)]
   for (name in intersect(c("fill", "colour", "alpha", "linewidth", "linetype"), names(data))) {
-    if (paste0(".band_", name) %in% names(data)) next
+    if (paste0(".band_", name) %in% names(data) || name %in% per_face) next
     if (name == "fill" && identical(params$shading, "smooth")) next
     value <- data[[name]][rows]
     a <- value[-1L]; b <- value[-length(value)]
@@ -232,4 +335,4 @@ delaunay_triangles_3d <- function(xy) {
   triangles
 }
 
-register_geom_3d(GeomSurface3D, emit_surface_3d, parameters = surface_parameters_3d)
+register_geom_3d(GeomSurface3D, emit_surface_3d, parameters = surface_parameters_3d, vertex_rows = TRUE)

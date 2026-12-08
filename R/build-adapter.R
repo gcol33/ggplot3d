@@ -64,6 +64,9 @@ scales_3d <- function(parent, context) {
     },
     map_df = function(self, df) {
       df <- band_map_df_3d(df, self$scales, self$context)
+      # Emitters that colour a face by its mean fill map that mean through the
+      # trained fill scale.
+      for (scale in self$scales) if ("fill" %in% scale$aesthetics) self$context$key_context$fill_scale <- scale
       ggplot2::ggproto_parent(parent, self)$map_df(df)
     },
     train_df = function(self, df) band_train_df_3d(df, self$scales),
@@ -120,6 +123,22 @@ adapt_layer_3d <- function(layer, layer_id, frame = FrameBox, key_context = NULL
     geom = scene_geom_3d(layer$geom, entry),
     position = bind_position_3d(layer$position, entry),
     stat = stat,
+    # A stat that returns vertex rows (one row per vertex, faces in columns)
+    # returns corner rows instead when the geom's emitter reads only corners
+    # or a mapping refers to one of the stat's per-face variables. A numeric
+    # fill of vertex rows is kept as .fill_value through scale mapping, for
+    # the emitter to average over each face.
+    map_statistic = function(self, data, plot) {
+      vertex_rows <- is.function(self$stat$corner_rows) && isTRUE(self$stat$is_vertex_rows(data))
+      if (vertex_rows && (!isTRUE(entry$vertex_rows) ||
+          any(self$stat$face_variables %in% mapping_variables_3d(c(self$computed_mapping, self$stat$default_aes))))) {
+        data <- self$stat$corner_rows(data, hook_params)
+        vertex_rows <- FALSE
+      }
+      out <- ggplot2::ggproto_parent(parent, self)$map_statistic(data, plot)
+      if (vertex_rows && is.numeric(out$fill)) out$.fill_value <- out$fill
+      out
+    },
     compute_statistic = function(self, data, layout) {
       out <- ggplot2::ggproto_parent(parent, self)$compute_statistic(data, layout)
       # Contours lie at their numeric level; filled bands lie at their midpoint.
@@ -175,6 +194,16 @@ adapt_layer_3d <- function(layer, layer_id, frame = FrameBox, key_context = NULL
   result$geom_params$.key_context <- key_context
   if (inherits(layer$position, "PositionProject3D")) result$geom_params$.project <- list(onto = layer$position$onto, axes = layer$position$axes)
   result
+}
+
+# Names of the variables the expressions of a mapping refer to; the legacy
+# ..name.. form counts as name.
+mapping_variables_3d <- function(mapping) {
+  names <- unlist(lapply(mapping, function(value) {
+    if (rlang::is_quosure(value)) value <- rlang::quo_squash(value)
+    if (is.language(value)) all.vars(value) else character()
+  }), use.names = FALSE)
+  sub("^\\.\\.(.+)\\.\\.$", "\\1", names)
 }
 
 S7::method(update_ggplot, list(S7::new_S3_class("Coord3D"), ggplot2::class_ggplot)) <- function(object, plot, ...) {

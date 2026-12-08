@@ -132,6 +132,12 @@ extent_3d <- function(lower = NA_character_, upper, centre = NA_character_) {
 #'   length. `"group"` (default): the rows of a group form one shape (a
 #'   surface, a mesh) that morphs row by row when its row count is unchanged
 #'   and cross-fades otherwise.
+#' @param vertex_rows Whether the emitter reads the vertex rows that
+#'   [stat_surface_3d()] returns for a grid: one row per grid point, with the
+#'   ids and corners of the triangles it starts in the columns `.face1`,
+#'   `.face1_2`, `.face1_3`, `.face2`, `.face2_2` and `.face2_3`. Otherwise
+#'   those rows reach the emitter as one row per triangle corner, keyed by
+#'   `.face` and `.corner`.
 #' @return NULL invisibly. Registers the emitter for subsequent layers.
 #' @details
 #' The emitter receives scale-transformed positions normalised to the panel box.
@@ -167,7 +173,7 @@ register_geom_3d <- function(geom, emit, aesthetics = character(), setup_data = 
                              stat_adapter = NULL, position_check = NULL, replace = FALSE,
                              prepare_data = NULL, prepare_aesthetics = NULL, parameters = list(),
                              default_z = 0, positions = "nudge", extents = list(),
-                             tween = c("group", "row", "path", "polygon"), space = NULL) {
+                             tween = c("group", "row", "path", "polygon"), space = NULL, vertex_rows = FALSE) {
   tween <- check_choice_3d(if (missing(tween)) "group" else tween, c("group", "row", "path", "polygon"), "tween")
   if (!inherits(geom, "Geom")) stop("geom must be a ggplot2 Geom prototype.", call. = FALSE)
   for (name in c("emit", "setup_data", "position_check", "prepare_data", "prepare_aesthetics", "space")) {
@@ -182,6 +188,7 @@ register_geom_3d <- function(geom, emit, aesthetics = character(), setup_data = 
     stop("extents must be a list named x, y or z, with lower, upper and centre column names in each entry.", call. = FALSE)
   }
   check_flag_3d(replace, "replace")
+  check_flag_3d(vertex_rows, "vertex_rows")
   if (!is.numeric(default_z) || length(default_z) != 1L || is.na(default_z)) stop("default_z must be one nonmissing number.", call. = FALSE)
   name <- class(geom)[1L]
   if (exists(name, .emitters_3d, inherits = FALSE) && !replace) stop("Emitter already registered for ", name, ".", call. = FALSE)
@@ -189,7 +196,8 @@ register_geom_3d <- function(geom, emit, aesthetics = character(), setup_data = 
                               setup_data = setup_data, stat_adapter = stat_adapter, position_check = position_check,
                               prepare_data = prepare_data, prepare_aesthetics = prepare_aesthetics,
                               parameters = parameters, default_z = default_z,
-                              positions = positions, extents = extents, tween = tween, space = space)
+                              positions = positions, extents = extents, tween = tween, space = space,
+                              vertex_rows = vertex_rows)
   if (exists(".layer_components_3d", envir = topenv(), inherits = FALSE)) {
     rm(list = ls(.layer_components_3d), envir = .layer_components_3d)
   }
@@ -399,12 +407,15 @@ face_sheets_3d <- function(x, y, z, face) {
 # Aesthetics of a halo behind screen text, named as in ggrepel.
 text_halo_aesthetics_3d <- c("bg.colour", "bg.r")
 
-styles_3d <- function(data, rows, kinds, params, normals = NULL, sheets = NULL) {
+# `fill`, when given, holds one colour per primitive that replaces the fill
+# of its rows.
+styles_3d <- function(data, rows, kinds, params, normals = NULL, sheets = NULL, fill = NULL) {
   defaults <- list(colour = "black", fill = NA_character_, alpha = 1, linewidth = 0.5,
                    size = 1.5, shape = 19, linetype = 1, label = "", family = "", fontface = 1,
                    hjust = 0.5, vjust = 0.5, angle = 0, stroke = 0.5)
   styles <- data.frame(style_id = seq_along(rows))
   for (name in names(defaults)) styles[[name]] <- if (name %in% names(data)) data[[name]][rows] else rep(defaults[[name]], length(rows))
+  if (!is.null(fill)) styles$fill <- fill
   # Classed labels (factors, dates) are drawn by their printed value, as grid's as.graphicsAnnot() does.
   if (is.object(styles$label) && !is.list(styles$label)) styles$label <- as.character(styles$label)
   # Label boxes behind text: padding and corner radius in mm, border colour.
@@ -466,8 +477,20 @@ vertex_identity_3d <- function(data, columns) {
   id
 }
 
-packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id, counts) {
+# `fill`, when given, holds one colour per primitive that replaces the fill
+# of its rows: faces whose rows are shared vertices take a colour that is not
+# a property of their rows (the flat colour of a face from its mean fill).
+# Band splitting and munching rebuild primitives from rows, so before them
+# every corner becomes a row of its own that carries its primitive's colour.
+packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id, counts, fill = NULL) {
   if (!length(primitives)) return(new_scene_packet(panel_id = panel_id))
+  banded <- any(paste0(".band_", names(params$.band_scales)) %in% names(data))
+  if (!is.null(fill) && (banded || !is.null(params$.space_context))) {
+    data <- slice_rows_3d(data, primitives)
+    data$fill <- fill[rep.int(seq_along(counts), counts)]
+    primitives <- seq_along(primitives)
+    fill <- NULL
+  }
   if (length(params$.band_scales)) {
     split <- band_split_primitives_3d(data, primitives, kinds, counts, params)
     data <- split$data; primitives <- split$primitives; kinds <- split$kinds
@@ -510,7 +533,7 @@ packet_from_primitives_3d <- function(data, primitives, kinds, params, panel_id,
       sheets[unique(owner[corner])] <- face_sheets_3d(data$x[p], data$y[p], data$z[p], match(owner[corner], unique(owner[corner])))
     }
   }
-  material <- styles_3d(data, rows, kinds, params, normals, sheets)
+  material <- styles_3d(data, rows, kinds, params, normals, sheets, fill)
   if (!is.null(params$material)) material$styles$material_id <- 1L
   texture <- texture_argument_3d(params$texture)
   if (!is.null(texture)) {
@@ -616,19 +639,29 @@ unique_edges_3d <- function(edges, vertex, mesh = rep.int(1L, length(vertex))) {
                               b = pmax(vertex[a], vertex[b]))), , drop = FALSE]
 }
 
-packet_from_faces_edges_3d <- function(data, faces, edges, params, panel_params) {
+# `fill`, when given, holds one colour per face of a matrix of faces, or a
+# list of such vectors parallel to a list of matrices, replacing the fill of
+# the faces' rows; `edge_fill` one per edge, by default the fill of its first
+# row.
+packet_from_faces_edges_3d <- function(data, faces, edges, params, panel_params, fill = NULL, edge_fill = NULL) {
   if (is.matrix(faces)) faces <- list(faces)
+  if (!is.null(fill) && !is.list(fill)) fill <- list(fill)
   if (isTRUE(params$wireframe)) {
-    faces <- list()
+    faces <- list(); fill <- NULL
     if (all(is.na(data$colour))) data$colour <- "grey30"
   }
-  if (is.null(params$texture) && !".band_fill" %in% names(data))
-    faces <- lapply(faces, function(f) f[!is.na(data$fill[f[, 1L]]), , drop = FALSE])
-  edges <- edges[!is.na(data$colour[edges[, 1L]]), , drop = FALSE]
+  if (is.null(params$texture) && !".band_fill" %in% names(data)) {
+    painted <- if (is.null(fill)) lapply(faces, function(f) !is.na(data$fill[f[, 1L]])) else lapply(fill, Negate(is.na))
+    faces <- Map(function(f, keep) f[keep, , drop = FALSE], faces, painted)
+    if (!is.null(fill)) fill <- Map(`[`, fill, painted)
+  }
+  stroked <- !is.na(data$colour[edges[, 1L]])
+  edges <- edges[stroked, , drop = FALSE]
   counts <- unlist(lapply(faces, function(f) rep.int(ncol(f), nrow(f))), use.names = FALSE)
+  if (!is.null(fill)) fill <- c(unlist(fill, use.names = FALSE), if (is.null(edge_fill)) data$fill[edges[, 1L]] else edge_fill[stroked])
   packet_from_primitives_3d(data, c(unlist(lapply(faces, function(f) as.vector(t(f))), use.names = FALSE), as.vector(t(edges))),
     c(rep("faces", length(counts)), rep("polylines", nrow(edges))), params, panel_params$panel_id,
-    c(counts, rep.int(2L, nrow(edges))))
+    c(counts, rep.int(2L, nrow(edges))), fill)
 }
 
 emit_points_3d <- function(data, params, panel_params) {

@@ -19,7 +19,8 @@ register_geom_3d(
   positions = "nudge",
   extents = list(),
   tween = c("group", "row", "path", "polygon"),
-  space = NULL
+  space = NULL,
+  vertex_rows = FALSE
 )
 }
 \arguments{
@@ -72,6 +73,13 @@ and cross-fades otherwise.}
 \item{space}{Optional function of data, params and panel_params returning a
 space specification. Layer-owned canonical geometry then shares coordinate
 munching and remunches against the final camera and viewport.}
+
+\item{vertex_rows}{Whether the emitter reads the vertex rows that
+\code{\link[=stat_surface_3d]{stat_surface_3d()}} returns for a grid: one row per grid point, with the
+ids and corners of the triangles it starts in the columns \code{.face1},
+\code{.face1_2}, \code{.face1_3}, \code{.face2}, \code{.face2_2} and \code{.face2_3}. Otherwise
+those rows reach the emitter as one row per triangle corner, keyed by
+\code{.face} and \code{.corner}.}
 }
 \value{
 NULL invisibly. Registers the emitter for subsequent layers.

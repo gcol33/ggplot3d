@@ -21,3 +21,7 @@
   (`export_3d()`).
 * Mesh tools: reading, normals, smoothing, subdivision, decimation,
   remeshing, curvature and geodesics.
+* `stat_surface_3d()` returns one row per grid point for `method = "grid"`
+  surfaces, and a continuous fill scale of such a surface trains on the
+  point values: its range reaches the data's extremes instead of the range
+  of the face means.

@@ -24,7 +24,10 @@ test_that("mesh and surface keep literal vertex colours under smooth shading", {
   for (p in list(mesh, surface)) {
     b <- ggplot2::ggplot_build(p)$data[[1L]]
     expect_gt(length(unique(b$fill)), 4L)
-    faces <- split(b$fill, interaction(b$.face, b[[intersect(c(".mesh", "group"), names(b))[1L]]], drop = TRUE))
+    faces <- if (surface_vertex_rows_3d(b)) {
+      corners <- surface_vertex_faces_3d(b)$faces
+      split(b$fill[corners], row(corners))
+    } else split(b$fill, interaction(b$.face, b[[intersect(c(".mesh", "group"), names(b))[1L]]], drop = TRUE))
     expect_true(any(vapply(faces, function(f) length(unique(f)) > 1L, logical(1))))
     file <- tempfile(fileext = ".png")
     ragg::agg_png(file, 300, 300)

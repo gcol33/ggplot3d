@@ -55,7 +55,7 @@ edges_3d <- function(type = c("cells", "triangles"), every = 1L, colour = "white
 # Vertex ids of the rows of a layer of triangles: rows share a vertex when
 # they share .mesh, group and .vertex, or group and .source without .vertex.
 stroke_vertex_ids_3d <- function(data) {
-  key <- if (!is.null(data$.vertex)) paste(data$.mesh %or3d% 1L, data$group %or3d% 1L, data$.vertex)
+  key <- if (!is.null(data[[".vertex"]])) paste(data$.mesh %or3d% 1L, data$group %or3d% 1L, data[[".vertex"]])
     else paste(data$group %or3d% 1L, data$.source)
   match(key, unique(key))
 }
@@ -74,23 +74,24 @@ lattice_columns_3d <- function(out, i, j) {
 # only the edges along a grid line, on the lines whose index is a multiple of
 # `every` or the last; otherwise, and for edges with an end off the grid (NA
 # coordinates, as on the walls bound to a fitted surface), every triangle
-# edge.
+# edge. The attribute "face" holds, per edge, the first face that has it.
 surface_edges_3d <- function(data, faces, type = "cells", every = c(1L, 1L)) {
-  if (!nrow(faces)) return(matrix(integer(), ncol = 2L))
+  if (!nrow(faces)) return(structure(matrix(integer(), ncol = 2L), face = integer()))
   edges <- matrix(as.vector(t(faces[, c(1L, 2L, 2L, 3L, 3L, 1L), drop = FALSE])), ncol = 2L, byrow = TRUE)
-  edges <- unique_edges_3d(edges, stroke_vertex_ids_3d(data))
+  edges <- unique_edges_3d(cbind(edges, rep(seq_len(nrow(faces)), each = 3L)), stroke_vertex_ids_3d(data))
+  found <- function(keep = TRUE) structure(edges[keep, 1:2, drop = FALSE], face = edges[keep, 3L])
   lattice <- all(c(".lattice_i", ".lattice_j") %in% names(data))
-  if (type == "triangles") return(edges)
+  if (type == "triangles") return(found())
   if (!lattice) {
     if (any(every > 1L)) stop("edges_3d(every = ) needs a surface on a grid.", call. = FALSE)
-    return(edges)
+    return(found())
   }
   i <- data$.lattice_i; j <- data$.lattice_j
   a <- edges[, 1L]; b <- edges[, 2L]
   on_grid <- is.finite(i[a]) & is.finite(i[b]) & is.finite(j[a]) & is.finite(j[b])
   if (!any(on_grid)) {
     if (any(every > 1L)) stop("edges_3d(every = ) needs a surface on a grid.", call. = FALSE)
-    return(edges)
+    return(found())
   }
   line <- function(k, step) {
     whole <- is.finite(k) & abs(k - round(k)) < 1e-9
@@ -98,7 +99,7 @@ surface_edges_3d <- function(data, faces, type = "cells", every = c(1L, 1L)) {
     whole & (round(k) %% step == 0L | round(k) == last)
   }
   keep <- !on_grid | (on_grid & ((i[a] == i[b] & line(i[a], every[1L])) | (j[a] == j[b] & line(j[a], every[2L]))))
-  edges[keep %in% TRUE, , drop = FALSE]
+  found(keep %in% TRUE)
 }
 
 # Adds the mesh lines of params$edges to a packet of triangles: faces holds

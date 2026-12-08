@@ -73,7 +73,7 @@ test_that("nudge shifts all endpoint and bound families once", {
   expect_equal(b[c("x", "y", "z", "xend", "yend", "zend")], data.frame(x = 2, y = 4, z = 6, xend = 2, yend = 4, zend = 3))
   grid <- expand.grid(x = 0:1, y = 0:1); grid$z <- 1
   p <- geometry_plot(grid, geom_surface_3d(position = position_nudge_3d(z = 2)))
-  expect_equal(geometry_scene(p)$built$data[[1L]]$z, rep(3, 6L))
+  expect_equal(geometry_scene(p)$built$data[[1L]]$z, rep(3, 4L))
 })
 
 test_that("mesh adapters join attributes by keys and retain original connectivity", {

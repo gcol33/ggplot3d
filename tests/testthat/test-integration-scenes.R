@@ -7,7 +7,12 @@ test_that("surface connectivity preserves cell order, masking and face means", {
   expect_equal(nrow(surface_triangles_3d(d, "grid", 1)), 0L)
   scales <- setNames(rep(list(ggplot2::scale_x_continuous()), 3L), c("x", "y", "z"))
   out <- StatSurface3D$compute_group(d, scales, "grid", Inf)
-  expect_equal(out$z_mean, rep(rowMeans(matrix(d$z[expected], ncol = 3L)), each = 3L))
+  expect_equal(nrow(out), nrow(d))
+  source <- match(paste(out$x, out$y), paste(d$x, d$y))
+  expect_identical(matrix(source[surface_vertex_faces_3d(out)$faces], ncol = 3L), expected)
+  corners <- StatSurface3D$corner_rows(out, list())
+  expect_equal(corners$z_mean, rep(rowMeans(matrix(d$z[expected], ncol = 3L)), each = 3L))
+  expect_identical(corners$.face, rep(1:8, each = 3L))
   d$z[1L] <- NA
   expect_identical(surface_triangles_3d(d, "grid", Inf), expected[-(1:2), ])
   d <- d[-1L, ]

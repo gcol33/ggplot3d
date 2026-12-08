@@ -127,8 +127,8 @@ contour_triangles_3d <- function(data, method, max_edge) {
   face <- interaction(data$.mesh %or3d% 1L, data$.face, drop = TRUE)[rows]
   pieces <- lapply(split(rows, face), function(r) if (length(r) >= 3L) cbind(r[1L], r[-c(1L, length(r))], r[-(1:2)]))
   triangles <- do.call(rbind, pieces) %or3d% matrix(integer(), ncol = 3L)
-  if (!is.null(data$.vertex)) {
-    key <- paste(data$.mesh %or3d% 1L, data$.vertex)
+  if (!is.null(data[[".vertex"]])) {
+    key <- paste(data$.mesh %or3d% 1L, data[[".vertex"]])
     triangles[] <- match(key, key)[triangles]
   }
   triangles

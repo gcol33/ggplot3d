@@ -84,3 +84,8 @@ test_that("edges_3d() checks its arguments", {
   expect_error(edges_3d(alpha = 2), "alpha")
   expect_identical(edges_3d(every = 2)$every, c(2L, 2L))
 })
+
+test_that("stroke vertex ids match the .vertex column exactly", {
+  d <- data.frame(group = 1L, .source = 1:3, .vertex_fill = c(1, 1, 2))
+  expect_identical(stroke_vertex_ids_3d(d), 1:3)
+})
