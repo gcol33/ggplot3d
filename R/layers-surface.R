@@ -273,7 +273,7 @@ emit_surface_3d <- function(data, params, panel_params) {
   if (vertex_rows && !identical(params$shading, "smooth") && !is.null(value) && !banded) {
     average <- face_means_3d(value, faces)
     scale <- params$.key_context$fill_scale
-    fill <- if (is.null(scale)) average else colour_scale_map_3d(scale, average)
+    fill <- if (is.null(scale)) average else colour_scale_codes_3d(scale, average)
   }
   check_face_materials_3d(data, as.vector(t(faces)), rep(seq_len(nrow(faces)), each = 3L), params, "Surface",
     if (!is.null(fill)) "fill" else character())
@@ -283,6 +283,7 @@ emit_surface_3d <- function(data, params, panel_params) {
     packet <- surface_lattice_packet_3d(data, faces, vertex_faces$block, fill, params, panel_params)
     if (!is.null(packet)) return(packet)
   }
+  if (inherits(fill, "colour_codes_3d")) fill <- colour_codes_values_3d(fill)
   edge_fill <- if (!is.null(fill)) fill[attr(edges, "face")]
   surface_strokes_3d(packet_from_faces_edges_3d(data, faces, edges, params, panel_params, fill, edge_fill), data, faces, params, panel_params)
 }
@@ -304,35 +305,30 @@ surface_lattice_ready_3d <- function(data, params) {
 # opacity and layer or are not lattice triangles of rows in lattice order.
 surface_lattice_packet_3d <- function(data, faces, block, fill, params, panel_params) {
   keep <- painted_faces_3d(faces, data, fill)
-  if (!all(keep)) { faces <- faces[keep, , drop = FALSE]; fill <- fill[keep] }
+  if (!all(keep)) {
+    faces <- faces[keep, , drop = FALSE]
+    if (inherits(fill, "colour_codes_3d")) fill$index <- fill$index[keep] else fill <- fill[keep]
+  }
   if (!nrow(faces)) return(NULL)
   first <- faces[, 1L]
   material <- layer_styles_3d(data, first, "faces", params, fill)
   layer <- data$.layer[first]
   if (any(material$index != material$index[1L]) || any(material$opacity != material$opacity[1L]) ||
       any(layer != layer[1L])) return(NULL)
-  used <- compact_rows_cpp(as.vector(faces), nrow(data))$rows
-  i <- as.integer(data$.lattice_i); j <- as.integer(data$.lattice_j)
-  blocks <- unique(block[used])
-  if (is.unsorted(block[used]) || is.unsorted(block[first])) return(NULL)
-  rows <- vapply(blocks, function(b) max(i[used[block[used] == b]]) + 1L, integer(1))
-  columns <- vapply(blocks, function(b) max(j[used[block[used] == b]]) + 1L, integer(1))
-  slot <- match(block, blocks)
-  point <- i[used] * columns[slot[used]] + j[used]
-  same <- slot[used][-1L] == slot[used][-length(used)]
-  if (any(same & diff(point) <= 0L)) return(NULL)
-  code <- lattice_codes_cpp(faces, slot[first], i, j, columns)
-  if (is.null(code)) return(NULL)
-  vertex_count <- tabulate(slot[used], length(blocks))
-  cell_count <- tabulate(slot[first], length(blocks))
-  points <- list(point = as.integer(point), source_row = as.integer(data$.source[used]))
+  if (!is.integer(faces)) storage.mode(faces) <- "integer"
+  layout <- lattice_layout_cpp(faces, as.integer(block), as.integer(data$.lattice_i), as.integer(data$.lattice_j))
+  if (is.null(layout)) return(NULL)
+  used <- layout$used
+  vertex_count <- layout$vertex_count; cell_count <- layout$cell_count
+  blocks <- seq_along(vertex_count)
+  points <- list(point = layout$point, source_row = as.integer(data$.source[used]))
   if (all(c("nx", "ny", "nz") %in% names(data)))
     points[c("normal_x", "normal_y", "normal_z")] <- lapply(data[c("nx", "ny", "nz")], function(column) as.double(column[used]))
-  cells <- c(list(cell = code), face_fill_table_3d(material$face_fill, alpha = FALSE))
+  cells <- c(list(cell = layout$code), face_fill_table_3d(material$face_fill, alpha = FALSE))
   grids <- list(primitive_id = as.integer(1L + c(0L, cumsum(cell_count))[seq_along(blocks)]),
     layer_id = rep(layer[1L], length(blocks)), style_id = rep(material$index[1L], length(blocks)),
     partition = rep(layer_partition_3d(params), length(blocks)), opacity = rep(material$opacity[1L], length(blocks)),
-    rows = rows, columns = columns, vertex_offset = as.integer(1L + c(0L, cumsum(vertex_count))[seq_along(blocks)]),
+    rows = layout$rows, columns = layout$columns, vertex_offset = as.integer(1L + c(0L, cumsum(vertex_count))[seq_along(blocks)]),
     vertex_count = vertex_count, cell_count = cell_count)
   vertices <- lapply(data[c("x", "y", "z")], function(column) as.double(column[used]))
   if (!is.null(data$.w)) vertices$w <- as.double(data$.w[used])

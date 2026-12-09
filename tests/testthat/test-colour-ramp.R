@@ -16,8 +16,9 @@ test_that("Lab colours encode as farver encodes them", {
   lab <- rbind(cbind(runif(n, -20, 120), runif(n, -250, 250), runif(n, -250, 250)),
     cbind(runif(n, 0, 100), rnorm(n, 0, 20), rnorm(n, 0, 20)),
     c(NA, 0, 0), c(50, Inf, 0), c(50, 1e300, 0), c(NaN, 1, 1), c(-5, 0, 0), c(105, 0, 0))
-  expect_identical(lab_hex_cpp(lab[, 1L], lab[, 2L], lab[, 3L], farver_d65_3d()),
-    farver::encode_colour(lab, from = "lab"))
+  codes <- lab_codes_cpp(lab[, 1L], lab[, 2L], lab[, 3L], farver_d65_3d())
+  expect_false(anyDuplicated(codes$colours) > 0L)
+  expect_identical(codes$colours[codes$index], farver::encode_colour(lab, from = "lab"))
 })
 
 test_that("gradient scales map as scale$map() maps them", {
@@ -34,6 +35,8 @@ test_that("gradient scales map as scale$map() maps them", {
     s$train(x[is.finite(x)])
     expect_false(is.null(gradient_ramp_3d(s)))
     expect_identical(colour_scale_map_3d(s, x), s$map(x))
+    codes <- colour_scale_codes_3d(s, x)
+    expect_identical(codes$colours[codes$index], s$map(x))
   }
   copy <- ggplot2::ggproto(NULL, ggplot2::ggproto(NULL, scales[[1L]]))
   expect_false(is.null(gradient_ramp_3d(copy)))

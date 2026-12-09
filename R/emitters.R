@@ -420,7 +420,7 @@ text_halo_aesthetics_3d <- c("bg.colour", "bg.r")
 # each face primitive (NA for other kinds), which the faces table carries.
 # Faces and quadrics are painted by their fill; a quadric's stays a style.
 # `fill`, when given, holds one colour per primitive that replaces the fill
-# of its rows.
+# of its rows; given as colour codes, face_fill is returned as colour codes.
 styles_3d <- function(data, rows, kinds, params, fill = NULL) {
   defaults <- list(colour = "black", fill = NA_character_, alpha = 1, linewidth = 0.5,
                    size = 1.5, shape = 19, linetype = 1, label = "", family = "", fontface = 1,
@@ -431,7 +431,8 @@ styles_3d <- function(data, rows, kinds, params, fill = NULL) {
   extra <- c(intersect(c("label_padding", "label_r", "border_colour"), names(data)), intersect(c("bg.colour", "bg.r"), names(data)))
   given <- c(intersect(names(defaults), names(data)), extra)
   values <- stats::setNames(lapply(given, function(name) data[[name]][rows]), given)
-  if (!is.null(fill)) values$fill <- fill
+  coded <- inherits(fill, "colour_codes_3d")
+  if (!is.null(fill)) values$fill <- if (coded) fill$index else fill
   # Primitives of one kind with the same aesthetics share their paint, so it
   # is worked out once per distinct combination, at its first primitive.
   inputs <- row_groups_3d(c(unname(values), list(kinds)))
@@ -439,6 +440,7 @@ styles_3d <- function(data, rows, kinds, params, fill = NULL) {
   kinds <- kinds[first]
   styles <- data.frame(style_id = seq_along(first))
   for (name in names(defaults)) styles[[name]] <- if (name %in% names(values)) values[[name]][first] else rep(defaults[[name]], length(first))
+  if (coded) styles$fill <- fill$colours[fill$index[first]]
   # Classed labels (factors, dates) are drawn by their printed value, as grid's as.graphicsAnnot() does.
   if (is.object(styles$label) && !is.list(styles$label)) styles$label <- as.character(styles$label)
   for (name in extra) styles[[sub("bg.", "halo_", name, fixed = TRUE)]] <- values[[name]][first]
@@ -459,7 +461,7 @@ styles_3d <- function(data, rows, kinds, params, fill = NULL) {
   representatives <- groups$first
   index <- groups$id[inputs$id]
   opacity <- opacity[inputs$id]
-  face_fill <- face_fill[inputs$id]
+  face_fill <- if (coded) colour_codes_3d(face_fill, inputs$id) else face_fill[inputs$id]
   styles <- slice_rows_3d(styles, representatives)
   styles$style_id <- seq_len(nrow(styles))
   for (name in intersect(c("colour", "fill", "border_colour", "halo_colour"), names(styles))) {
@@ -504,7 +506,11 @@ layer_partition_3d <- function(params) if (identical(params$occlusion, "overlay"
 
 # Whether each face of a face matrix has a fill: its own (`fill`, one per
 # face) or that of its first row.
-painted_faces_3d <- function(faces, data, fill = NULL) if (is.null(fill)) !is.na(data$fill[faces[, 1L]]) else !is.na(fill)
+painted_faces_3d <- function(faces, data, fill = NULL) {
+  if (is.null(fill)) return(!is.na(data$fill[faces[, 1L]]))
+  if (inherits(fill, "colour_codes_3d")) return(!is.na(fill$colours)[fill$index])
+  !is.na(fill)
+}
 
 vertex_identity_3d <- function(data, columns) {
   if (!nrow(data)) return(integer())

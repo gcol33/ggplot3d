@@ -455,28 +455,70 @@ Rcpp::IntegerVector corner_rows_cpp(Rcpp::List faces, Rcpp::IntegerMatrix edges)
   return out;
 }
 
-// The face code (see lattice_corners()) of each triangle of `faces` (one-based
-// rows) on the lattice of its block, from the lattice row and column of each
-// row and the columns of each block's lattice; NULL when a triangle is not a
-// lattice triangle or the codes of a block do not increase.
+// Lattices of triangles `faces` (one-based rows of n rows) whose rows lie at
+// lattice row i and column j (zero-based) of their block: the rows the
+// triangles use, increasing; per used row its point i * columns + j; per
+// block of used rows, in order, the rows and columns of its lattice (one
+// more than its largest i and j) and its vertex and cell counts; per
+// triangle its face code (see lattice_corners()). NULL unless the blocks
+// run in order over the used rows and over the triangles, points and codes
+// increase within a block, and every triangle is a lattice triangle of
+// rows of one block.
 // [[Rcpp::export(rng = false)]]
-SEXP lattice_codes_cpp(Rcpp::IntegerMatrix faces, Rcpp::IntegerVector block, Rcpp::IntegerVector i,
-                       Rcpp::IntegerVector j, Rcpp::IntegerVector columns) {
-  const int n = faces.nrow();
-  if (faces.ncol() != 3 || block.size() != n) Rcpp::stop("Invalid lattice faces.");
-  Rcpp::IntegerVector out(Rcpp::no_init(n));
-  for (int f = 0; f < n; ++f) {
-    const int r[3] = {faces(f, 0) - 1, faces(f, 1) - 1, faces(f, 2) - 1};
-    const int c = columns[block[f] - 1];
-    const int a = i[r[0]], b = j[r[0]];
-    int code;
-    if (i[r[1]] == a + 1 && j[r[1]] == b && i[r[2]] == a && j[r[2]] == b + 1) code = 2 * (a * (c - 1) + b);
-    else if (i[r[1]] == a && j[r[1]] == b + 1 && i[r[2]] == a - 1 && j[r[2]] == b + 1) code = 2 * ((a - 1) * (c - 1) + b) + 1;
-    else return R_NilValue;
-    if (b + 1 >= c || (f > 0 && block[f] == block[f - 1] && code <= out[f - 1])) return R_NilValue;
-    out[f] = code;
+SEXP lattice_layout_cpp(Rcpp::IntegerMatrix faces, Rcpp::IntegerVector block, Rcpp::IntegerVector i,
+                        Rcpp::IntegerVector j) {
+  const int n = block.size(), m = faces.nrow();
+  if (faces.ncol() != 3 || i.size() != n || j.size() != n) Rcpp::stop("Invalid lattice faces.");
+  std::vector<int> slot(n, -1);
+  for (R_xlen_t k = 0; k < static_cast<R_xlen_t>(m) * 3; ++k) {
+    const int r = faces[k];
+    if (r < 1 || r > n) Rcpp::stop("Invalid lattice faces.");
+    slot[r - 1] = 0;
   }
-  return out;
+  std::vector<int> used, blocks, rows, columns, vertex_count;
+  for (int r = 0; r < n; ++r) {
+    if (slot[r] < 0) continue;
+    if (i[r] == NA_INTEGER || j[r] == NA_INTEGER || i[r] < 0 || j[r] < 0) return R_NilValue;
+    if (blocks.empty() || block[r] != blocks.back()) {
+      if (!blocks.empty() && block[r] < blocks.back()) return R_NilValue;
+      blocks.push_back(block[r]); rows.push_back(0); columns.push_back(0); vertex_count.push_back(0);
+    }
+    slot[r] = static_cast<int>(blocks.size()) - 1;
+    rows.back() = std::max(rows.back(), i[r] + 1);
+    columns.back() = std::max(columns.back(), j[r] + 1);
+    ++vertex_count.back();
+    used.push_back(r);
+  }
+  const R_xlen_t nu = static_cast<R_xlen_t>(used.size());
+  Rcpp::IntegerVector point(Rcpp::no_init(nu)), used_rows(Rcpp::no_init(nu));
+  for (R_xlen_t k = 0; k < nu; ++k) {
+    const int r = used[k];
+    const double p = static_cast<double>(i[r]) * columns[slot[r]] + j[r];
+    if (p > INT_MAX || (k > 0 && slot[used[k - 1]] == slot[r] && p <= point[k - 1])) return R_NilValue;
+    point[k] = static_cast<int>(p);
+    used_rows[k] = r + 1;
+  }
+  Rcpp::IntegerVector code(Rcpp::no_init(m));
+  std::vector<int> cell_count(blocks.size(), 0);
+  for (int f = 0; f < m; ++f) {
+    const int r[3] = {faces(f, 0) - 1, faces(f, 1) - 1, faces(f, 2) - 1};
+    const int s = slot[r[0]];
+    if (slot[r[1]] != s || slot[r[2]] != s) return R_NilValue;
+    const bool same = f > 0 && slot[faces(f - 1, 0) - 1] == s;
+    if (f > 0 && block[r[0]] < block[faces(f - 1, 0) - 1]) return R_NilValue;
+    const int c = columns[s], a = i[r[0]], b = j[r[0]];
+    int value;
+    if (i[r[1]] == a + 1 && j[r[1]] == b && i[r[2]] == a && j[r[2]] == b + 1) value = 2 * (a * (c - 1) + b);
+    else if (i[r[1]] == a && j[r[1]] == b + 1 && i[r[2]] == a - 1 && j[r[2]] == b + 1) value = 2 * ((a - 1) * (c - 1) + b) + 1;
+    else return R_NilValue;
+    if (b + 1 >= c || (same && value <= code[f - 1])) return R_NilValue;
+    code[f] = value;
+    ++cell_count[s];
+  }
+  return Rcpp::List::create(Rcpp::Named("used") = used_rows, Rcpp::Named("point") = point,
+                            Rcpp::Named("rows") = Rcpp::wrap(rows), Rcpp::Named("columns") = Rcpp::wrap(columns),
+                            Rcpp::Named("vertex_count") = Rcpp::wrap(vertex_count),
+                            Rcpp::Named("cell_count") = Rcpp::wrap(cell_count), Rcpp::Named("code") = code);
 }
 
 // "" when the lattice tables are consistent with a packet of nv vertices
@@ -508,12 +550,17 @@ std::string lattice_check_cpp(Rcpp::List grids, Rcpp::List points, Rcpp::List ce
     for (R_xlen_t p = t.point_start[k]; p < t.point_start[k + 1]; ++p)
       if (t.point[p] < 0 || t.point[p] >= size || (p > t.point_start[k] && t.point[p] <= t.point[p - 1]))
         return "lattice points must increase within the lattice";
-    const LatticePoints found(t, k);
-    std::vector<char> used(static_cast<std::size_t>(t.vertex_count[k]), 0);
     const double cells_in = 2.0 * (t.rows[k] - 1) * (t.columns[k] - 1);
-    for (R_xlen_t c = t.cell_start[k]; c < t.cell_start[k + 1]; ++c) {
+    for (R_xlen_t c = t.cell_start[k]; c < t.cell_start[k + 1]; ++c)
       if (t.cell[c] < 0 || t.cell[c] >= cells_in || (c > t.cell_start[k] && t.cell[c] <= t.cell[c - 1]))
         return "lattice cells must increase within the lattice";
+    // Increasing points and cells that fill their ranges are every point and
+    // every cell of the lattice, so each cell has its corners and each point
+    // is a corner.
+    if (t.vertex_count[k] == size && t.cell_count[k] == cells_in) continue;
+    const LatticePoints found(t, k);
+    std::vector<char> used(static_cast<std::size_t>(t.vertex_count[k]), 0);
+    for (R_xlen_t c = t.cell_start[k]; c < t.cell_start[k + 1]; ++c) {
       int corner[3];
       lattice_corners(t.cell[c], t.columns[k], corner);
       for (int q : corner) {

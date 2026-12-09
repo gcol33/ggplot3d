@@ -2,13 +2,16 @@
 # ggplot2's own map() and a scales gradient palette (pal_gradient_n(), behind
 # scale_*_gradient(), gradient2(), gradientn() and viridis_c()) over an opaque
 # ramp is mapped here in one pass: the scale's own oob and rescale, the
-# palette's own interpolation in Lab, and lab_hex_cpp() for farver's Lab to
+# palette's own interpolation in Lab, and lab_codes_cpp() for farver's Lab to
 # sRGB encoding. Each value is mapped on its own, which is what map() does
 # for its distinct values.
-colour_scale_map_3d <- function(scale, x) {
+colour_scale_map_3d <- function(scale, x) colour_codes_values_3d(colour_scale_codes_3d(scale, x))
+
+# The colours colour_scale_map_3d() gives, as colour codes.
+colour_scale_codes_3d <- function(scale, x) {
   ramp <- gradient_ramp_3d(scale)
-  if (is.null(ramp)) return(scale$map(x))
-  ramp_map_3d(scale, ramp, x, scale$get_limits())
+  if (is.null(ramp)) return(as_colour_codes_3d(scale$map(x)))
+  ramp_codes_3d(scale, ramp, x, scale$get_limits())
 }
 
 # A scale whose map() is ramp_map_3d() when gradient_ramp_3d() recognises it.
@@ -18,13 +21,20 @@ native_colour_scale_3d <- function(scale) {
   ggplot2::ggproto(NULL, scale, map = function(self, x, limits = self$get_limits()) ramp_map_3d(self, ramp, x, limits))
 }
 
-ramp_map_3d <- function(scale, ramp, x, limits) {
+ramp_map_3d <- function(scale, ramp, x, limits) colour_codes_values_3d(ramp_codes_3d(scale, ramp, x, limits))
+
+# Values without a colour take the ramp's missing-value colour, else the
+# scale's na.value.
+ramp_codes_3d <- function(scale, ramp, x, limits) {
   x <- scale$rescale(scale$oob(x, range = limits), limits)
   if (!is.null(ramp$values)) x <- stats::approxfun(ramp$values, seq(0, 1, length.out = length(ramp$values)))(x)
-  out <- lab_hex_cpp(ramp$l(x), ramp$a(x), ramp$b(x), farver_d65_3d())
-  out[is.na(out)] <- ramp$na_colour
-  if (anyNA(out)) out[is.na(out)] <- scale$na.value
-  out
+  codes <- lab_codes_cpp(ramp$l(x), ramp$a(x), ramp$b(x), farver_d65_3d())
+  missing <- is.na(codes$index)
+  if (any(missing)) {
+    codes$colours <- c(codes$colours, if (is.na(ramp$na_colour)) scale$na.value else ramp$na_colour)
+    codes$index[missing] <- length(codes$colours)
+  }
+  colour_codes_3d(codes$colours, codes$index)
 }
 
 # The Lab interpolation of a scale whose map() and palette are those of

@@ -93,53 +93,63 @@ const TransferSteps& transfer_steps() {
 
 const char hex_digits[] = "0123456789ABCDEF";
 
+// The sRGB bytes of a Lab colour packed as 0xRRGGBB, or -1 where a value is
+// not finite.
+inline std::int32_t lab_key(double l, double a, double b, double wx, double wy, double wz,
+                            const TransferSteps& steps) {
+  if (!(R_finite(l) && R_finite(a) && R_finite(b))) return -1;
+  l = l < 0.0 ? 0.0 : (l > 100.0 ? 100.0 : l);
+  double y = (l + 16.0) / 116.0;
+  double x = a / 500.0 + y;
+  double z = y - b / 200.0;
+  const double x3 = x * x * x, y3 = y * y * y, z3 = z * z * z;
+  x = ((x3 > 0.008856) ? x3 : ((x - 16.0 / 116.0) / 7.787)) * wx;
+  y = ((y3 > 0.008856) ? y3 : ((y - 16.0 / 116.0) / 7.787)) * wy;
+  z = ((z3 > 0.008856) ? z3 : ((z - 16.0 / 116.0) / 7.787)) * wz;
+  if (!(R_finite(x) && R_finite(y) && R_finite(z))) return -1;
+  x = x / 100.0; y = y / 100.0; z = z / 100.0;
+  const double r = x * 3.2404542 + y * -1.5371385 + z * -0.4985314;
+  const double g = x * -0.9692660 + y * 1.8760108 + z * 0.0415560;
+  const double bl = x * 0.0556434 + y * -0.2040259 + z * 1.0572252;
+  return (steps.byte(r) << 16) | (steps.byte(g) << 8) | steps.byte(bl);
+}
+
+SEXP key_hex(std::int32_t key) {
+  char buffer[8] = "#000000";
+  for (int k = 0; k < 3; ++k) {
+    const int channel = (key >> (16 - 8 * k)) & 255;
+    buffer[1 + 2 * k] = hex_digits[channel >> 4];
+    buffer[2 + 2 * k] = hex_digits[channel & 15];
+  }
+  return Rf_mkChar(buffer);
+}
+
 }  // namespace
 
-// Colours of Lab rows (l, a, b) as "#RRGGBB", NA where a value is not finite;
-// `white` is the reference white (X, Y, Z) as farver takes it.
+// Colours of Lab rows (l, a, b) as distinct "#RRGGBB" colours, in order of
+// first occurrence, and per row the one-based position of its colour among
+// them, NA where a value is not finite; `white` is the reference white
+// (X, Y, Z) as farver takes it.
 // [[Rcpp::export(rng = false)]]
-Rcpp::CharacterVector lab_hex_cpp(Rcpp::NumericVector l, Rcpp::NumericVector a, Rcpp::NumericVector b,
-                                  Rcpp::NumericVector white) {
+Rcpp::List lab_codes_cpp(Rcpp::NumericVector l, Rcpp::NumericVector a, Rcpp::NumericVector b,
+                         Rcpp::NumericVector white) {
   const R_xlen_t n = l.size();
   if (a.size() != n || b.size() != n || white.size() != 3) Rcpp::stop("Invalid Lab inputs.");
   const TransferSteps& steps = transfer_steps();
   const double wx = white[0], wy = white[1], wz = white[2];
-  Rcpp::CharacterVector out(n);
-  std::unordered_map<std::uint32_t, SEXP> seen;
-  char buffer[8] = "#000000";
+  Rcpp::IntegerVector index(Rcpp::no_init(n));
+  std::unordered_map<std::int32_t, int> seen;
+  std::vector<std::int32_t> keys;
   for (R_xlen_t i = 0; i < n; ++i) {
-    double li = l[i];
-    const double ai = a[i], bi = b[i];
-    if (!(R_finite(li) && R_finite(ai) && R_finite(bi))) { out[i] = NA_STRING; continue; }
-    li = li < 0.0 ? 0.0 : (li > 100.0 ? 100.0 : li);
-    double y = (li + 16.0) / 116.0;
-    double x = ai / 500.0 + y;
-    double z = y - bi / 200.0;
-    const double x3 = x * x * x, y3 = y * y * y, z3 = z * z * z;
-    x = ((x3 > 0.008856) ? x3 : ((x - 16.0 / 116.0) / 7.787)) * wx;
-    y = ((y3 > 0.008856) ? y3 : ((y - 16.0 / 116.0) / 7.787)) * wy;
-    z = ((z3 > 0.008856) ? z3 : ((z - 16.0 / 116.0) / 7.787)) * wz;
-    if (!(R_finite(x) && R_finite(y) && R_finite(z))) { out[i] = NA_STRING; continue; }
-    x = x / 100.0; y = y / 100.0; z = z / 100.0;
-    const double r = x * 3.2404542 + y * -1.5371385 + z * -0.4985314;
-    const double g = x * -0.9692660 + y * 1.8760108 + z * 0.0415560;
-    const double bl = x * 0.0556434 + y * -0.2040259 + z * 1.0572252;
-    const int channel[3] = {steps.byte(r), steps.byte(g), steps.byte(bl)};
-    const std::uint32_t key = (static_cast<std::uint32_t>(channel[0]) << 16) | (channel[1] << 8) | channel[2];
-    auto it = seen.find(key);
-    if (it == seen.end()) {
-      for (int k = 0; k < 3; ++k) {
-        buffer[1 + 2 * k] = hex_digits[channel[k] >> 4];
-        buffer[2 + 2 * k] = hex_digits[channel[k] & 15];
-      }
-      SEXP code = Rf_mkChar(buffer);
-      out[i] = code;
-      seen.emplace(key, code);
-    } else {
-      out[i] = it->second;
-    }
+    const std::int32_t key = lab_key(l[i], a[i], b[i], wx, wy, wz, steps);
+    if (key < 0) { index[i] = NA_INTEGER; continue; }
+    auto it = seen.emplace(key, static_cast<int>(keys.size()) + 1);
+    if (it.second) keys.push_back(key);
+    index[i] = it.first->second;
   }
-  return out;
+  Rcpp::CharacterVector colours(keys.size());
+  for (std::size_t k = 0; k < keys.size(); ++k) SET_STRING_ELT(colours, k, key_hex(keys[k]));
+  return Rcpp::List::create(Rcpp::Named("colours") = colours, Rcpp::Named("index") = index);
 }
 
 // The sRGB byte of linear values r through the step table and through the

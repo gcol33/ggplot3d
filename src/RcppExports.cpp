@@ -10,16 +10,16 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
-// lab_hex_cpp
-Rcpp::CharacterVector lab_hex_cpp(Rcpp::NumericVector l, Rcpp::NumericVector a, Rcpp::NumericVector b, Rcpp::NumericVector white);
-RcppExport SEXP _ggplot3d_lab_hex_cpp(SEXP lSEXP, SEXP aSEXP, SEXP bSEXP, SEXP whiteSEXP) {
+// lab_codes_cpp
+Rcpp::List lab_codes_cpp(Rcpp::NumericVector l, Rcpp::NumericVector a, Rcpp::NumericVector b, Rcpp::NumericVector white);
+RcppExport SEXP _ggplot3d_lab_codes_cpp(SEXP lSEXP, SEXP aSEXP, SEXP bSEXP, SEXP whiteSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type l(lSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type a(aSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type b(bSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type white(whiteSEXP);
-    rcpp_result_gen = Rcpp::wrap(lab_hex_cpp(l, a, b, white));
+    rcpp_result_gen = Rcpp::wrap(lab_codes_cpp(l, a, b, white));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -450,17 +450,16 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// lattice_codes_cpp
-SEXP lattice_codes_cpp(Rcpp::IntegerMatrix faces, Rcpp::IntegerVector block, Rcpp::IntegerVector i, Rcpp::IntegerVector j, Rcpp::IntegerVector columns);
-RcppExport SEXP _ggplot3d_lattice_codes_cpp(SEXP facesSEXP, SEXP blockSEXP, SEXP iSEXP, SEXP jSEXP, SEXP columnsSEXP) {
+// lattice_layout_cpp
+SEXP lattice_layout_cpp(Rcpp::IntegerMatrix faces, Rcpp::IntegerVector block, Rcpp::IntegerVector i, Rcpp::IntegerVector j);
+RcppExport SEXP _ggplot3d_lattice_layout_cpp(SEXP facesSEXP, SEXP blockSEXP, SEXP iSEXP, SEXP jSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type faces(facesSEXP);
     Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type block(blockSEXP);
     Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type i(iSEXP);
     Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type j(jSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type columns(columnsSEXP);
-    rcpp_result_gen = Rcpp::wrap(lattice_codes_cpp(faces, block, i, j, columns));
+    rcpp_result_gen = Rcpp::wrap(lattice_layout_cpp(faces, block, i, j));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1464,7 +1463,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_ggplot3d_lab_hex_cpp", (DL_FUNC) &_ggplot3d_lab_hex_cpp, 4},
+    {"_ggplot3d_lab_codes_cpp", (DL_FUNC) &_ggplot3d_lab_codes_cpp, 4},
     {"_ggplot3d_srgb_bytes_cpp", (DL_FUNC) &_ggplot3d_srgb_bytes_cpp, 1},
     {"_ggplot3d_srgb_steps_cpp", (DL_FUNC) &_ggplot3d_srgb_steps_cpp, 0},
     {"_ggplot3d_scene_compile_cpp", (DL_FUNC) &_ggplot3d_scene_compile_cpp, 3},
@@ -1496,7 +1495,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggplot3d_normalise_column_cpp", (DL_FUNC) &_ggplot3d_normalise_column_cpp, 4},
     {"_ggplot3d_face_means_cpp", (DL_FUNC) &_ggplot3d_face_means_cpp, 2},
     {"_ggplot3d_corner_rows_cpp", (DL_FUNC) &_ggplot3d_corner_rows_cpp, 2},
-    {"_ggplot3d_lattice_codes_cpp", (DL_FUNC) &_ggplot3d_lattice_codes_cpp, 5},
+    {"_ggplot3d_lattice_layout_cpp", (DL_FUNC) &_ggplot3d_lattice_layout_cpp, 4},
     {"_ggplot3d_lattice_check_cpp", (DL_FUNC) &_ggplot3d_lattice_check_cpp, 6},
     {"_ggplot3d_lattice_expand_cpp", (DL_FUNC) &_ggplot3d_lattice_expand_cpp, 4},
     {"_ggplot3d_finite_range_cpp", (DL_FUNC) &_ggplot3d_finite_range_cpp, 1},

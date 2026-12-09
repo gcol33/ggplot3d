@@ -66,13 +66,13 @@ scene_lattice_optional_schemas <- function() {
 face_normal_columns_3d <- c("normal_x", "normal_y", "normal_z")
 face_fill_columns_3d <- c("red", "green", "blue", "alpha")
 
-# Face fill columns for colours `fill`, NA for faces without fill. Alpha is
-# included where some fill is translucent and `alpha` is TRUE.
+# Face fill columns for colours `fill` (or colour codes), NA for faces without
+# fill. Alpha is included where some fill is translucent and `alpha` is TRUE.
 face_fill_table_3d <- function(fill, alpha = TRUE) {
-  codes <- value_codes_3d(fill)
-  given <- !is.na(codes$values)
-  rgba <- matrix(NA_real_, 4L, length(codes$values))
-  if (any(given)) rgba[, given] <- grDevices::col2rgb(codes$values[given], alpha = TRUE) / 255
+  codes <- as_colour_codes_3d(fill)
+  given <- !is.na(codes$colours)
+  rgba <- matrix(NA_real_, 4L, length(codes$colours))
+  if (any(given)) rgba[, given] <- grDevices::col2rgb(codes$colours[given], alpha = TRUE) / 255
   channel <- function(k) rgba[k, codes$index]
   out <- list(red = channel(1L), green = channel(2L), blue = channel(3L))
   if (alpha && any(rgba[4L, given] < 1)) out$alpha <- channel(4L)

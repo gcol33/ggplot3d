@@ -375,12 +375,21 @@ view_path_3d <- function(path, fps, params, viewport, bounds) {
 view_furniture_tags_3d <- function(frame, furniture, materials) {
   panes <- frame$panes()
   names(panes) <- vapply(panes, `[[`, character(1), "name")
-  tags <- lapply(seq_len(materials$n), function(i) {
-    tag <- if (i <= length(furniture$tags)) furniture$tags[[i]]
+  tags <- lapply(seq_len(materials$n), function(i) if (i <= length(furniture$tags)) furniture$tags[[i]])
+  # The normals of all tags on one pane are worked out together, row by row.
+  owner <- rep(seq_along(tags), lengths(lapply(tags, `[[`, "panes")))
+  pane <- unlist(lapply(tags, function(tag) as.character(tag$panes)))
+  at <- matrix(as.double(unlist(lapply(tags[owner], `[[`, "at"))), ncol = 3L, byrow = TRUE)
+  normals <- matrix(NA_real_, length(owner), 3L)
+  for (name in unique(pane)) {
+    rows <- which(pane == name)
+    normals[rows, ] <- pane_normals_3d(frame, panes[[name]], at[rows, , drop = FALSE], furniture$camera)
+  }
+  rows <- split(seq_along(owner), factor(owner, seq_along(tags)))
+  tags <- lapply(seq_along(tags), function(i) {
+    tag <- tags[[i]]
     if (is.null(tag)) return(NULL)
-    at <- matrix(tag$at, 1L)
-    normals <- lapply(tag$panes, function(name) unname(pane_normals_3d(frame, panes[[name]], at, furniture$camera)[1L, ]))
-    list(type = tag$type, panes = as.list(tag$panes), normals = normals)
+    list(type = tag$type, panes = as.list(tag$panes), normals = lapply(rows[[i]], function(r) normals[r, ]))
   })
   if (!all(vapply(tags, is.null, logical(1)))) materials$columns$frame <- view_material_field_3d(tags, materials$n)
   materials

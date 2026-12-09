@@ -100,6 +100,18 @@ value_codes_3d <- function(x) {
   list(values = values, index = match(x, values))
 }
 
+# Colours as codes: distinct colours `colours` (NA for no colour) and per
+# element the one-based position `index` of its colour among them.
+colour_codes_3d <- function(colours, index) structure(list(colours = colours, index = index), class = "colour_codes_3d")
+
+as_colour_codes_3d <- function(x) {
+  if (inherits(x, "colour_codes_3d")) return(x)
+  codes <- value_codes_3d(x)
+  colour_codes_3d(codes$values, codes$index)
+}
+
+colour_codes_values_3d <- function(codes) codes$colours[codes$index]
+
 # Whether every element equals the first, as match() compares: NA equals NA,
 # NaN only NaN.
 constant_column_3d <- function(x) {
