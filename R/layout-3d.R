@@ -17,17 +17,16 @@ Layout3D <- ggplot2::ggproto("Layout3D", ggplot2::Layout,
       self$provisional_z <- !scales$has_scale("z")
     }
     for (d in data) {
-      match_id <- match(d$PANEL, layout$PANEL)
       if (stock) {
         for (axis in c("x", "y")) {
           panel_scales <- self[[paste0("panel_scales_", axis)]]
           if (is.null(panel_scales)) next
           vars <- intersect(panel_scales[[1L]]$aesthetics, names(d))
-          if (length(vars)) scale_apply_3d(d, vars, "train", layout[[paste0("SCALE_", toupper(axis))]][match_id], panel_scales)
+          if (length(vars)) scale_apply_3d(d, vars, "train", row_scale_ids_3d(d, layout, axis), panel_scales)
         }
       }
-      ids <- layout$SCALE_Z[match_id]
-      single <- length(ids) && all(ids == ids[1L])
+      ids <- row_scale_ids_3d(d, layout, "z")
+      single <- length(ids) == 1L || (length(ids) && all(ids == ids[1L]))
       for (i in unique(ids)) {
         scale <- self$panel_scales_z[[i]]
         for (column in intersect(scale$aesthetics, names(d))) {
@@ -41,12 +40,11 @@ Layout3D <- ggplot2::ggproto("Layout3D", ggplot2::Layout,
   map_position = function(self, data) {
     layout <- self$layout
     lapply(data, function(d) {
-      match_id <- match(d$PANEL, layout$PANEL)
       for (axis in c("x", "y", "z")) {
         panel_scales <- self[[paste0("panel_scales_", axis)]]
         vars <- if (axis == "z") intersect(z_aesthetics, names(d)) else intersect(panel_scales[[1L]]$aesthetics, names(d))
         if (!length(vars) || !length(panel_scales)) next
-        mapped <- scale_apply_3d(d, vars, "map", layout[[paste0("SCALE_", toupper(axis))]][match_id], panel_scales)
+        mapped <- scale_apply_3d(d, vars, "map", row_scale_ids_3d(d, layout, axis), panel_scales)
         if (!is.null(mapped)) d[vars] <- mapped
       }
       d
@@ -298,11 +296,22 @@ stock_position_scale_3d <- function(scale) {
     identical(body(scale$range$train), body(scales::ContinuousRange$public_methods$train))
 }
 
+# The position scale of each row of `data` for `axis`: its panel's SCALE_X,
+# SCALE_Y or SCALE_Z, or one id for every row when all panels share it.
+row_scale_ids_3d <- function(data, layout, axis) {
+  ids <- layout[[paste0("SCALE_", toupper(axis))]]
+  panel <- data$PANEL
+  if (length(ids) && all(ids == ids[1L]) && is.factor(panel) && !anyNA(panel) &&
+      all(levels(panel) %in% as.character(layout$PANEL))) return(ids[1L])
+  ids <- ids[match(panel, layout$PANEL)]
+  if (anyNA(ids)) stop("Rows without a panel scale.", call. = FALSE)
+  ids
+}
+
 scale_apply_3d <- function(data, vars, method, scale_id, scales) {
   if (!length(vars) || !nrow(data)) return(NULL)
-  if (anyNA(scale_id)) stop("Rows without a panel scale.", call. = FALSE)
   first <- scale_id[1L]
-  if (all(scale_id == first)) {
+  if (length(scale_id) == 1L || all(scale_id == first)) {
     return(lapply(vars, function(var) {
       for (i in setdiff(seq_along(scales), first)) scales[[i]][[method]](data[[var]][0L])
       position_scale_apply_3d(scales[[first]], method, data[[var]])

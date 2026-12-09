@@ -361,12 +361,16 @@ surface_normals_cpp <- function(i, j, x, y, z) {
     .Call(`_ggplot3d_surface_normals_cpp`, i, j, x, y, z)
 }
 
-surface_vertex_faces_cpp <- function(block, vertex, columns) {
-    .Call(`_ggplot3d_surface_vertex_faces_cpp`, block, vertex, columns)
+surface_vertex_grid_cpp <- function(i, j, x, y, z, max_edge) {
+    .Call(`_ggplot3d_surface_vertex_grid_cpp`, i, j, x, y, z, max_edge)
 }
 
-vertex_face_columns_cpp <- function(triangles, vertex, n) {
-    .Call(`_ggplot3d_vertex_face_columns_cpp`, triangles, vertex, n)
+lattice_check_unique_cpp <- function(i, j) {
+    invisible(.Call(`_ggplot3d_lattice_check_unique_cpp`, i, j))
+}
+
+surface_vertex_faces_cpp <- function(block, vertex, columns) {
+    .Call(`_ggplot3d_surface_vertex_faces_cpp`, block, vertex, columns)
 }
 
 sweep_frames_cpp <- function(xyz, closed, hint) {

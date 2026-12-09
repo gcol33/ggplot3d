@@ -117,7 +117,11 @@ stat_surface_3d <- function(mapping = NULL, data = NULL, geom = GeomSurface3D,
 }
 
 surface_lattice_3d <- function(data) {
-  list(i = match(data$x, sort(unique(data$x))), j = match(data$y, sort(unique(data$y))))
+  axis <- function(x) {
+    codes <- value_codes_cpp(as.double(x))
+    match(codes$values, sort(codes$values))[codes$index]
+  }
+  list(i = axis(data$x), j = axis(data$y))
 }
 
 # Two triangles per grid cell whose four corners have finite z, cells in order
@@ -127,9 +131,7 @@ lattice_triangles_3d <- function(lattice, z) {
 }
 
 surface_triangles_3d <- function(data, method, max_edge, lattice = surface_lattice_3d(data)) {
-  index <- order(lattice$i, lattice$j, method = "radix")
-  a <- head(index, -1L); b <- tail(index, -1L)
-  if (any(lattice$i[a] == lattice$i[b] & lattice$j[a] == lattice$j[b])) stop("Surface x/y coordinates must be unique within each group.", call. = FALSE)
+  check_lattice_unique_3d(lattice)
   if (method == "grid") {
     triangles <- lattice_triangles_3d(lattice, data$z)
   } else {
@@ -152,22 +154,28 @@ surface_face_columns_3d <- c(".face1", ".face1_2", ".face1_3", ".face2", ".face2
 
 surface_vertex_rows_3d <- function(data) !is.null(data[[".face1"]])
 
-# One row per grid point used by a triangle, in grid order (x, then y), with
-# .vertex ids numbered from 1 per group in that order and the face columns
-# above, so that ids do not depend on the order of the input rows. Normals
-# and lattice coordinates come from the whole grid, so points next to a
-# missing height keep their normals.
-surface_vertex_table_3d <- function(data, triangles, lattice = surface_lattice_3d(data)) {
-  data <- surface_normals_3d(data, lattice)
-  data <- lattice_columns_3d(data, lattice$i - 1L, lattice$j - 1L)
-  used <- which(tabulate(triangles, nrow(data)) > 0L)
-  used <- used[order(lattice$i[used], lattice$j[used], method = "radix")]
-  vertex <- integer(nrow(data)); vertex[used] <- seq_along(used)
+check_lattice_unique_3d <- function(lattice) {
+  tryCatch(lattice_check_unique_cpp(as.integer(lattice$i), as.integer(lattice$j)),
+    error = function(e) stop(conditionMessage(e), call. = FALSE))
+}
+
+# One row per grid point used by a grid triangle with no edge longer than
+# max_edge, in grid order (x, then y), with .vertex ids numbered from 1 per
+# group in that order and the face columns above, so that ids do not depend
+# on the order of the input rows. Normals come from the whole grid, so points
+# next to a missing height keep their normals.
+surface_vertex_table_3d <- function(data, lattice, max_edge) {
+  grid <- tryCatch(surface_vertex_grid_cpp(as.integer(lattice$i), as.integer(lattice$j),
+      as.double(data$x), as.double(data$y), as.double(data$z), as.double(max_edge)),
+    error = function(e) stop(conditionMessage(e), call. = FALSE))
+  used <- grid$rows
+  if (!length(used)) return(data.frame())
   out <- lapply(data, `[`, used)
-  out <- structure(out, class = "data.frame", row.names = .set_row_names(length(used)))
+  out[c("nx", "ny", "nz")] <- grid$normals
+  out <- lattice_columns_3d(out, lattice$i[used] - 1L, lattice$j[used] - 1L)
   out$.vertex <- seq_along(used)
-  out[surface_face_columns_3d] <- vertex_face_columns_cpp(triangles, vertex, length(used))
-  out
+  out[surface_face_columns_3d] <- grid$faces
+  structure(out, class = "data.frame", row.names = .set_row_names(length(used)))
 }
 
 # Triangles of surface vertex rows as rows of `data`, three per face, ordered
@@ -232,9 +240,9 @@ StatSurface3D <- ggplot2::ggproto("StatSurface3D", ggplot2::Stat,
   compute_group = function(data, scales, method = "grid", max_edge = Inf, shading = "flat") {
     if (any(vapply(scales[c("x", "y", "z")], function(s) s$is_discrete(), logical(1)))) stop("Surfaces require continuous x/y/z scales.", call. = FALSE)
     lattice <- surface_lattice_3d(data)
+    if (method == "grid") return(surface_vertex_table_3d(data, lattice, max_edge))
     triangles <- surface_triangles_3d(data, method, max_edge, lattice)
     if (!length(triangles)) return(data.frame())
-    if (method == "grid") return(surface_vertex_table_3d(data, triangles, lattice))
     surface_corner_table_3d(data, triangles, seq_len(nrow(triangles)), shading)
   }
 )
