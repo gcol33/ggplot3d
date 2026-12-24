@@ -273,3 +273,18 @@ test_that("surface vertex faces are found alike from dense and sparse vertex and
   expect_error(surface_vertex_faces_cpp(c(block, 1L), c(rows$.vertex, rows$.vertex[1L]), lapply(columns, function(v) c(v, NA))),
     "unique .vertex ids")
 })
+
+test_that("surface, contour, isosurface and hull layers without coord_3d() name the missing coordinate system", {
+  s <- expand.grid(x = 1:4, y = 1:4); s$z <- s$x + s$y
+  v <- expand.grid(x = 1:4, y = 1:4, z = 1:4); v$value <- v$x + v$y + v$z
+  flat <- ggplot2::ggplot(s, ggplot2::aes(x, y, z = z)); volume <- ggplot2::ggplot(v, ggplot2::aes(x, y, z = z, value = value))
+  plots <- list(flat + geom_surface_3d(), flat + geom_contour_3d(), volume + geom_isosurface_3d(levels = 7),
+    volume + geom_hull_3d())
+  for (p in plots) {
+    expect_no_warning(built <- ggplot2::ggplot_build(p))
+    expect_gt(nrow(built$data[[1L]]), 0L)
+    expect_error(ggplot2::ggplotGrob(p), "require coord_3d()", fixed = TRUE)
+  }
+  expect_warning(ggplot2::ggplot_build(ggplot2::ggplot(transform(s, z = letters[x]), ggplot2::aes(x, y, z = z)) +
+    geom_surface_3d() + coord_3d()), "continuous x/y/z scales")
+})

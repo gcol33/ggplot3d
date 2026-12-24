@@ -1,11 +1,6 @@
 utils::globalVariables(c("geometry_delaunay_cpp", "geometry_delaunay3_cpp", "geometry_alpha_shape_cpp", "geometry_rbf_cpp",
   "geometry_point_normals_cpp", "geometry_poisson_cpp"))
 
-stats_continuous_3d <- function(scales, what) {
-  if (any(vapply(scales[c("x", "y", "z")], function(s) !is.null(s) && s$is_discrete(), logical(1))))
-    stop(what, " require continuous position scales.", call. = FALSE)
-}
-
 # Rows of data as the corners of triangles (one row of indices per triangle).
 stats_triangle_rows_3d <- function(data, triangles) {
   rows <- as.vector(t(triangles))

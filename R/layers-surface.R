@@ -238,7 +238,7 @@ StatSurface3D <- ggplot2::ggproto("StatSurface3D", ggplot2::Stat,
     out
   },
   compute_group = function(data, scales, method = "grid", max_edge = Inf, shading = "flat") {
-    if (any(vapply(scales[c("x", "y", "z")], function(s) s$is_discrete(), logical(1)))) stop("Surfaces require continuous x/y/z scales.", call. = FALSE)
+    stats_continuous_3d(scales, message = "Surfaces require continuous x/y/z scales.")
     lattice <- surface_lattice_3d(data)
     if (method == "grid") return(surface_vertex_table_3d(data, lattice, max_edge))
     triangles <- surface_triangles_3d(data, method, max_edge, lattice)

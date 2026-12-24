@@ -43,7 +43,7 @@ StatContour3D <- ggplot2::ggproto("StatContour3D", ggplot2::Stat,
   },
   compute_group = function(data, scales, breaks = NULL, bins = NULL, binwidth = NULL,
                             plane = "surface", filled = FALSE, method = "grid", max_edge = Inf) {
-    if (any(vapply(scales[c("x", "y", "z")], function(s) s$is_discrete(), logical(1)))) stop("Contours require continuous position scales.", call. = FALSE)
+    stats_continuous_3d(scales, "Contours")
     method <- match.arg(method, c("grid", "delaunay"))
     if (filled && !is.null(data$value)) stop("Filled contours follow z; the value aesthetic applies to contour lines.", call. = FALSE)
     triangles <- contour_triangles_3d(data, method, max_edge)

@@ -92,6 +92,14 @@ stats_scale_3d <- function(scales, axis) {
     y = ggplot2::scale_y_continuous(), z = scale_z_continuous())
 }
 
+# Stops when a trained x, y or z scale is discrete. A position scale that is
+# absent, as z is without coord_3d(), passes: the layer then stops at draw
+# time with the message that names the missing coordinate system.
+stats_continuous_3d <- function(scales, what, message = paste(what, "require continuous position scales.")) {
+  if (any(vapply(scales[c("x", "y", "z")], function(s) !is.null(s) && s$is_discrete(), logical(1))))
+    stop(message, call. = FALSE)
+}
+
 StatGeometry3D <- ggplot2::ggproto("StatGeometry3D", ggplot2::Stat,
   dropped_aes = c(".source", "value", "weight")
 )

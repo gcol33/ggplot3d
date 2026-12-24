@@ -8,7 +8,7 @@ StatIsosurface3D <- ggplot2::ggproto("StatIsosurface3D", StatGeometry3D,
   },
   compute_group = function(data, scales, levels = NULL, caps = FALSE, method = "cubes", simplify = NULL, clip = NULL,
                            shading = "flat") {
-    if (any(vapply(scales[c("x", "y", "z")], function(s) s$is_discrete(), logical(1)))) stop("Isosurfaces require continuous position scales.", call. = FALSE)
+    stats_continuous_3d(scales, "Isosurfaces")
     out <- stats_field_3d(data, levels, caps, method, simplify = simplify, clip = clip)
     if (is.numeric(data$fill) && length(out$x)) {
       grid <- data
@@ -185,7 +185,7 @@ StatSlice3D <- ggplot2::ggproto("StatSlice3D", StatGeometry3D,
   },
   default_aes = ggplot2::aes(fill = ggplot2::after_stat(value)),
   compute_group = function(data, scales, xslice = NULL, yslice = NULL, zslice = NULL, slice = NULL, n = NULL) {
-    if (any(vapply(scales[c("x", "y", "z")], function(s) s$is_discrete(), logical(1)))) stop("Slices require continuous position scales.", call. = FALSE)
+    stats_continuous_3d(scales, "Slices")
     slice_field_3d(stats_scalar_grid_3d(data), xslice, yslice, zslice, slice, n)
   }
 )
@@ -210,7 +210,7 @@ StatSliceContour3D <- ggplot2::ggproto("StatSliceContour3D", StatSlice3D,
   default_aes = ggplot2::aes(colour = ggplot2::after_stat(level)),
   compute_group = function(data, scales, xslice = NULL, yslice = NULL, zslice = NULL, slice = NULL, n = NULL,
                            breaks = NULL, bins = NULL, binwidth = NULL) {
-    if (any(vapply(scales[c("x", "y", "z")], function(s) s$is_discrete(), logical(1)))) stop("Slices require continuous position scales.", call. = FALSE)
+    stats_continuous_3d(scales, "Slices")
     slice_contours_3d(slice_field_3d(stats_scalar_grid_3d(data), xslice, yslice, zslice, slice, n), breaks, bins, binwidth, scales)
   }
 )
@@ -267,7 +267,7 @@ StatHull3D <- ggplot2::ggproto("StatHull3D", StatGeometry3D,
     params
   },
   compute_group = function(data, scales, space = "data") {
-    if (any(vapply(scales[c("x", "y", "z")], function(s) s$is_discrete(), logical(1)))) stop("Hulls require continuous position scales.", call. = FALSE)
+    stats_continuous_3d(scales, "Hulls")
     if (match.arg(space, c("data", "ilr")) == "ilr") {
       composition <- composition_space_3d(data)
       data <- data[composition$rows, , drop = FALSE]
