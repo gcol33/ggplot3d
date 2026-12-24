@@ -33,12 +33,18 @@ viewer_browser <- function(widgets, width = 800, height = 600) {
     close = function() { session$close(); unlink(dir, recursive = TRUE) })
 }
 
+# Seconds a browser command may take. chromote gives up after 10 seconds,
+# which a software-rendered WebGL page on a busy machine can exceed.
+viewer_command_timeout <- 60
+
 viewer_browser_session <- function(width = 800, height = 600) {
   unavailable <- function(e) testthat::skip(paste("Headless Chrome cannot start:", conditionMessage(e)))
-  tryCatch(chromote::ChromoteSession$new(width = width, height = height),
+  session <- tryCatch(chromote::ChromoteSession$new(width = width, height = height),
     error_stop_port_search = unavailable,
     system_command_error = unavailable,
     error_no_available_port = unavailable)
+  session$default_timeout <- viewer_command_timeout
+  session
 }
 
 # Pointer coordinates of every pickable pixel of a widget, on a grid.

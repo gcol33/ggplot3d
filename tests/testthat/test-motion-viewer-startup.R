@@ -23,6 +23,8 @@ test_that("viewer startup returns working sessions and propagates other errors",
   }), .package = "chromote")
   expect_identical(viewer_browser_session(640, 360), session)
   expect_equal(session$size, c(640, 360))
+  expect_identical(session$default_timeout, viewer_command_timeout)
+  expect_gt(viewer_command_timeout, 10)
   local_mocked_bindings(ChromoteSession = list(new = function(...) {
     stop("Unexpected protocol error")
   }), .package = "chromote")
