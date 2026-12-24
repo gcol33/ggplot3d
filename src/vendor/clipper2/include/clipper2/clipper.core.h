@@ -12,6 +12,11 @@
 
 #include "clipper2/clipper.version.h"
 #include <cstdint>
+#include <cstdlib>
+#include <exception>
+#include <iterator>
+#include <limits>
+#include <utility>
 #include <vector>
 #include <string>
 #ifndef CLIPPER2_NO_IOSTREAM

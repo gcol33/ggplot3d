@@ -1575,7 +1575,9 @@ static const R_CallMethodDef CallEntries[] = {
     {NULL, NULL, 0}
 };
 
+void ggplot3d_force_symbols(DllInfo* dll);
 RcppExport void R_init_ggplot3d(DllInfo *dll) {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
+    ggplot3d_force_symbols(dll);
 }
