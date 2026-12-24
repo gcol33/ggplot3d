@@ -68,10 +68,13 @@ to the surface.
 cut <- sdf_box(size = c(1.6, 1.6, 1.6), radius = 0.1) - sdf_sphere(radius = 1)
 blob <- sdf_blend(sdf_sphere(c(-0.5, 0, 0), 0.6), sdf_sphere(c(0.5, 0, 0), 0.6), k = 0.2)
 cut
-ggplot2::ggplot() +
+p <- ggplot2::ggplot() +
   geom_isofunction_3d(fun = sdf_shell(blob, 0.1) & sdf_plane(c(0, 1, 0)), n = 20) +
   ggplot2::xlim(-1.3, 1.3) + ggplot2::ylim(-1, 1) +
   scale_z_continuous(limits = c(-1, 1)) + coord_3d()
+\donttest{
+p
+}
 }
 \references{
 Quilez, I. Smooth minimum. iquilezles.org/articles/smin

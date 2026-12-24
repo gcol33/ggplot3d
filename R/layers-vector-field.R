@@ -180,9 +180,12 @@ vector_layer_3d <- function(mapping, data, stat, position, extra, scale, normali
 #' @examples
 #' d <- expand.grid(x = -1:1, y = -1:1, z = 0:1)
 #' d$u <- -d$y; d$v <- d$x; d$w <- 0.5
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, u = u, v = v, w = w,
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, u = u, v = v, w = w,
 #'                                fill = ggplot2::after_stat(norm))) +
 #'   geom_quiver_3d(scale = 0.4) + coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 geom_quiver_3d <- function(mapping = NULL, data = NULL, stat = "identity", position = "identity", ...,
                            scale = 1, normalise = FALSE, pivot = "tail", head = "cone", shaft = "line",

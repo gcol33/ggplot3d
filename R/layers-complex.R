@@ -125,8 +125,11 @@ StatRiemannSphere3D <- ggplot2::ggproto("StatRiemannSphere3D",StatGeometry3D,
 #'   Poelke and Polthier (2009). Lifted domain coloring.
 #'   <https://diglib.eg.org/handle/10.1111/v28i3pp0735-0742>
 #' @examples
-#' ggplot2::ggplot()+stat_riemann_sphere_3d(fun=function(z) (z-1)/(z^2+1),n=24)+
+#' p <- ggplot2::ggplot()+stat_riemann_sphere_3d(fun=function(z) (z-1)/(z^2+1),n=24)+
 #'   coord_3d(backend=backend_3d("raster"),axes=character(),panes=character(),box="none")
+#' \donttest{
+#' p
+#' }
 #' @export
 stat_riemann_sphere_3d <- function(mapping=NULL,data=NULL,geom=GeomStatsSurface3D,position="identity",...,
                                    fun,n=60L,contours=TRUE,transform=NULL,na.rm=FALSE,show.legend=NA,inherit.aes=TRUE) {
@@ -176,8 +179,9 @@ StatRiemannSurface3D <- ggplot2::ggproto("StatRiemannSurface3D",StatGeometry3D,
 #' @references Poelke and Polthier (2009). Lifted domain coloring.
 #'   <https://diglib.eg.org/handle/10.1111/v28i3pp0735-0742>.
 #' @examples
-#' ggplot2::ggplot()+stat_riemann_surface_3d(fun_inverse=function(w) w^3,sheets=3,n=20)+coord_3d()
+#' p <- ggplot2::ggplot()+stat_riemann_surface_3d(fun_inverse=function(w) w^3,sheets=3,n=20)+coord_3d()
 #' \donttest{
+#' p
 #' ggplot2::ggplot() +
 #'   stat_riemann_surface_3d(fun_inverse=exp,sheets=2,domain="cartesian",
 #'     u=c(-1,1),n=20) + coord_3d()

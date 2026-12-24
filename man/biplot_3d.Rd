@@ -60,8 +60,9 @@ group regions. Like all text it is drawn over the scene.
 }
 \examples{
 fit <- stats::prcomp(iris[1:4], scale. = TRUE)
-ggplot2::ggplot() + biplot_3d(fit, loading_scale = 2) + coord_3d()
+p <- ggplot2::ggplot() + biplot_3d(fit, loading_scale = 2) + coord_3d()
 \donttest{
+p
 groups <- stats::setNames(iris$Species, rownames(iris))
 ggplot2::ggplot() + biplot_3d(fit, groups = groups,
   region = "ellipsoid", loading_scale = 2) + coord_3d()

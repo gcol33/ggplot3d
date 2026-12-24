@@ -40,10 +40,11 @@ Data-space lighting illuminates the opaque sphere and its day/night boundary.
 }
 \examples{
 route <- data.frame(lon = c(-74, 140), lat = c(41, 36), height = 0.02)
-ggplot2::ggplot(route, ggplot2::aes(lon, lat, z = height)) +
+p <- ggplot2::ggplot(route, ggplot2::aes(lon, lat, z = height)) +
   geom_path_3d(colour = "#B54532", linewidth = 1) +
   coord_globe_3d(centre = c(-150, 35), graticule = c(60, 30), inner = FALSE)
 \donttest{
+p
 ggplot2::ggplot(route, ggplot2::aes(lon, lat, z = height)) +
   geom_path_3d(colour = "#B54532", linewidth = 1) +
   coord_globe_3d(centre = c(-150, 35))

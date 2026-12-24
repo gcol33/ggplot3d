@@ -87,8 +87,11 @@ the residuals of the surface that is shown.
 set.seed(1)
 d <- data.frame(x = runif(40), y = runif(40))
 d$z <- with(d, x + 2 * y + rnorm(40, sd = 0.2))
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_smooth_3d(method = "lm", se = FALSE, n = 6, alpha = 0.6) +
   geom_residual_3d(ggplot2::aes(colour = ggplot2::after_stat(factor(sign))), method = "lm") +
   geom_point_3d() + coord_3d()
+\donttest{
+p
+}
 }

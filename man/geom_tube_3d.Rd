@@ -119,9 +119,10 @@ Millimetre sizes need the Euclidean coordinates of \code{\link[=coord_3d]{coord_
 t <- seq(0, 4 * pi, length.out = 60)
 helix <- data.frame(x = cos(t), y = sin(t), z = t / 4, t = t)
 coarse <- helix[seq(1, 60, by = 3), ]
-ggplot2::ggplot(coarse, ggplot2::aes(x, y, z = z, fill = t)) +
+p <- ggplot2::ggplot(coarse, ggplot2::aes(x, y, z = z, fill = t)) +
   geom_tube_3d(radius = 0.12) + coord_3d()
 \donttest{
+p
 ggplot2::ggplot(helix, ggplot2::aes(x, y, z = z, fill = t)) +
   geom_tube_3d(radius = 0.12) + coord_3d()
 knot <-data.frame(u = seq(0, 2 * pi, length.out = 13)[-13])

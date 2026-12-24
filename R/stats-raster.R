@@ -116,11 +116,12 @@ register_geom_3d(GeomSpatRaster3D, emit_stats_surface_3d, parameters = surface_p
 #' @examples
 #' if (requireNamespace("terra", quietly = TRUE)) {
 #'   r <- terra::rast(volcano[nrow(volcano):1, ], extent = terra::ext(0, 610, 0, 870))
-#'   ggplot2::ggplot() + geom_spatraster_3d(data = r, maxcell = 150) +
+#'   p <- ggplot2::ggplot() + geom_spatraster_3d(data = r, maxcell = 150) +
 #'     ggplot2::scale_fill_viridis_c() + coord_3d(aspect = c(610, 870, 300))
 #' }
 #' \donttest{
 #' if (requireNamespace("terra", quietly = TRUE)) {
+#'   print(p)
 #'   ggplot2::ggplot() + geom_spatraster_3d(data = r, maxcell = 2000) +
 #'     ggplot2::scale_fill_viridis_c() + coord_3d(aspect = c(610, 870, 300))
 #' }

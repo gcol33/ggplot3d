@@ -150,11 +150,14 @@ if (requireNamespace("igraph", quietly = TRUE)) {
   couplings <- data.frame(from = 1:12, to = 1:12, layer = "a", layer_end = "b")
   d <- rbind(layers, couplings)
   m <- ggplot2::aes(from = from, to = to, layer = layer, layer_end = layer_end)
-  ggplot2::ggplot(d, m) +
+  p <- ggplot2::ggplot(d, m) +
     stat_layers_3d(what = "planes", fill = "grey85", alpha = 0.4) +
     stat_layers_3d(ggplot2::aes(colour = ggplot2::after_stat(interlayer))) +
     stat_layers_3d(what = "nodes", size = 1.5) +
     coord_3d()
+}
+\donttest{
+if (requireNamespace("igraph", quietly = TRUE)) p
 }
 }
 \references{

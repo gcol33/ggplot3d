@@ -354,9 +354,10 @@ check_slices_3d <- function(xslice, yslice, zslice, slice) {
 #' d <- expand.grid(x = seq(-1, 1, length.out = 12),
 #'                  y = seq(-1, 1, length.out = 12), z = seq(-1, 1, length.out = 12))
 #' d$value <- with(d, exp(-(x^2 + 2 * y^2 + z^2)))
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
+#' first <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
 #'   geom_slice_3d() + coord_3d()
 #' \donttest{
+#' first
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
 #'   stat_slice_3d(slice = sdf_plane(c(1, -1, 1)), n = 30) + coord_3d()
 #' set.seed(1)
@@ -410,9 +411,12 @@ geom_density_slice_3d <- geom_from_stat_3d("stat_density_slice_3d")
 #' d <- expand.grid(x = seq(-1, 1, length.out = 12),
 #'                  y = seq(-1, 1, length.out = 12), z = seq(-1, 1, length.out = 12))
 #' d$value <- with(d, exp(-(x^2 + 2 * y^2 + z^2)))
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
 #'   geom_slice_3d(zslice = 0) + geom_slice_contour_3d(zslice = 0, bins = 6, colour = "white") +
 #'   coord_3d()
+#' \donttest{
+#' p
+#' }
 stat_slice_contour_3d <- function(mapping = NULL, data = NULL, geom = ggplot2::GeomPath,
                                   position = "identity", ..., xslice = NULL, yslice = NULL, zslice = NULL,
                                   slice = NULL, n = NULL, bins = NULL, binwidth = NULL, breaks = NULL,

@@ -65,8 +65,9 @@ ordination_groups_3d <- function(sites, groups) {
 #' @return A list of layers to add to a ggplot with coord_3d().
 #' @examples
 #' fit <- stats::prcomp(iris[1:4], scale. = TRUE)
-#' ggplot2::ggplot() + biplot_3d(fit, loading_scale = 2) + coord_3d()
+#' p <- ggplot2::ggplot() + biplot_3d(fit, loading_scale = 2) + coord_3d()
 #' \donttest{
+#' p
 #' groups <- stats::setNames(iris$Species, rownames(iris))
 #' ggplot2::ggplot() + biplot_3d(fit, groups = groups,
 #'   region = "ellipsoid", loading_scale = 2) + coord_3d()

@@ -121,9 +121,12 @@ reference_intercepts_3d <- c(x = "xintercept", y = "yintercept", z = "zintercept
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d()
 #'
 #' # A vertical line through the origin and a line along x at y = 1, z = 0
-#' p + geom_refline_3d(xintercept = 0, yintercept = 0, colour = "red") +
+#' shown <- p + geom_refline_3d(xintercept = 0, yintercept = 0, colour = "red") +
 #'   geom_refline_3d(yintercept = 1, zintercept = 0, linetype = 2) +
 #'   coord_3d()
+#' \donttest{
+#' shown
+#' }
 #'
 #' \donttest{
 #' # The diagonal through the centre of the data, and the first principal axis

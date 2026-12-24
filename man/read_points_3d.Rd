@@ -55,9 +55,12 @@ set.seed(1)
 u <- runif(400, 0, 2 * pi); v <- acos(runif(400, -1, 1))
 writeLines(paste(cos(u) * sin(v), sin(u) * sin(v), cos(v)), path)
 pts <- read_points_3d(path)
-ggplot2::ggplot(pts, ggplot2::aes(x, y, z = z, colour = z)) +
+p <- ggplot2::ggplot(pts, ggplot2::aes(x, y, z = z, colour = z)) +
   ggplot2::geom_point() +
   coord_3d()
+\donttest{
+p
+}
 }
 \references{
 LAS Specification 1.4 (ASPRS), maintained at

@@ -116,9 +116,12 @@ StatStreamline3D <- ggplot2::ggproto("StatStreamline3D", StatGeometry3D,
 #' d <- expand.grid(x = seq(-1, 1, length.out = 5),
 #'                  y = seq(-1, 1, length.out = 5), z = c(-1, 1))
 #' d$u <- -d$y; d$v <- d$x; d$w <- 0.15
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, u = u, v = v, w = w,
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, u = u, v = v, w = w,
 #'                                colour = ggplot2::after_stat(norm))) +
 #'   stat_streamline_3d(seeds = rbind(c(0.6, 0, -0.8)), max_steps = 80) + coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 stat_streamline_3d <- function(mapping = NULL, data = NULL, geom = c("path", "tube"), position = "identity", ...,
                                 seeds = NULL, n = 6L, step = 0.05, method = c("rk4", "rk45"),

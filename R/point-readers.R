@@ -48,9 +48,12 @@
 #' u <- runif(400, 0, 2 * pi); v <- acos(runif(400, -1, 1))
 #' writeLines(paste(cos(u) * sin(v), sin(u) * sin(v), cos(v)), path)
 #' pts <- read_points_3d(path)
-#' ggplot2::ggplot(pts, ggplot2::aes(x, y, z = z, colour = z)) +
+#' p <- ggplot2::ggplot(pts, ggplot2::aes(x, y, z = z, colour = z)) +
 #'   ggplot2::geom_point() +
 #'   coord_3d()
+#' \donttest{
+#' p
+#' }
 read_points_3d <- function(path) {
   points <- reader_dispatch_3d(path, point_readers_3d, "point cloud")
   rownames(points) <- NULL

@@ -173,8 +173,11 @@ scale-transformed units.}
 \examples{
 p <- ggplot2::ggplot(iris, ggplot2::aes(Sepal.Length, Sepal.Width,
   z = Petal.Length, fill = Species))
-p + geom_point_3d(ggplot2::aes(colour = Species)) +
+first <- p + geom_point_3d(ggplot2::aes(colour = Species)) +
   stat_ellipsoid_3d(alpha = 0.3) + coord_3d()
+\donttest{
+first
+}
 
 \donttest{
 # The smallest ellipsoid around each species.

@@ -226,7 +226,10 @@ StatGravityLattice3D <- ggplot2::ggproto("StatGravityLattice3D",StatGeometry3D,
 #'   (sqrt(1-sum rs_i/r_i) for several masses), the rate of a static clock
 #'   relative to one far from the mass.
 #' @examples
-#' ggplot2::ggplot()+stat_gravity_lattice_3d(rs=.3,breaks=4,n=8)+coord_3d()
+#' p <- ggplot2::ggplot()+stat_gravity_lattice_3d(rs=.3,breaks=4,n=8)+coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 stat_gravity_lattice_3d <- function(mapping=NULL,data=NULL,geom=NULL,position="identity",...,
                                     rs=.3,extent=1,breaks=5L,n=16L,what=c("lines","nodes"),

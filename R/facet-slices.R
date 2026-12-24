@@ -128,11 +128,12 @@ FacetSlices3D <- ggplot2::ggproto("FacetSlices3D", ggplot2::FacetNull,
 #' @examples
 #' d <- data.frame(year = rep(c(2000, 2010, 2020), each = 150),
 #'   x = rnorm(450, mean = rep(c(0, 0.5, 1), each = 150)))
-#' ggplot2::ggplot(d, ggplot2::aes(x)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x)) +
 #'   ggplot2::geom_density(fill = "steelblue", alpha = 0.6) +
 #'   facet_slices_3d(~year) +
 #'   coord_3d(up = "y", azimuth = 30, elevation = 20)
 #' \donttest{
+#' p
 #' ggplot2::ggplot(d, ggplot2::aes(x)) +
 #'   ggplot2::geom_histogram(bins = 15, position = "identity", fill = "grey60") +
 #'   facet_slices_3d(~year, along = "z") +

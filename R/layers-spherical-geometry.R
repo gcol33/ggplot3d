@@ -299,9 +299,10 @@ register_geom_3d(GeomHopfFibre3D,emit_hopf_fibre_3d,positions=character(),
 #' <https://nilesjohnson.net/hopf-production.html>.
 #' @examples
 #' d <- data.frame(lon=c(0,120,240),lat=0,id=factor(1:3))
-#' ggplot2::ggplot(d,ggplot2::aes(lon=lon,lat=lat,fill=id))+
+#' p <- ggplot2::ggplot(d,ggplot2::aes(lon=lon,lat=lat,fill=id))+
 #'   stat_hopf_fibre_3d(n=16,sides=4)+coord_spherical_geometry_3d()
 #' \donttest{
+#' p
 #' d <- data.frame(lon=seq(0,300,by=60),lat=0,id=factor(1:6))
 #' ggplot2::ggplot(d,ggplot2::aes(lon=lon,lat=lat,fill=id))+
 #'   stat_hopf_fibre_3d(n=24)+coord_spherical_geometry_3d()

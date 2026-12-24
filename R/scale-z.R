@@ -19,8 +19,9 @@ as_z_scale <- function(scale, position) {
 #' d <- data.frame(x = 1:3, y = c(1, 2, 1), z = c(1, 10, 100))
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_point_3d() + coord_3d()
-#' p + scale_z_continuous(name = "Height")
+#' first <- p + scale_z_continuous(name = "Height")
 #' \donttest{
+#' first
 #' p + scale_z_log10()
 #' p + scale_z_sqrt()
 #' p + scale_z_reverse()

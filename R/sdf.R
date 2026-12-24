@@ -308,10 +308,13 @@ sdf_metaballs <- function(centres, radius = 1) {
 #' cut <- sdf_box(size = c(1.6, 1.6, 1.6), radius = 0.1) - sdf_sphere(radius = 1)
 #' blob <- sdf_blend(sdf_sphere(c(-0.5, 0, 0), 0.6), sdf_sphere(c(0.5, 0, 0), 0.6), k = 0.2)
 #' cut
-#' ggplot2::ggplot() +
+#' p <- ggplot2::ggplot() +
 #'   geom_isofunction_3d(fun = sdf_shell(blob, 0.1) & sdf_plane(c(0, 1, 0)), n = 20) +
 #'   ggplot2::xlim(-1.3, 1.3) + ggplot2::ylim(-1, 1) +
 #'   scale_z_continuous(limits = c(-1, 1)) + coord_3d()
+#' \donttest{
+#' p
+#' }
 sdf_blend <- function(a, b, k = 0.1, mode = c("union", "intersection", "difference")) {
   new_sdf_3d("blend", list(k = check_positive_3d(k, "k"), mode = match.arg(mode)), list(a, b))
 }

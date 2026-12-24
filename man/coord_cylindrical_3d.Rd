@@ -49,9 +49,10 @@ become arcs and bars become ring sectors with exact visibility.
 }
 \examples{
 d <- data.frame(month = 1:12, site = rep(c(1, 2), 6), value = c(3:8, 8:3))
-ggplot2::ggplot(d, ggplot2::aes(month, site, z = value)) +
+p <- ggplot2::ggplot(d, ggplot2::aes(month, site, z = value)) +
   geom_point_3d(size = 2) + coord_cylindrical_3d(elevation = 35, panes = "floor")
 \donttest{
+p
 ggplot2::ggplot(d, ggplot2::aes(month, site, z = value)) +
   geom_point_3d(size = 2) + coord_cylindrical_3d(elevation = 35)
 }

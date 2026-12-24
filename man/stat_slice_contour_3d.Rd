@@ -79,7 +79,10 @@ and \code{slice}.
 d <- expand.grid(x = seq(-1, 1, length.out = 12),
                  y = seq(-1, 1, length.out = 12), z = seq(-1, 1, length.out = 12))
 d$value <- with(d, exp(-(x^2 + 2 * y^2 + z^2)))
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
+p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
   geom_slice_3d(zslice = 0) + geom_slice_contour_3d(zslice = 0, bins = 6, colour = "white") +
   coord_3d()
+\donttest{
+p
+}
 }

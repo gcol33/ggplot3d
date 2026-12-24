@@ -57,8 +57,9 @@ set.seed(1)
 d <- expand.grid(x = 1:3, y = 1:2, rep = 1:10)
 d$z <- d$x + d$y + rnorm(nrow(d), sd = 0.5)
 p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z))
-p + stat_summary_3d() + coord_3d()
+first <- p + stat_summary_3d() + coord_3d()
 \donttest{
+first
 p + stat_summary_3d(geom = "errorbar", fun = median,
   fun.min = function(z) quantile(z, 0.25), fun.max = function(z) quantile(z, 0.75),
   width = 0.2) + coord_3d()

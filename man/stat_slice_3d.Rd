@@ -131,9 +131,10 @@ density.
 d <- expand.grid(x = seq(-1, 1, length.out = 12),
                  y = seq(-1, 1, length.out = 12), z = seq(-1, 1, length.out = 12))
 d$value <- with(d, exp(-(x^2 + 2 * y^2 + z^2)))
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
+first <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
   geom_slice_3d() + coord_3d()
 \donttest{
+first
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
   stat_slice_3d(slice = sdf_plane(c(1, -1, 1)), n = 30) + coord_3d()
 set.seed(1)

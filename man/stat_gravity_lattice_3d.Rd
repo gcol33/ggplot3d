@@ -66,5 +66,8 @@ static solution exists for two free masses. Mapping a time to frames of
 \code{\link[=animate_3d]{animate_3d()}} moves the masses.
 }
 \examples{
-ggplot2::ggplot()+stat_gravity_lattice_3d(rs=.3,breaks=4,n=8)+coord_3d()
+p <- ggplot2::ggplot()+stat_gravity_lattice_3d(rs=.3,breaks=4,n=8)+coord_3d()
+\donttest{
+p
+}
 }

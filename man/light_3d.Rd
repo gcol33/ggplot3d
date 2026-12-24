@@ -146,11 +146,12 @@ isoluminant or diverging palettes combine best with relief shading.
 light_3d(light_head_3d(), light_hemisphere_3d("lightblue", "brown"), ambient = 0.1)
 d <- expand.grid(x = seq(-2, 2, length.out = 25), y = seq(-2, 2, length.out = 25))
 d$z <- with(d, exp(-(x^2 + y^2)))
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = z)) +
+p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = z)) +
   geom_surface_3d(shading = "smooth", colour = NA) +
   ggplot2::scale_fill_distiller(palette = "Spectral") +
   coord_3d(light = light_3d(light_directional_3d(), mode = "lightness"))
 \donttest{
+p
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_surface_3d(fill = "grey85", shading = "smooth", colour = NA) +
   coord_3d(light = light_3d(preset = "studio"))

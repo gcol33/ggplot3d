@@ -728,10 +728,13 @@ render_panel_3d <- function(grob, resolution) {
 #' side <- ggplot2::ggplot(d, ggplot2::aes(x, z)) +
 #'   ggplot2::geom_point(colour = "grey40", size = 0.8) +
 #'   ggplot2::geom_smooth(method = "lm", formula = y ~ x, n = 20)
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   annotation_plot_3d(side, plane = "xz", at = Inf) +
 #'   geom_point_3d(colour = "steelblue") +
 #'   coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 annotation_plot_3d <- function(plot, plane = "xz", at = Inf, extent = NULL, backend = c("vector", "raster"),
                                resolution = 150, alpha = 1) {

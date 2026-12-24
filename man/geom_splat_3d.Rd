@@ -53,9 +53,10 @@ splats. Splats require an affine Cartesian frame and position scales.
 d <- expand.grid(x = seq(-1, 1, length.out = 6),
                  y = seq(-1, 1, length.out = 6))
 d$z <- with(d, 0.2 * cos(3 * x) * sin(3 * y))
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, colour = z)) +
+p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, colour = z)) +
   geom_splat_3d(size = 0.12) + coord_3d()
 \donttest{
+p
 d <- expand.grid(x = seq(-1, 1, length.out = 12),
                  y = seq(-1, 1, length.out = 12))
 d$z <- with(d, 0.2 * cos(3 * x) * sin(3 * y))

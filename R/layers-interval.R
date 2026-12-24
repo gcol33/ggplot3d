@@ -310,8 +310,9 @@ crossbar_gp_3d <- function(colour, linetype, linewidth) {
 #' d$z <- c(2, 3, 5, 4, 6, 5)
 #' d$se <- c(0.4, 0.6, 0.5, 0.8, 0.3, 0.7)
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, zmin = z - se, zmax = z + se))
-#' p + geom_errorbar_3d(width = 0.2) + geom_point_3d() + coord_3d()
+#' first <- p + geom_errorbar_3d(width = 0.2) + geom_point_3d() + coord_3d()
 #' \donttest{
+#' first
 #' p + geom_pointrange_3d(colour = "steelblue") + coord_3d()
 #' p + geom_crossbar_3d(width = 0.3, fill = "grey85", cap_plane = "cross") + coord_3d()
 #'
@@ -413,9 +414,10 @@ prepare_stem_3d <- function(out, data, plot, params) {
 #' @examples
 #' d <- expand.grid(x = 1:5, y = 1:3)
 #' d$z <- sin(d$x) * d$y
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, colour = z > 0)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, colour = z > 0)) +
 #'   geom_stem_3d() + coord_3d()
 #' \donttest{
+#' p
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_stem_3d(axis = "x", base = 0, shape = 21, fill = "white") + coord_3d()
 #' }
@@ -509,8 +511,9 @@ StatSummary3D <- ggplot2::ggproto("StatSummary3D", ggplot2::Stat,
 #' d <- expand.grid(x = 1:3, y = 1:2, rep = 1:10)
 #' d$z <- d$x + d$y + rnorm(nrow(d), sd = 0.5)
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z))
-#' p + stat_summary_3d() + coord_3d()
+#' first <- p + stat_summary_3d() + coord_3d()
 #' \donttest{
+#' first
 #' p + stat_summary_3d(geom = "errorbar", fun = median,
 #'   fun.min = function(z) quantile(z, 0.25), fun.max = function(z) quantile(z, 0.75),
 #'   width = 0.2) + coord_3d()

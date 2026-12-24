@@ -412,12 +412,13 @@ register_geom_3d(GeomGeodesicPath3D, emit_paths_3d,
 #'   coord_3d())
 #' m <- mesh_3d(unique(m[c("x", "y", "z", ".vertex")]),
 #'   data.frame(.face = m$.face, .corner = m$.corner, .vertex = m$.vertex))
-#' ggplot2::ggplot(m) +
+#' p <- ggplot2::ggplot(m) +
 #'   stat_geodesic_distance_3d(ggplot2::aes(fill = ggplot2::after_stat(distance)),
 #'     source = c(0, 0, 1)) +
 #'   stat_geodesic_path_3d(from = c(1, 0, 0), to = c(0, 0.6, 0.8), colour = "white") +
 #'   coord_3d()
 #' \donttest{
+#' p
 #' ggplot2::ggplot(m) +
 #'   stat_logmap_3d(ggplot2::aes(fill = ggplot2::after_stat(
 #'     (floor(4 * logmap_u) + floor(4 * logmap_v)) %% 2)),

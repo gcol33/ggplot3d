@@ -119,8 +119,9 @@ check_stat_inputs_3d <- function(stat, data, aes_params = list()) {
 #' d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(1, 2, 4),
 #'                 label = letters[1:3])
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z))
-#' p + geom_point_3d(size = 3) + coord_3d()
+#' shown <- p + geom_point_3d(size = 3) + coord_3d()
 #' \donttest{
+#' shown
 #' p + geom_path_3d() + coord_3d()
 #' cloud <-data.frame(x = rnorm(2000), y = rnorm(2000), z = rnorm(2000))
 #' ggplot2::ggplot(cloud, ggplot2::aes(x, y, z = z)) +

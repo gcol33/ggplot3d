@@ -44,8 +44,11 @@ sampled at projected triangle centroids and paint is constant per triangle.
 Increase n with the raster backend for detailed phase portraits.
 }
 \examples{
-ggplot2::ggplot()+stat_riemann_sphere_3d(fun=function(z) (z-1)/(z^2+1),n=24)+
+p <- ggplot2::ggplot()+stat_riemann_sphere_3d(fun=function(z) (z-1)/(z^2+1),n=24)+
   coord_3d(backend=backend_3d("raster"),axes=character(),panes=character(),box="none")
+\donttest{
+p
+}
 }
 \references{
 Wegert (2010). \url{https://arxiv.org/abs/1007.2295}.

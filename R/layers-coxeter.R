@@ -402,9 +402,10 @@ register_geom_3d(GeomCoxeter3D,emit_coxeter_3d,positions=character(),parameters=
 #' Kopczynski and Celinska-Kopczynska (2020).
 #' <https://arxiv.org/abs/2002.09533>.
 #' @examples
-#' ggplot2::ggplot()+stat_tiling_3d(schlafli=c(7,3),radius=2)+
+#' p <- ggplot2::ggplot()+stat_tiling_3d(schlafli=c(7,3),radius=2)+
 #'   coord_3d(axes=character(),panes=character(),box="none")
 #' \donttest{
+#' p
 #' ggplot2::ggplot()+stat_honeycomb_3d(schlafli=c(5,3,4),radius=1,what="faces")+
 #'   coord_3d(axes=character(),panes=character(),box="none")
 #' }

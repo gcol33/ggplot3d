@@ -233,11 +233,12 @@ light_colour_alias_3d <- function(colour, color, colour_given, color_given) {
 #' light_3d(light_head_3d(), light_hemisphere_3d("lightblue", "brown"), ambient = 0.1)
 #' d <- expand.grid(x = seq(-2, 2, length.out = 25), y = seq(-2, 2, length.out = 25))
 #' d$z <- with(d, exp(-(x^2 + y^2)))
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = z)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = z)) +
 #'   geom_surface_3d(shading = "smooth", colour = NA) +
 #'   ggplot2::scale_fill_distiller(palette = "Spectral") +
 #'   coord_3d(light = light_3d(light_directional_3d(), mode = "lightness"))
 #' \donttest{
+#' p
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_surface_3d(fill = "grey85", shading = "smooth", colour = NA) +
 #'   coord_3d(light = light_3d(preset = "studio"))
@@ -454,8 +455,9 @@ as_lights_3d <- function(light) {
 #' d <- expand.grid(x = seq(-1, 1, length.out = 12), y = seq(-1, 1, length.out = 12))
 #' d$z <- with(d, x^2 - y^2)
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z))
-#' p + geom_surface_3d(shading = "smooth", material = material_3d("shiny")) + coord_3d()
+#' first <- p + geom_surface_3d(shading = "smooth", material = material_3d("shiny")) + coord_3d()
 #' \donttest{
+#' first
 #' p + geom_surface_3d(fill = "grey60", colour = NA,
 #'                     material = material_3d(style = "gooch")) + coord_3d()
 #' p + geom_surface_3d(fill = "tomato", colour = NA,

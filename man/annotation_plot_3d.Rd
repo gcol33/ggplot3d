@@ -63,10 +63,13 @@ d$z <- d$x * d$y + rnorm(30, sd = 0.3)
 side <- ggplot2::ggplot(d, ggplot2::aes(x, z)) +
   ggplot2::geom_point(colour = "grey40", size = 0.8) +
   ggplot2::geom_smooth(method = "lm", formula = y ~ x, n = 20)
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   annotation_plot_3d(side, plane = "xz", at = Inf) +
   geom_point_3d(colour = "steelblue") +
   coord_3d()
+\donttest{
+p
+}
 }
 \references{
 Hunter (2007). Matplotlib: a 2D graphics environment.

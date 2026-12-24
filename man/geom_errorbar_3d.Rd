@@ -112,8 +112,9 @@ d <- expand.grid(x = 1:3, y = 1:2)
 d$z <- c(2, 3, 5, 4, 6, 5)
 d$se <- c(0.4, 0.6, 0.5, 0.8, 0.3, 0.7)
 p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, zmin = z - se, zmax = z + se))
-p + geom_errorbar_3d(width = 0.2) + geom_point_3d() + coord_3d()
+first <- p + geom_errorbar_3d(width = 0.2) + geom_point_3d() + coord_3d()
 \donttest{
+first
 p + geom_pointrange_3d(colour = "steelblue") + coord_3d()
 p + geom_crossbar_3d(width = 0.3, fill = "grey85", cap_plane = "cross") + coord_3d()
 

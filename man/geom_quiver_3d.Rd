@@ -81,7 +81,10 @@ through \code{after_stat()}. Zero-length vectors draw no geometry.
 \examples{
 d <- expand.grid(x = -1:1, y = -1:1, z = 0:1)
 d$u <- -d$y; d$v <- d$x; d$w <- 0.5
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, u = u, v = v, w = w,
+p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, u = u, v = v, w = w,
                                fill = ggplot2::after_stat(norm))) +
   geom_quiver_3d(scale = 0.4) + coord_3d()
+\donttest{
+p
+}
 }

@@ -55,9 +55,10 @@ longitude and latitude breaks is drawn on the rear half of the outer shell.
 \examples{
 g <- expand.grid(lon = seq(0, 300, by = 60), lat = c(-45, 0, 45))
 g$r <- 1 + 0.2 * cos(g$lat * pi / 90)
-ggplot2::ggplot(g, ggplot2::aes(lon, lat, z = r)) +
+p <- ggplot2::ggplot(g, ggplot2::aes(lon, lat, z = r)) +
   geom_point_3d() + coord_spherical_3d(elevation = 20)
 \donttest{
+p
 g <- expand.grid(lon = seq(0, 330, by = 30), lat = seq(-60, 60, by = 30))
 g$r <- 1 + 0.2 * cos(g$lat * pi / 90)
 ggplot2::ggplot(g, ggplot2::aes(lon, lat, z = r)) +
