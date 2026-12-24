@@ -113,7 +113,7 @@ A ggplot2 layer.
 \description{
 Divides the x, y and z ranges into \code{bins} equal intervals (or intervals of
 \code{binwidth} aligned to multiples of it) and counts observations, optionally
-weighted, in each occupied box. Computed variables are \code{count}, \code{density}
+weighted (a missing weight counts as zero), in each occupied box. Computed variables are \code{count}, \code{density}
 (count divided by the total and by the box volume) and \code{ncount} (count
 relative to the largest). Empty boxes are not returned, so they draw as
 empty space.

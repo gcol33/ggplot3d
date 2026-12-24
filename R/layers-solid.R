@@ -48,7 +48,7 @@ StatCount3D <- ggplot2::ggproto("StatCount3D", ggplot2::Stat,
     cells <- interaction(data$x, data$y, drop = TRUE)
     rows <- !duplicated(cells)
     out <- data[rows, , drop = FALSE]
-    sums <- rowsum(data$weight %or3d% rep(1, nrow(data)), as.integer(cells), reorder = FALSE)
+    sums <- rowsum(count_weights_3d(data), as.integer(cells), reorder = FALSE)
     out$count <- as.double(sums[match(as.character(as.integer(cells[rows])), rownames(sums)), 1L])
     out$prop <- out$count / sum(abs(out$count))
     out
@@ -60,6 +60,10 @@ StatCount3D <- ggplot2::ggproto("StatCount3D", ggplot2::Stat,
 #' @param width,depth Cell dimensions in transformed x/y units; defaults to 0.9 times spacing.
 #' @param base Baseline in original z units, overridden by zmin.
 #' @param shade Whether to apply lighting.
+#' @details `stat_count_3d()` and `geom_bar_3d()` count the rows of each x/y
+#'   combination, or sum their `weight`; a missing weight counts as zero. The
+#'   computed variables are `count` and `prop`, the count as a share of the
+#'   group's total.
 #' @return A ggplot2 layer. Columns accept z or zmax and optional zmin.
 #' @examples
 #' d <- expand.grid(x = 1:3, y = 1:3)

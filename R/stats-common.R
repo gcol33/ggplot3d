@@ -100,6 +100,15 @@ stats_continuous_3d <- function(scales, what, message = paste(what, "require con
     stop(message, call. = FALSE)
 }
 
+# The weights a counting stat sums: one per observation without a weight
+# aesthetic, and zero for a missing weight, as in ggplot2::stat_count() and
+# ggplot2::stat_bin().
+count_weights_3d <- function(data) {
+  weight <- data$weight %or3d% rep(1, nrow(data))
+  weight[is.na(weight)] <- 0
+  weight
+}
+
 StatGeometry3D <- ggplot2::ggproto("StatGeometry3D", ggplot2::Stat,
   dropped_aes = c(".source", "value", "weight")
 )

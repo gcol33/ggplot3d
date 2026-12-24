@@ -117,8 +117,7 @@ StatBin3D <- ggplot2::ggproto("StatBin3D", ggplot2::Stat,
     index <- vapply(seq_along(axes), function(a) findInterval(data[[axes[a]]], breaks[[a]], rightmost.closed = TRUE, all.inside = TRUE), integer(nrow(data)))
     index <- matrix(index, ncol = 3L)
     key <- paste(index[, 1L], index[, 2L], index[, 3L])
-    weight <- data$weight %or3d% rep(1, nrow(data))
-    count <- rowsum(weight, key, reorder = FALSE)[, 1L]
+    count <- rowsum(count_weights_3d(data), key, reorder = FALSE)[, 1L]
     cells <- index[match(names(count), key), , drop = FALSE]
     out <- data.frame(count = unname(count))
     for (a in seq_along(axes)) {
@@ -137,7 +136,7 @@ StatBin3D <- ggplot2::ggproto("StatBin3D", ggplot2::Stat,
 #'
 #' Divides the x, y and z ranges into `bins` equal intervals (or intervals of
 #' `binwidth` aligned to multiples of it) and counts observations, optionally
-#' weighted, in each occupied box. Computed variables are `count`, `density`
+#' weighted (a missing weight counts as zero), in each occupied box. Computed variables are `count`, `density`
 #' (count divided by the total and by the box volume) and `ncount` (count
 #' relative to the largest). Empty boxes are not returned, so they draw as
 #' empty space.

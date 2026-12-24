@@ -139,3 +139,16 @@ test_that("grouped hexagons stack along z on a shared lattice", {
   expect_error(ggplot2::ggplot_build(ggplot2::ggplot(d, ggplot2::aes(x, y)) +
     geom_hex_3d(bins = 5, position = position_stack_3d(axis = "x")) + coord_3d()), "along z only")
 })
+
+test_that("a missing weight counts as zero in lattice counts and box bins, as in ggplot2", {
+  d <- data.frame(x = c("a", "a", "a", "b", "b", "b"), y = "c", w = c(1, 2, 3, 4, 5, NA))
+  b <- bins_data(ggplot2::ggplot(d, ggplot2::aes(x, y, weight = w)) + stat_count_3d() + coord_3d())
+  expect_equal(b$count, c(6, 9))
+  expect_equal(b$prop, c(1, 1))
+  reference <- ggplot2::layer_data(ggplot2::ggplot(d, ggplot2::aes(x, weight = w)) + ggplot2::stat_count())
+  expect_equal(b$count, reference$count)
+  p <- data.frame(x = c(0, 0, 1, 1), y = c(0, 0, 1, 1), z = c(0, 0, 1, 1), w = c(2, 3, 4, NA))
+  b <- bins_data(ggplot2::ggplot(p, ggplot2::aes(x, y, z = z, weight = w)) + stat_bin_3d(bins = 2) + coord_3d())
+  expect_equal(b$count[order(b$x)], c(5, 4))
+  expect_false(anyNA(b[c("density", "ncount")]))
+})

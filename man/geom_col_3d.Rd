@@ -64,6 +64,12 @@ A ggplot2 layer. Columns accept z or zmax and optional zmin.
 \description{
 Columns and counts on an x/y lattice
 }
+\details{
+\code{stat_count_3d()} and \code{geom_bar_3d()} count the rows of each x/y
+combination, or sum their \code{weight}; a missing weight counts as zero. The
+computed variables are \code{count} and \code{prop}, the count as a share of the
+group's total.
+}
 \examples{
 d <- expand.grid(x = 1:3, y = 1:3)
 d$z <- seq_len(nrow(d)) - 4

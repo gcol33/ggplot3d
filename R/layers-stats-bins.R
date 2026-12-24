@@ -116,7 +116,6 @@ hex_lattice_3d <- function(data, scales, bins = 30L, binwidth = NULL) {
 # Summaries over a lattice --------------------------------------------------------
 
 bin_counts_3d <- function(lattice, weight, drop) {
-  weight[is.na(weight)] <- 0
   ok <- !is.na(lattice$id)
   if (!any(ok)) return(data.frame())
   sums <- rowsum(weight[ok], lattice$id[ok])
@@ -165,8 +164,7 @@ StatBin2d3D <- ggplot2::ggproto("StatBin2d3D", ggplot2::Stat,
   default_aes = ggplot2::aes(z = ggplot2::after_stat(count)),
   setup_params = function(data, params) check_no_input_z_3d(data, params, "stat_bin_2d_3d()"),
   compute_group = function(data, scales, bins = 30L, binwidth = NULL, breaks = NULL, boundary = NULL, drop = TRUE) {
-    bin_counts_3d(rect_lattice_3d(data, scales, bins, binwidth, breaks, boundary),
-      data$weight %or3d% rep(1, nrow(data)), drop)
+    bin_counts_3d(rect_lattice_3d(data, scales, bins, binwidth, breaks, boundary), count_weights_3d(data), drop)
   }
 )
 
@@ -183,7 +181,7 @@ StatBinHex3D <- ggplot2::ggproto("StatBinHex3D", ggplot2::Stat,
   default_aes = ggplot2::aes(z = ggplot2::after_stat(count)),
   setup_params = function(data, params) check_no_input_z_3d(data, params, "stat_bin_hex_3d()"),
   compute_group = function(data, scales, bins = 30L, binwidth = NULL, drop = TRUE) {
-    bin_counts_3d(hex_lattice_3d(data, scales, bins, binwidth), data$weight %or3d% rep(1, nrow(data)), drop)
+    bin_counts_3d(hex_lattice_3d(data, scales, bins, binwidth), count_weights_3d(data), drop)
   }
 )
 
