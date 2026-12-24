@@ -346,9 +346,10 @@ plot_backend_3d <- function(plot, backend) {
 #' @return A Coord3D ggproto object.
 #' @examples
 #' d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_point_3d(size = 3) + coord_3d(azimuth = -45, elevation = 25)
 #' \donttest{
+#' p
 #' d$site <- c("a", "a", "b")
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d() +
 #'   ggplot2::facet_wrap(~site) + coord_3d(z_scales = "free")
@@ -507,8 +508,9 @@ camera_presets_3d <- function() {
 #' @examples
 #' d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d()
-#' p + do.call(coord_3d, camera_3d("isometric"))
+#' shown <- p + do.call(coord_3d, camera_3d("isometric"))
 #' \donttest{
+#' shown
 #' p + do.call(coord_3d, c(camera_3d("cabinet"), list(panes = "floor")))
 #' }
 #' @export

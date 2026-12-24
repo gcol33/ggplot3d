@@ -27,9 +27,12 @@ GeomArc3D <- ggplot2::ggproto("GeomArc3D", ggplot2::Geom,
 #' @examples
 #' flows <- data.frame(x = 0, y = 0, xend = c(4, -3, 1), yend = c(1, 2, -4),
 #'   volume = c(3, 1, 2))
-#' ggplot2::ggplot(flows, ggplot2::aes(x, y, xend = xend, yend = yend)) +
+#' p <- ggplot2::ggplot(flows, ggplot2::aes(x, y, xend = xend, yend = yend)) +
 #'   geom_arc_3d(ggplot2::aes(colour = volume, linewidth = volume)) +
 #'   coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 geom_arc_3d <- function(mapping = NULL, data = NULL, stat = "identity", position = "identity", ...,
                         height = 0.25, n = 32L, arrow = NULL,

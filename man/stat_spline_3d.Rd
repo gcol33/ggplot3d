@@ -46,8 +46,11 @@ the end so that a path closes.
 }
 \examples{
 d <- data.frame(x = c(0, 1, 2, 3, 4), y = c(0, 1, 0, 1, 0), z = c(0, 1, 0, -1, 0))
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_point_3d() + stat_spline_3d(type = "natural") + coord_3d()
+\donttest{
+p
+}
 }
 \references{
 Yuksel, Schaefer and Keyser (2011). Parameterization and

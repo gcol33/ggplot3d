@@ -50,8 +50,9 @@
 #' p <- ggplot2::ggplot(block, ggplot2::aes(x, y, z = z)) +
 #'   geom_voxel_3d(fill = "grey80", colour = "grey20") +
 #'   coord_3d()
-#' p + facet_views_3d(c("front", "top"))
+#' shown <- p + facet_views_3d(c("front", "top"))
 #' \donttest{
+#' shown
 #' p + facet_views_3d()
 #' p + facet_views_3d(c("front", "top", "right", iso = "isometric"), layout = "third_angle")
 #' p + facet_views_3d(list(a = list(azimuth = -30), b = list(azimuth = 60, zoom = 0.8)))

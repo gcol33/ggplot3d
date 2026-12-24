@@ -310,8 +310,11 @@ register_geom_3d(GeomSweep3D, emit_sweep_3d, parameters = c(surface_parameters_3
 #' @examples
 #' vase <- data.frame(h = seq(0, 2, length.out = 30))
 #' vase$r <- 0.6 + 0.3 * sin(2.5 * vase$h) - 0.15 * vase$h
-#' ggplot2::ggplot(vase, ggplot2::aes(r = r, z = h, fill = h)) +
+#' p <- ggplot2::ggplot(vase, ggplot2::aes(r = r, z = h, fill = h)) +
 #'   geom_revolve_3d(n = 36) + coord_3d()
+#' \donttest{
+#' p
+#' }
 stat_revolve_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSurface3D, position = "identity", ...,
                             axis = c("z", "x", "y"), n = 48L, closed = FALSE, angle = c(0, 360), centre = c(0, 0),
                             na.rm = FALSE, show.legend = NA, inherit.aes = TRUE) {
@@ -348,8 +351,11 @@ geom_revolve_3d <- geom_from_stat_3d("stat_revolve_3d")
 #' @export
 #' @examples
 #' d <- data.frame(x = c(0, 1, 2, 3, 4), y = c(0, 1, 0, 1, 0), z = c(0, 1, 0, -1, 0))
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_point_3d() + stat_spline_3d(type = "natural") + coord_3d()
+#' \donttest{
+#' p
+#' }
 stat_spline_3d <- function(mapping = NULL, data = NULL, geom = ggplot2::GeomPath, position = "identity", ...,
                            n = 100L, type = c("catmull-rom", "bspline", "natural"), closed = FALSE,
                            na.rm = FALSE, show.legend = NA, inherit.aes = TRUE) {

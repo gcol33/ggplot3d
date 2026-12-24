@@ -36,9 +36,10 @@
 #' u <- runif(300, 0, 2 * pi); v <- runif(300, 0, 2 * pi)
 #' d <- data.frame(x = (1 + 0.4 * cos(v)) * cos(u), y = (1 + 0.4 * cos(v)) * sin(u),
 #'                 z = 0.4 * sin(v))
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_alpha_shape_3d(radius = 0.35, fill = "steelblue") + coord_3d()
 #' \donttest{
+#' p
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   stat_alpha_shape_3d(fill = "steelblue") + coord_3d()
 #' }
@@ -145,8 +146,11 @@ geom_alpha_shape_3d <- geom_from_stat_3d("stat_alpha_shape_3d")
 #' p <- matrix(rnorm(450), ncol = 3)
 #' p <- p / sqrt(rowSums(p^2))
 #' d <- data.frame(x = p[, 1], y = p[, 2], z = 0.6 * p[, 3])
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+#' shown <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   stat_implicit_fit_3d(n = 20, fill = "steelblue") + coord_3d()
+#' \donttest{
+#' shown
+#' }
 stat_implicit_fit_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSurface3D,
                                  position = "identity", ..., method = "rbf", n = 32L, k = 10L,
                                  smooth = 0, depth = 8L, screening = 4, samples_per_node = 1.5,

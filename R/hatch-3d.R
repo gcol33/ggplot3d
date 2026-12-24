@@ -44,8 +44,9 @@ utils::globalVariables("hatch_lines_cpp")
 #' d <- expand.grid(x = seq(-2, 2, length.out = 30), y = seq(-2, 2, length.out = 30))
 #' d$z <- with(d, exp(-(x^2 + y^2)))
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z))
-#' p + geom_surface_3d(fill = "white", colour = NA, hatch = hatch_3d(angle = 0)) + coord_3d()
+#' shown <- p + geom_surface_3d(fill = "white", colour = NA, hatch = hatch_3d(angle = 0)) + coord_3d()
 #' \donttest{
+#' shown
 #' p + geom_surface_3d(fill = "white", colour = NA, hatch = hatch_3d(space = "screen")) + coord_3d()
 #' }
 #' @export

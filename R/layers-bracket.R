@@ -42,10 +42,13 @@ GeomBracket3D <- ggplot2::ggproto("GeomBracket3D", ggplot2::Geom,
 #' @examples
 #' cols <- data.frame(x = 1:3, y = 1, z = c(4, 7, 5))
 #' pair <- data.frame(x = 1, xend = 2, y = 1, yend = 1, z = 7.5, label = "p = 0.01")
-#' ggplot2::ggplot(cols, ggplot2::aes(x, y, z = z)) +
+#' p <- ggplot2::ggplot(cols, ggplot2::aes(x, y, z = z)) +
 #'   geom_col_3d() +
 #'   geom_bracket_3d(ggplot2::aes(xend = xend, yend = yend, label = label), data = pair) +
 #'   coord_3d(clip_data = FALSE)
+#' \donttest{
+#' p
+#' }
 #'
 #' \donttest{
 #' box <- data.frame(x = 0, y = 0, z = 0, xend = 4, yend = 0, zend = 0, label = "4 m")

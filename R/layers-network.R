@@ -257,8 +257,9 @@ check_edge_params_3d <- function(shape, curvature, n, radius, sides, arrow) {
 #' @seealso [fortify.igraph()], [stat_layers_3d()]
 #' @examples
 #' d <- data.frame(x = 0, y = 0, z = 0, xend = 1, yend = 1, zend = 1)
-#' ggplot2::ggplot(d) + geom_edge_3d(shape = "arc", curvature = 0.8) + coord_3d()
+#' p <- ggplot2::ggplot(d) + geom_edge_3d(shape = "arc", curvature = 0.8) + coord_3d()
 #' \donttest{
+#' p
 #' if (requireNamespace("igraph", quietly = TRUE)) {
 #'   set.seed(2)
 #'   g <- igraph::sample_pa(40, directed = FALSE)
@@ -539,11 +540,14 @@ StatDendrogram3D <- ggplot2::ggproto("StatDendrogram3D", ggplot2::Stat,
 #' rows <- stats::hclust(stats::dist(m))
 #' d <- data.frame(car = factor(rep(rownames(m), ncol(m)), levels = rownames(m)[rows$order]),
 #'                 variable = rep(colnames(m), each = nrow(m)), value = as.vector(m))
-#' ggplot2::ggplot(d, ggplot2::aes(car, variable)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(car, variable)) +
 #'   ggplot2::geom_tile(ggplot2::aes(fill = value)) +
 #'   stat_dendrogram_3d(ggplot2::aes(colour = ggplot2::after_stat(cluster)), hclust = rows,
 #'     plane = "xz", height = c(0, 3), k = 3, linewidth = 0.6) +
 #'   coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 stat_dendrogram_3d <- function(mapping = NULL, data = NULL, geom = ggplot2::GeomSegment, position = "identity", ...,
                                hclust, plane = "xz", at = Inf, positions = NULL, height = NULL,

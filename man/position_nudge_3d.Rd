@@ -16,6 +16,9 @@ A ggplot2 position adjustment.
 Nudge all three position families
 }
 \examples{
-ggplot2::ggplot(data.frame(x = 1, y = 1, z = 1), ggplot2::aes(x, y, z = z)) +
+p <- ggplot2::ggplot(data.frame(x = 1, y = 1, z = 1), ggplot2::aes(x, y, z = z)) +
   geom_point_3d(position = position_nudge_3d(z = 0.5)) + coord_3d()
+\donttest{
+p
+}
 }

@@ -79,11 +79,12 @@ a corner of a cube, still meet there.
 \examples{
 torus <- function(u, v) list(x = (1 + 0.4 * cos(v)) * cos(u),
   y = (1 + 0.4 * cos(v)) * sin(u), z = 0.4 * sin(v))
-ggplot2::ggplot() +
+p <- ggplot2::ggplot() +
   geom_parametric_3d(fun = torus, n = c(48, 24), closed = TRUE, fill = "white",
     outline = outline_3d(linewidth = 0.8)) +
   coord_3d()
 \donttest{
+p
 cube <- expand.grid(x = 0:1, y = 0:1, z = 0:1)
 quads <- rbind(c(1, 3, 4, 2), c(5, 6, 8, 7), c(1, 2, 6, 5), c(3, 7, 8, 4),
   c(1, 5, 7, 3), c(2, 4, 8, 6))

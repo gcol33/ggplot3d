@@ -221,8 +221,11 @@ register_geom_3d(GeomProject3D,emit_projection_nd_3d,positions=character(),
 #' \doi{10.18637/jss.v040.i02}. Stella4D: <https://www.software3d.com/TutePaper4D.php>.
 #' @examples
 #' d <- expand.grid(x=c(-1,1),y=c(-1,1),z=c(-1,1),w=c(-1,1))
-#' ggplot2::ggplot(d,ggplot2::aes(x,y,z=z,w=w))+
+#' p <- ggplot2::ggplot(d,ggplot2::aes(x,y,z=z,w=w))+
 #'   stat_project_3d(rotation=rotate_4d("xw",.5),size=3)+coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 stat_project_3d <- function(mapping=NULL,data=NULL,geom="point",position="identity",...,basis=NULL,rotation=NULL,
                              dimensions=c("x","y","z","w"),projection=c("orthographic","perspective","stereographic"),eye=4,

@@ -109,8 +109,11 @@ infer_z_scale <- function(data) {
 #' @return A z position scale.
 #' @examples
 #' d <- data.frame(x = 1:3, y = c(1, 2, 1), z = 1:3)
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_point_3d() + zlim(0, 4) + coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 zlim <- function(...) {
   as_z_scale(ggplot2::xlim(...), "auto")

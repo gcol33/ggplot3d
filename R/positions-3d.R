@@ -236,8 +236,11 @@ PositionDodge3D <- ggplot2::ggproto("PositionDodge3D", Position3D,
 #' @examples
 #' d <- expand.grid(x = 1:3, y = 1:3, rep = 1:10)
 #' d$z <- d$x + d$y
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_point_3d(position = position_jitter_3d(seed = 1)) + coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 position_jitter_3d <- function(width = NULL, depth = NULL, height = NULL, seed = NA) {
   if (!is.null(seed) && !(length(seed) == 1L && (is.na(seed) || is.numeric(seed)))) {
@@ -273,8 +276,11 @@ PositionJitter3D <- ggplot2::ggproto("PositionJitter3D", Position3D,
 #' @param x,y,z Displacements in transformed coordinate units.
 #' @return A ggplot2 position adjustment.
 #' @examples
-#' ggplot2::ggplot(data.frame(x = 1, y = 1, z = 1), ggplot2::aes(x, y, z = z)) +
+#' p <- ggplot2::ggplot(data.frame(x = 1, y = 1, z = 1), ggplot2::aes(x, y, z = z)) +
 #'   geom_point_3d(position = position_nudge_3d(z = 0.5)) + coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 position_nudge_3d <- function(x = 0, y = 0, z = 0) {
   for (name in c("x", "y", "z")) {

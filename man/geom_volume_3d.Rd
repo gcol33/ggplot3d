@@ -72,9 +72,10 @@ a <- seq(-1, 1, length.out = 8)
 d <- expand.grid(x = a, y = a, z = a)
 d$v <- with(d, exp(-4 * (x^2 + y^2 + z^2)))
 p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = v))
-p + geom_volume_3d(opacity = c(0, 3), samples = 8) +
+shown <- p + geom_volume_3d(opacity = c(0, 3), samples = 8) +
   coord_3d(backend = backend_3d("raster", dpi = 24))
 \donttest{
+shown
 p + geom_volume_3d(opacity = c(0, 3), samples = 32) +
   coord_3d(backend = backend_3d("raster", dpi = 60))
 }

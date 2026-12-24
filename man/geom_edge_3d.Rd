@@ -78,8 +78,9 @@ and they are closed at both ends. The tube colour is the edge \code{colour}.
 }
 \examples{
 d <- data.frame(x = 0, y = 0, z = 0, xend = 1, yend = 1, zend = 1)
-ggplot2::ggplot(d) + geom_edge_3d(shape = "arc", curvature = 0.8) + coord_3d()
+p <- ggplot2::ggplot(d) + geom_edge_3d(shape = "arc", curvature = 0.8) + coord_3d()
 \donttest{
+p
 if (requireNamespace("igraph", quietly = TRUE)) {
   set.seed(2)
   g <- igraph::sample_pa(40, directed = FALSE)

@@ -65,9 +65,10 @@ default).
 \examples{
 d <- data.frame(x = c(1, 2, 3, 2), y = c(1, 3, 1, 2), z = c(1, 1, 1, 2.5),
                 r = c(0.4, 0.6, 0.5, 0.8), g = c("a", "b", "a", "b"))
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, radius = r, fill = g)) +
+p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, radius = r, fill = g)) +
   geom_sphere_3d() + coord_3d(aspect = "data")
 \donttest{
+p
 ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, z = qsec, fill = hp)) +
   geom_sphere_3d(radius = 2, radius.unit = "mm", detail = 1) + coord_3d()
 }

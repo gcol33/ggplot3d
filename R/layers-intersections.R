@@ -106,8 +106,11 @@ register_geom_3d(GeomIntersection3D,emit_paths_3d,
 #' @examples
 #' v <- data.frame(x=c(-1,1,0,0,0,0),y=c(-1,-1,1,-1,1,0),z=c(0,0,0,-1,-1,1))
 #' m <- mesh_3d(v,matrix(1:6,2,byrow=TRUE))
-#' ggplot2::ggplot(m) + geom_mesh_3d(fill="grey80") +
+#' p <- ggplot2::ggplot(m) + geom_mesh_3d(fill="grey80") +
 #'   stat_self_intersection_3d(colour="red",linewidth=1) + coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 stat_self_intersection_3d <- function(mapping=NULL,data=NULL,position="identity",...,
                                       tolerance=1e-9,na.rm=FALSE,show.legend=NA,inherit.aes=TRUE) {

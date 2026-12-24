@@ -73,6 +73,9 @@ axis values. Numeric aesthetics are averaged over each face.
 \examples{
 vase <- data.frame(h = seq(0, 2, length.out = 30))
 vase$r <- 0.6 + 0.3 * sin(2.5 * vase$h) - 0.15 * vase$h
-ggplot2::ggplot(vase, ggplot2::aes(r = r, z = h, fill = h)) +
+p <- ggplot2::ggplot(vase, ggplot2::aes(r = r, z = h, fill = h)) +
   geom_revolve_3d(n = 36) + coord_3d()
+\donttest{
+p
+}
 }

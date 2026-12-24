@@ -79,8 +79,11 @@ GeomDropline3D <- ggplot2::ggproto("GeomDropline3D", ggplot2::GeomSegment,
 #' @return A ggplot2 layer.
 #' @examples
 #' d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_dropline_3d() + geom_point_3d() + coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 geom_dropline_3d <- function(mapping = NULL, data = NULL, stat = "identity", position = "identity", ...,
                              onto = "zmin", na.rm = FALSE, show.legend = NA, inherit.aes = TRUE) {

@@ -27,6 +27,9 @@ the same amount, so segments and columns keep their shape.
 \examples{
 d <- expand.grid(x = 1:3, y = 1:3, rep = 1:10)
 d$z <- d$x + d$y
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_point_3d(position = position_jitter_3d(seed = 1)) + coord_3d()
+\donttest{
+p
+}
 }

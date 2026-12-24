@@ -197,8 +197,11 @@ geom_polygon_3d <- function(mapping = NULL, data = NULL, stat = "identity", posi
 #' @return A ggplot2 layer adapted to the 3D scene.
 #' @examples
 #' d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   layer_3d(ggplot2::geom_point(size = 3)) + coord_3d()
+#' \donttest{
+#' p
+#' }
 #' @export
 layer_3d <- function(layer, mapping = NULL, ..., occlusion = "depth", shade = FALSE, hidden = "hide") {
   entry <- find_emitter_3d(layer$geom)

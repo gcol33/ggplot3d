@@ -148,11 +148,14 @@ m <- as.matrix(scale(mtcars[1:12, c("mpg", "hp", "wt", "qsec", "disp")]))
 rows <- stats::hclust(stats::dist(m))
 d <- data.frame(car = factor(rep(rownames(m), ncol(m)), levels = rownames(m)[rows$order]),
                 variable = rep(colnames(m), each = nrow(m)), value = as.vector(m))
-ggplot2::ggplot(d, ggplot2::aes(car, variable)) +
+p <- ggplot2::ggplot(d, ggplot2::aes(car, variable)) +
   ggplot2::geom_tile(ggplot2::aes(fill = value)) +
   stat_dendrogram_3d(ggplot2::aes(colour = ggplot2::after_stat(cluster)), hclust = rows,
     plane = "xz", height = c(0, 3), k = 3, linewidth = 0.6) +
   coord_3d()
+\donttest{
+p
+}
 }
 \references{
 de Vries and Ripley (2024). ggdendro: create dendrograms and

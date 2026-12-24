@@ -118,8 +118,11 @@ set.seed(2)
 p <- matrix(rnorm(450), ncol = 3)
 p <- p / sqrt(rowSums(p^2))
 d <- data.frame(x = p[, 1], y = p[, 2], z = 0.6 * p[, 3])
-ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+shown <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   stat_implicit_fit_3d(n = 20, fill = "steelblue") + coord_3d()
+\donttest{
+shown
+}
 }
 \references{
 Carr, Beatson, Cherrie, Mitchell, Fright, McCallum and Evans

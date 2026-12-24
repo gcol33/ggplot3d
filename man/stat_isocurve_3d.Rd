@@ -86,11 +86,14 @@ Snyder's interval method subdivides until each box contains one curve piece
 that is monotone in some coordinate.
 }
 \examples{
-ggplot2::ggplot() +
+p <- ggplot2::ggplot() +
   geom_isocurve_3d(fun1 = sdf_sphere(radius = 1),
                    fun2 = function(x, y, z) x^2 - y^2 - z * 0.5, n = 16) +
   ggplot2::xlim(-1.2, 1.2) + ggplot2::ylim(-1.2, 1.2) +
   scale_z_continuous(limits = c(-1.2, 1.2)) + coord_3d()
+\donttest{
+p
+}
 }
 \references{
 Snyder (1992). Interval analysis for computer graphics.

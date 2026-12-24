@@ -462,11 +462,14 @@ geom_slice_contour_3d <- geom_from_stat_3d("stat_slice_contour_3d")
 #' @return A ggplot2 layer.
 #' @export
 #' @examples
-#' ggplot2::ggplot() +
+#' p <- ggplot2::ggplot() +
 #'   geom_isocurve_3d(fun1 = sdf_sphere(radius = 1),
 #'                    fun2 = function(x, y, z) x^2 - y^2 - z * 0.5, n = 16) +
 #'   ggplot2::xlim(-1.2, 1.2) + ggplot2::ylim(-1.2, 1.2) +
 #'   scale_z_continuous(limits = c(-1.2, 1.2)) + coord_3d()
+#' \donttest{
+#' p
+#' }
 stat_isocurve_3d <- function(mapping = NULL, data = NULL, geom = ggplot2::GeomPath,
                              position = "identity", ..., fun1, fun2, n = 32L, args = list(),
                              levels = c(0, 0), refine = 2L,

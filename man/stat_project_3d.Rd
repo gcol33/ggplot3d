@@ -139,8 +139,11 @@ name; dimensions lists the aesthetic names in matrix row order.
 }
 \examples{
 d <- expand.grid(x=c(-1,1),y=c(-1,1),z=c(-1,1),w=c(-1,1))
-ggplot2::ggplot(d,ggplot2::aes(x,y,z=z,w=w))+
+p <- ggplot2::ggplot(d,ggplot2::aes(x,y,z=z,w=w))+
   stat_project_3d(rotation=rotate_4d("xw",.5),size=3)+coord_3d()
+\donttest{
+p
+}
 }
 \references{
 Wickham, Cook, Hofmann and Buja (2011). tourr.
