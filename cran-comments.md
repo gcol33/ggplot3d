@@ -21,7 +21,7 @@ uploaded on 2026-11-28; they are listed in `NEWS.md`.
 ## Test environments
 
 * local Windows 11, R 4.6.1
-* win-builder, R-devel
+* win-builder, R-devel: 1 NOTE (days since last update), check time 559 s
 * GitHub Actions: ubuntu-latest (R-devel, release, oldrel-1), windows-latest
   (release), macos-latest (release)
 
@@ -29,7 +29,7 @@ uploaded on 2026-11-28; they are listed in `NEWS.md`.
 
 0 errors | 0 warnings | 1 note
 
-* Days since last update: 1. The update is the correction CRAN asked for.
+* Days since last update. The update is the correction CRAN asked for.
 
 On Linux the check may also report the installed size. The compiled scene
 engine includes the bundled Manifold (Apache License 2.0) and Clipper2 (Boost
