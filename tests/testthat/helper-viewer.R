@@ -105,7 +105,7 @@ decode_column_bytes <- function(column) {
   bytes <- if (column$zip == 1L) planes else as.vector(t(matrix(planes, ncol = column$zip)))
   if (is.null(column$delta)) return(bytes)
   size <- column$zip
-  a <- readBin(bytes, "integer", n = length(bytes) / size, size = size, signed = size == 2L, endian = "little")
+  a <- readBin(bytes, "integer", n = length(bytes) / size, size = size, endian = "little")
   modulus <- 2^(8 * size)
   a <- as.double(a)
   for (k in seq_len(column$delta)) {
