@@ -25,7 +25,11 @@
 #'   `vertex_indices` (or `vertex_index`). Vertex `red`, `green`, `blue` (and
 #'   `alpha`) become the vertex attribute `vertex_colour`, face colours the
 #'   face attribute `face_colour`; other scalar vertex properties are kept as
-#'   vertex attributes. Face `texcoord` lists (six numbers per triangle) give
+#'   vertex attributes. Channels declared as 8- or 16-bit unsigned integers
+#'   span the range of their type, so a file of zeros and ones is nearly
+#'   black; an ASCII file that holds fractions up to 1 under such a type is
+#'   read as 0 to 1. Channels of other types are 0 to 1 unless a value exceeds
+#'   1, then 0 to 255. Face `texcoord` lists (six numbers per triangle) give
 #'   texture coordinates; the image named by a `comment TextureFile` header
 #'   line is the texture.
 #' * glTF 2.0 (JSON `.gltf` with external or embedded buffers, binary
@@ -414,14 +418,18 @@ ply_vertices_3d <- function(vertex) {
 
 # Colours of a PLY element. Channels stored as 8- or 16-bit unsigned integers
 # span the range of their type; other, mixed or undeclared types are judged by
-# their values.
+# their values. So are fractions from 0 to 1 under an integer type, which only
+# an ASCII file can hold: they are unit-range colours.
 ply_channel_range_3d <- c(uchar = 255, uint8 = 255, ushort = 65535, uint16 = 65535)
 
 ply_colour_3d <- function(d) {
   channels <- c("red", "green", "blue")
   if (!all(channels %in% names(d))) return(NULL)
   range <- unique(unname(ply_channel_range_3d[as.character(attr(d, "types")[channels])]))
-  channel_colours_3d(d$red, d$green, d$blue, d$alpha, max = if (length(range) == 1L && !is.na(range)) range)
+  values <- c(d$red, d$green, d$blue)
+  fractions <- any(values != round(values), na.rm = TRUE) && max(values, na.rm = TRUE) <= 1
+  typed <- length(range) == 1L && !is.na(range) && !fractions
+  channel_colours_3d(d$red, d$green, d$blue, d$alpha, max = if (typed) range)
 }
 
 read_ply_3d <- function(path) {

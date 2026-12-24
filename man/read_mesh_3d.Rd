@@ -40,7 +40,11 @@ properties of every scalar type; \code{vertex} x, y, z and \code{face}
 \code{vertex_indices} (or \code{vertex_index}). Vertex \code{red}, \code{green}, \code{blue} (and
 \code{alpha}) become the vertex attribute \code{vertex_colour}, face colours the
 face attribute \code{face_colour}; other scalar vertex properties are kept as
-vertex attributes. Face \code{texcoord} lists (six numbers per triangle) give
+vertex attributes. Channels declared as 8- or 16-bit unsigned integers
+span the range of their type, so a file of zeros and ones is nearly
+black; an ASCII file that holds fractions up to 1 under such a type is
+read as 0 to 1. Channels of other types are 0 to 1 unless a value exceeds
+1, then 0 to 255. Face \code{texcoord} lists (six numbers per triangle) give
 texture coordinates; the image named by a \verb{comment TextureFile} header
 line is the texture.
 \item glTF 2.0 (JSON \code{.gltf} with external or embedded buffers, binary

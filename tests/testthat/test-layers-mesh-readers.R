@@ -70,6 +70,24 @@ test_that("PLY channels span their declared type and are judged by value without
   expect_equal(ply_colour_3d(element("uint16", 65535)), unit)
 })
 
+test_that("fractions in ASCII PLY channels declared as unsigned bytes are unit-range colours", {
+  write_ply <- function(colours, type = "uchar") {
+    path <- tempfile(fileext = ".ply")
+    writeLines(c("ply", "format ascii 1.0", "element vertex 3", "property float x", "property float y", "property float z",
+      paste("property", type, c("red", "green", "blue")), "element face 1", "property list uchar int vertex_indices",
+      "end_header", paste(c("0 0 0", "1 0 0", "1 1 0"), colours), "3 0 1 2"), path)
+    path
+  }
+  fractions <- c("1 0 0", "0 0.2 0", "0 0 0.6")
+  for (type in c("uchar", "ushort", "float")) {
+    path <- write_ply(fractions, type)
+    expect_equal(read_mesh_3d(path)$vertex_colour, c("#FF0000", "#003300", "#000099"))
+    expect_equal(read_points_3d(path)$colour, c("#FF0000", "#003300", "#000099"))
+  }
+  expect_equal(read_mesh_3d(write_ply(c("1 0 0", "0 0.5 0", "0 0 102")))$vertex_colour[3L], "#000066")
+  expect_equal(read_mesh_3d(write_ply(c("1 0 0", "0 0.5 0", "0 0 26214"), "ushort"))$vertex_colour[3L], "#000066")
+})
+
 test_that("meshes without vertices or faces are refused by name", {
   v <- data.frame(x = c(0, 1, 0), y = c(0, 0, 1), z = 0)
   expect_error(mesh_3d(v, matrix(integer(), 0L, 3L)), "at least one face")
