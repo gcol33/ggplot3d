@@ -23,9 +23,7 @@ viewer_browser <- function(widgets, width = 800, height = 600) {
   ready <- sprintf(paste0("(function() { var all = Array.from(document.querySelectorAll('.ggplot3d_view'));",
     "return all.length === %d && all.every(function(el) { return el.dataset.rendered === 'true'; }); })()"),
     length(widgets))
-  start <- Sys.time()
-  while (!isTRUE(eval_js(ready)) && Sys.time() - start < 30) Sys.sleep(0.1)
-  if (!isTRUE(eval_js(ready))) {
+  if (!wait_until(function() eval_js(ready), 30)) {
     session$close()
     testthat::skip("the browser did not render the widget")
   }
@@ -33,13 +31,37 @@ viewer_browser <- function(widgets, width = 800, height = 600) {
     close = function() { session$close(); unlink(dir, recursive = TRUE) })
 }
 
+# Polls until done() is TRUE or the given number of seconds has passed, and
+# returns whether it became TRUE.
+wait_until <- function(done, seconds, interval = 0.1, clock = Sys.time) {
+  start <- as.numeric(clock())
+  repeat {
+    if (isTRUE(done())) return(TRUE)
+    if (as.numeric(clock()) - start >= seconds) return(FALSE)
+    Sys.sleep(interval)
+  }
+}
+
 # Seconds a browser command may take. chromote gives up after 10 seconds,
 # which a software-rendered WebGL page on a busy machine can exceed.
 viewer_command_timeout <- 60
 
+# Evaluates code on a random stream seeded from the clock and the process id,
+# then restores the caller's stream.
+with_unseeded_stream <- function(code) {
+  withr::with_preserve_seed({
+    if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv())
+    code
+  })
+}
+
+# chromote draws the debugging port of the Chrome it launches from R's random
+# stream. After a set.seed() in an earlier test that draw is the same in every
+# test process, and two concurrent runs would launch Chrome on one port, so
+# the session starts on an unseeded stream.
 viewer_browser_session <- function(width = 800, height = 600) {
   unavailable <- function(e) testthat::skip(paste("Headless Chrome cannot start:", conditionMessage(e)))
-  session <- tryCatch(chromote::ChromoteSession$new(width = width, height = height),
+  session <- tryCatch(with_unseeded_stream(chromote::ChromoteSession$new(width = width, height = height)),
     error_stop_port_search = unavailable,
     system_command_error = unavailable,
     error_no_available_port = unavailable)

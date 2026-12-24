@@ -166,15 +166,14 @@ test_that("the viewer receives textures, texture coordinates and texture layers"
   layers <- vapply(decode_materials(scene$materials), function(m) as.integer(m$texture), 0L)
   expect_true(any(layers == 0L))
   b <- viewer_browser(list(w), 320, 320)
+  red <- blue <- 0
   on.exit(b$close(), add = TRUE)
-  start <- Sys.time()
-  repeat {
+  wait_until(function() {
     rgba <- viewer_canvas_pixels(b, "texture-view")[[1L]]$rgba
-    red <- sum(rgba[, 1L] > 200 & rgba[, 2L] < 60 & rgba[, 3L] < 60)
-    blue <- sum(rgba[, 3L] > 200 & rgba[, 1L] < 60 & rgba[, 2L] < 60)
-    if ((red > 100 && blue > 100) || Sys.time() - start > 10) break
-    Sys.sleep(0.2)
-  }
+    red <<- sum(rgba[, 1L] > 200 & rgba[, 2L] < 60 & rgba[, 3L] < 60)
+    blue <<- sum(rgba[, 3L] > 200 & rgba[, 1L] < 60 & rgba[, 2L] < 60)
+    red > 100 && blue > 100
+  }, 10, interval = 0.2)
   expect_gt(red, 100)
   expect_gt(blue, 100)
 })
@@ -210,18 +209,17 @@ test_that("the viewer blends texture coverage independently of face opacity", {
   b <- viewer_browser(list(view_3d(texture_viewer_plot(), width = 240, height = 240, elementId = "texture-forward"),
     view_3d(texture_viewer_plot(TRUE), width = 240, height = 240, elementId = "texture-reverse")))
   on.exit(b$close(), add = TRUE)
-  start <- Sys.time()
-  repeat {
-    result <- b$eval(paste0("(() => {const pixels=id=>{const el=document.getElementById(id);el.ggplot3d.redraw();",
+  result <- NULL
+  wait_until(function() {
+    result <<- b$eval(paste0("(() => {const pixels=id=>{const el=document.getElementById(id);el.ggplot3d.redraw();",
       "const c=el.querySelector('canvas'),g=c.getContext('webgl2'),p=new Uint8Array(c.width*c.height*4);",
       "g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,p);return p;};",
       "const a=pixels('texture-forward'),b=pixels('texture-reverse');let max=0,first=0,second=0;",
       "for(let i=0;i<a.length;i++)max=Math.max(max,Math.abs(a[i]-b[i]));",
       "for(let i=0;i<a.length;i+=4){if(a[i+1]+2<Math.min(a[i],a[i+2]))first++;",
       "if(b[i+1]+2<Math.min(b[i],b[i+2]))second++;}return {max,first,second};})()"))
-    if ((result$first > 100 && result$second > 100) || Sys.time() - start > 10) break
-    Sys.sleep(.2)
-  }
+    result$first > 100 && result$second > 100
+  }, 10, interval = 0.2)
   expect_gt(result$first, 100)
   expect_gt(result$second, 100)
   expect_lte(result$max, 2)
