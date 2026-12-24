@@ -56,7 +56,7 @@ geom_residual_3d(
 
 \item{view}{For a fitted model, the names of its predictors drawn on x and y.}
 
-\item{cond}{For a fitted model, a named list holding a value for each
+\item{cond}{For a fitted model, a named list with a value for each
 other predictor.}
 
 \item{stat}{Geom constructors: the statistic to use, as a prototype or

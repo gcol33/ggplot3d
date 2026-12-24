@@ -68,6 +68,7 @@ as the \code{time} column of \code{\link[=animate_3d]{animate_3d()}}.
 ggplot2::ggplot() +
   stat_function_3d(fun = function(x, y) sin(x) * cos(y), n = 15) +
   ggplot2::xlim(-3, 3) + ggplot2::ylim(-3, 3) + coord_3d()
+\donttest{
 ggplot2::ggplot() +
   geom_function_3d(fun = function(x, y) x^2 + y^2, n = 8) +
   ggplot2::xlim(-1, 1) + ggplot2::ylim(-1, 1) + coord_3d()
@@ -75,4 +76,5 @@ ggplot2::ggplot(data.frame(t = c(0, 1))) +
   geom_function_3d(fun = function(x, y, t, k) sin(x + t) * cos(k * y),
     args = list(k = 2), n = 8) +
   ggplot2::facet_wrap(~t) + coord_3d()
+}
 }

@@ -62,7 +62,7 @@ own centre, measured from the sphere about it through the farthest corner;
 their displacements add, and so do their potentials in the lapse
 sqrt(1 - sum rs_i/r_i). This superposition is the weak-field limit, close
 where each mass is small against its distance from the others: no exact
-static solution holds two free masses. Mapping a time to frames of
+static solution exists for two free masses. Mapping a time to frames of
 \code{\link[=animate_3d]{animate_3d()}} moves the masses.
 }
 \examples{

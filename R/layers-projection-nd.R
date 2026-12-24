@@ -196,7 +196,7 @@ register_geom_3d(GeomProject3D,emit_projection_nd_3d,positions=character(),
 #' to S^3 and tessellates spherical geodesic edges and triangular faces through
 #' the shared space adapter. Both projective maps are linear from R^4 to
 #' homogeneous P^3 coordinates: the perspective eye hyperplane and the
-#' stereographic pole go to infinity. Perspective edges and faces are clipped
+#' stereographic pole are mapped to infinity. Perspective edges and faces are clipped
 #' to the half-space in front of the eye in R^4, where the cut vertices become
 #' explicit ideal points (w = 0), and the scene engine clips them to the panel
 #' box before division; points behind the eye are dropped. Stereographic

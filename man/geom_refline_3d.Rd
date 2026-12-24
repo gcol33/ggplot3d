@@ -56,7 +56,7 @@ draws lines in any direction through a point, the counterpart of
 \code{\link[ggplot2:geom_abline]{ggplot2::geom_abline()}}.
 }
 \details{
-Intercepts given as arguments draw one line per value and stay out of the
+Intercepts given as arguments draw one line per value and are not shown in the
 legend; mapped intercepts draw one line per row. As in ggplot2, intercepts
 are positions and expand the axis ranges to include them.
 These fixed-purpose annotations use identity statistics and positioning;
@@ -90,9 +90,11 @@ p + geom_refline_3d(xintercept = 0, yintercept = 0, colour = "red") +
   geom_refline_3d(yintercept = 1, zintercept = 0, linetype = 2) +
   coord_3d()
 
+\donttest{
 # The diagonal through the centre of the data, and the first principal axis
 axis1 <- prcomp(d)$rotation[, 1]
 p + geom_abline_3d(point = colMeans(d), direction = rbind(c(1, 1, 1), axis1),
   colour = c("grey50", "red")) +
   coord_3d()
+}
 }

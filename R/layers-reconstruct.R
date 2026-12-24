@@ -17,7 +17,7 @@
 #' are broken by insertion order). Positions are taken after scale
 #' transformation, so `radius` is in transformed position units. Triangles
 #' bounding a tetrahedron face away from it (computed `solid` is `TRUE`);
-#' sheets have no inside. The computed `radius` holds the value used.
+#' sheets have no inside. The computed `radius` is the value used.
 #' @inheritParams stat_hull_3d
 #' @param radius The alpha of the alpha shape, as a radius in position
 #'   units. `NULL` uses the smallest radius at which the tetrahedra of the
@@ -38,8 +38,10 @@
 #'                 z = 0.4 * sin(v))
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_alpha_shape_3d(radius = 0.35, fill = "steelblue") + coord_3d()
+#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   stat_alpha_shape_3d(fill = "steelblue") + coord_3d()
+#' }
 stat_alpha_shape_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSurface3D,
                                 position = "identity", ..., radius = NULL, na.rm = FALSE,
                                 show.legend = NA, inherit.aes = TRUE) {
@@ -74,7 +76,7 @@ geom_alpha_shape_3d <- geom_from_stat_3d("stat_alpha_shape_3d")
 #' and Hoppe 2013), for large point sets. Each point's surface area is
 #' estimated from the disc reaching its `k`-th nearest neighbour, and its
 #' normal is splatted, as a kernel of that area, at the octree depth where a
-#' cell meets about `samples_per_node` points (interpolated between the two
+#' cell contains about `samples_per_node` points (interpolated between the two
 #' nearest depths). The octree, of maximum depth `depth`, spans a cube 1.1
 #' times the largest extent of the points, enlarged where needed so that it
 #' reaches two splat cells beyond every point. The octree is complete to depth 5 and conforming, so every node sees the
@@ -109,14 +111,15 @@ geom_alpha_shape_3d <- geom_from_stat_3d("stat_alpha_shape_3d")
 #' @param k Number of neighbours for normal estimation and, for
 #'   `"poisson"`, for the area per point.
 #' @param smooth Value added to the diagonal of the `"rbf"` interpolation
-#'   matrix; positive values trade interpolation for smoothness.
+#'   matrix; a positive value gives a smoother surface that no longer
+#'   passes exactly through the points.
 #' @param depth Maximum octree depth of the `"poisson"` fit, from 1 to 10;
 #'   the finest cells are at least 1.1 / 2^depth of the largest extent of
 #'   the points.
 #' @param screening Weight of the point values against the normal field in
 #'   the `"poisson"` fit (PoissonRecon's point weight); 0 gives unscreened
 #'   Poisson reconstruction.
-#' @param samples_per_node Number of points an octree cell should meet at
+#' @param samples_per_node Number of points an octree cell should contain at
 #'   the depth where a point is splatted in the `"poisson"` fit.
 #' @param extractor Isosurface extraction method, as `method` in
 #'   [stat_isosurface_3d()]; `NULL` uses `"cubes"` for `"rbf"` and `"nets"`

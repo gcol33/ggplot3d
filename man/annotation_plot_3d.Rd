@@ -17,8 +17,8 @@ annotation_plot_3d(
 \arguments{
 \item{plot}{A two-dimensional ggplot with a single panel.}
 
-\item{plane}{Two distinct axis letters: the axis carrying the plot's x
-then the axis carrying its y, for example \code{"xz"}, \code{"yz"} or \code{"xy"}.}
+\item{plane}{Two distinct axis letters: the axis the plot's x runs along,
+then the axis its y runs along, for example \code{"xz"}, \code{"yz"} or \code{"xy"}.}
 
 \item{at}{Position on the remaining axis.}
 
@@ -48,7 +48,7 @@ plane axes, so its data line up with the 3D layers that share those axes.
 }
 \details{
 The vector backend decomposes the drawn panel into points, lines, polygons,
-rectangles and text that join the 3D scene and its exact visibility, as
+rectangles and text that are added to the 3D scene with exact visibility, as
 matplotlib places 2D artists on a plane of 3D axes and ggcube projects
 layers onto the faces of its cube. Marks lie in the plane, foreshortened
 with it, at the size they have on a 2D panel 4 inches wide; text faces the
@@ -58,11 +58,11 @@ ggplot, and lays its pixels on the plane as rectangles, joining runs of
 equal colour; it suits dense plots whose vector form would be large.
 }
 \examples{
-d <- data.frame(x = rnorm(200), y = rnorm(200))
-d$z <- d$x * d$y + rnorm(200, sd = 0.3)
+d <- data.frame(x = rnorm(30), y = rnorm(30))
+d$z <- d$x * d$y + rnorm(30, sd = 0.3)
 side <- ggplot2::ggplot(d, ggplot2::aes(x, z)) +
   ggplot2::geom_point(colour = "grey40", size = 0.8) +
-  ggplot2::geom_smooth(method = "lm", formula = y ~ x)
+  ggplot2::geom_smooth(method = "lm", formula = y ~ x, n = 20)
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   annotation_plot_3d(side, plane = "xz", at = Inf) +
   geom_point_3d(colour = "steelblue") +

@@ -106,7 +106,7 @@ register_geom_3d(GeomSphere3D, emit_spheres_3d, parameters = list(radius.unit = 
 #' quadrics in the panel scene (Sigg et al. 2006): the vector backend draws
 #' each one's exact outline, an ellipse under any projection, and the raster
 #' backend intersects every sample's ray with it for exact depth and normal.
-#' They intersect surfaces and other solids, take light from [light_3d()],
+#' They intersect surfaces and other solids, are lit by [light_3d()],
 #' and shrink with distance under a perspective camera, unlike the flat
 #' markers of [geom_point_3d()].
 #'
@@ -144,8 +144,10 @@ register_geom_3d(GeomSphere3D, emit_spheres_3d, parameters = list(radius.unit = 
 #'                 r = c(0.4, 0.6, 0.5, 0.8), g = c("a", "b", "a", "b"))
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, radius = r, fill = g)) +
 #'   geom_sphere_3d() + coord_3d(aspect = "data")
+#' \donttest{
 #' ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, z = qsec, fill = hp)) +
 #'   geom_sphere_3d(radius = 2, radius.unit = "mm", detail = 1) + coord_3d()
+#' }
 #' @export
 geom_sphere_3d <- function(mapping = NULL, data = NULL, stat = "identity", position = "identity", ...,
                            radius.unit = "data", detail = 2L, shade = TRUE,
@@ -217,7 +219,7 @@ register_geom_3d(GeomGlyph3D, emit_glyphs_3d, parameters = list(glyph = "sphere"
 #' `"cylinder"` and `"octahedron"`, all centred on the origin and spanning -1 to
 #' 1 along each axis; any [mesh_3d()] or rgl `mesh3d` object can be used
 #' instead, with its origin at the observation. The glyphs are solids in the
-#' panel scene: they intersect other geometry exactly and take light.
+#' panel scene: they intersect other geometry exactly and are lit.
 #'
 #' The `size` aesthetic is the width of a built-in glyph: a mesh is scaled by
 #' `size / 2`. With `size.unit = "mm"` (the default) it is measured on screen at
@@ -227,7 +229,7 @@ register_geom_3d(GeomGlyph3D, emit_glyphs_3d, parameters = list(glyph = "sphere"
 #' they are) and the glyphs expand the position scales.
 #'
 #' The optional `u`, `v` and `w` aesthetics give a direction in data units; the
-#' glyph's z axis, the apex of the cone, turns to follow it. Cones and
+#' glyph is rotated so that its z axis, the apex of the cone, points along it. Cones and
 #' cylinders have `8 * 2^detail` sides; spheres are icospheres of
 #' `20 * 4^detail` triangles.
 #'
@@ -243,8 +245,10 @@ register_geom_3d(GeomGlyph3D, emit_glyphs_3d, parameters = list(glyph = "sphere"
 #' d$u <- d$y - 2; d$v <- 2 - d$x; d$w <- 1
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, u = u, v = v, w = w)) +
 #'   geom_glyph_3d(glyph = "cone", size = 6, fill = "tomato") + coord_3d()
+#' \donttest{
 #' ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, z = qsec, size = hp, fill = factor(cyl))) +
 #'   geom_glyph_3d(glyph = "cube") + coord_3d()
+#' }
 #' @export
 geom_glyph_3d <- function(mapping = NULL, data = NULL, stat = "identity", position = "identity", ...,
                           glyph = "sphere", size.unit = "mm", detail = 2L, shade = TRUE,
@@ -382,12 +386,14 @@ register_geom_3d(GeomEllipsoid3D, emit_ellipsoids_3d, parameters = list(detail =
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, rx = rx, ry = ry, rz = rz)) +
 #'   geom_ellipsoid_3d(fill = "steelblue") + coord_3d(aspect = "data")
 #'
+#' \donttest{
 #' groups <- split(iris[1:3], iris$Species)
 #' e <- data.frame(t(sapply(groups, colMeans)), species = names(groups))
 #' names(e)[1:3] <- c("x", "y", "z")
 #' e$sigma <- lapply(groups, function(g) cov(g) * qchisq(0.95, 3))
 #' ggplot2::ggplot(e, ggplot2::aes(x, y, z = z, sigma = sigma, fill = species)) +
 #'   geom_ellipsoid_3d(alpha = 0.6, axes = TRUE) + coord_3d()
+#' }
 #' @export
 geom_ellipsoid_3d <- function(mapping = NULL, data = NULL, stat = "identity", position = "identity", ...,
                               detail = 2L, axes = FALSE, shade = TRUE,

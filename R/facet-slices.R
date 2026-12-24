@@ -113,9 +113,9 @@ FacetSlices3D <- ggplot2::ggproto("FacetSlices3D", ggplot2::FacetNull,
 #' layers draw with the other two: with `along = "z"` ordinary x/y layers lie
 #' on horizontal planes, and `coord_3d(up = "y")` turns those planes upright,
 #' one behind the other. A single numeric slicing variable places the slices
-#' at its values on a continuous scale; otherwise the slices sit at the levels
-#' of a discrete scale, in the order of factor levels or sorted values. Each
-#' plane carries its label, as a facet strip does.
+#' at its values on a continuous scale; otherwise the slices are placed at the
+#' levels of a discrete scale, in the order of factor levels or sorted values.
+#' Each plane is labelled with its slice, as a facet strip labels its panel.
 #' @param facets Slicing variables: [ggplot2::vars()], a one-sided formula
 #'   such as `~ year`, or a character vector of column names.
 #' @param along Axis the slices are stacked along: `"z"`, `"y"` or `"x"`.
@@ -132,10 +132,12 @@ FacetSlices3D <- ggplot2::ggproto("FacetSlices3D", ggplot2::FacetNull,
 #'   ggplot2::geom_density(fill = "steelblue", alpha = 0.6) +
 #'   facet_slices_3d(~year) +
 #'   coord_3d(up = "y", azimuth = 30, elevation = 20)
+#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x)) +
 #'   ggplot2::geom_histogram(bins = 15, position = "identity", fill = "grey60") +
 #'   facet_slices_3d(~year, along = "z") +
 #'   coord_3d()
+#' }
 #' @export
 facet_slices_3d <- function(facets, along = "z", planes = TRUE, labels = TRUE,
                             fill = "grey85", colour = "grey60", alpha = 0.35) {

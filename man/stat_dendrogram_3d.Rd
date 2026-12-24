@@ -126,10 +126,11 @@ A ggplot2 layer.
 \description{
 Draws the tree of a hierarchical clustering as segments in a coordinate
 plane of the panel, such as a wall beside a heatmap drawn on the floor. The
-first axis of \code{plane} carries the leaves, the second the merge heights; the
+leaves are placed along the first axis of \code{plane} and the merge heights
+along the second; the
 remaining axis is fixed at \code{at}, where \code{Inf} and \code{-Inf} place the tree on
 the box sides at the upper and lower end of that axis (0 when no other
-layer trains that axis). Leaves sit at
+layer trains that axis). Leaves are placed at
 1, 2, ..., n in the order of the tree (\code{hclust$order}), which matches a
 discrete axis whose levels are \code{hclust$labels[hclust$order]}; \code{positions}
 moves them. Each merge is centred over its two children, as in

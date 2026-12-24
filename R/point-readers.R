@@ -10,7 +10,7 @@
 #'   if any, are ignored. `red`, `green`, `blue` (and `alpha`) become
 #'   `colour`; every other scalar property is kept as a column, so normals
 #'   (`nx`, `ny`, `nz`) and the parameters of 3D Gaussian splatting files
-#'   (`f_dc_0`, `opacity`, `scale_0`, `rot_0`, ...) come through by name.
+#'   (`f_dc_0`, `opacity`, `scale_0`, `rot_0`, ...) keep their property names.
 #' * LAS 1.0 to 1.4, point formats 0 to 10: coordinates with the header's
 #'   scale and offset applied, `intensity`, `return_number`,
 #'   `number_of_returns`, `classification`, `scan_angle_rank` (formats 0 to 5,

@@ -73,18 +73,20 @@ perpendicular to it; its sagitta is \code{curvature} times half the edge length,
 so \code{curvature = 1} is a half circle and negative values bend the other way,
 as in \code{\link[ggplot2:geom_curve]{ggplot2::geom_curve()}}. Tubes follow the straight edge, or the arc
 when \code{curvature} is set; their cross-section is a regular polygon with
-\code{sides} corners, carried along the edge with rotation-minimising frames,
+\code{sides} corners, swept along the edge with rotation-minimising frames,
 and they are closed at both ends. The tube colour is the edge \code{colour}.
 }
 \examples{
+d <- data.frame(x = 0, y = 0, z = 0, xend = 1, yend = 1, zend = 1)
+ggplot2::ggplot(d) + geom_edge_3d(shape = "arc", curvature = 0.8) + coord_3d()
+\donttest{
 if (requireNamespace("igraph", quietly = TRUE)) {
   set.seed(2)
   g <- igraph::sample_pa(40, directed = FALSE)
   ggplot2::ggplot(g, layout = igraph::layout_with_fr(g, dim = 3)) +
     geom_edge_3d() + geom_node_3d(colour = "steelblue", size = 2) + coord_3d()
 }
-d <- data.frame(x = 0, y = 0, z = 0, xend = 1, yend = 1, zend = 1)
-ggplot2::ggplot(d) + geom_edge_3d(shape = "arc", curvature = 0.8) + coord_3d()
+}
 }
 \references{
 Bishop (1975). There is more than one way to frame a curve.

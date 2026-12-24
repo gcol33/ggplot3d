@@ -150,7 +150,7 @@ surface is then extracted by dual contouring on the octree (Ju et al.
 2002): each sign change on a minimal edge, an edge no smaller box
 subdivides, gives one polygon through the vertices of the three or four
 boxes around it, so boxes of different sizes join without cracks. Each box
-carries one vertex per level-curve loop on its faces, as with \code{method = "dual"} on a grid. Edge crossings are placed by \code{refine} regula falsi steps
+has one vertex per level-curve loop on its faces, as with \code{method = "dual"} on a grid. Edge crossings are placed by \code{refine} regula falsi steps
 and their normals come from fun. Only \code{method = "dual"} (the default with
 \code{adaptive = TRUE}) and \code{"nets"} apply; \code{n} is not used.
 
@@ -176,6 +176,7 @@ parameters and produces its own isosurface. Columns and grouping follow
 ggplot2::ggplot() +
   geom_isofunction_3d(fun = function(x, y, z) x^2 + y^2 + z^2,
                      n = 10, levels = 0.5) + coord_3d()
+\donttest{
 ggplot2::ggplot() +
   stat_isofunction_3d(fun = function(x, y, z) x^2 + y^2 + z^2,
                      n = 8, levels = 0.5) + coord_3d()
@@ -183,6 +184,7 @@ ggplot2::ggplot() +
   geom_isofunction_3d(fun = function(x, y, z) x^2 + y^2 + z^2,
                      levels = 0.5, adaptive = TRUE, depth = c(2, 4)) +
   coord_3d()
+}
 }
 \references{
 Dowell and Jarratt (1971). A modified regula falsi method for

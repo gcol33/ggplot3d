@@ -37,8 +37,10 @@ d$z <- seq_len(nrow(d))
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = part)) +
   geom_col_3d(position = position_dodge_3d()) + coord_3d()
 
+\donttest{
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = part)) +
   geom_col_3d(position = position_dodge_3d(axis = "y")) + coord_3d()
+}
 }
 \seealso{
 \code{\link[ggplot2:position_dodge]{ggplot2::position_dodge()}}, \code{\link[ggplot2:position_dodge2]{ggplot2::position_dodge2()}}.

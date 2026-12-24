@@ -75,7 +75,7 @@ rgl (\code{light3d()}), plotly (\code{lightposition}) and three.js
 }
 \details{
 \code{light_directional_3d()} shines along a fixed direction from infinitely far
-away. \code{light_point_3d()} sits at a position and its contribution falls off as
+away. \code{light_point_3d()} is a light at \code{position}; its contribution falls off as
 \code{intensity / d^falloff}, with \code{d} the distance in panel units (the box
 side is one, stretched by the camera aspect) and at least 0.001;
 \code{falloff = 2} is the inverse-square law, \code{falloff = 0} a constant. The

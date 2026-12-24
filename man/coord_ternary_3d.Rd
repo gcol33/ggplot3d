@@ -21,15 +21,15 @@ A Coord3D ggproto object.
 }
 \description{
 Three nonnegative parts \code{a}, \code{b} and \code{c} are closed to proportions and placed
-by barycentric position on an equilateral triangle; \code{z} stands on it as a
-height, so a three-part composition carries a response. Parts are mapped
+by barycentric position on an equilateral triangle; \code{z} is the height above
+it, so a response can be shown over a three-part composition. Parts are mapped
 with the aesthetics \code{a}, \code{b} and \code{c} in place of \code{x} and \code{y}. The map is
 affine, so visibility stays exact.
 }
 \details{
 The part guides share the break set of the \code{x} scale, and their
 titles come from the \code{a}, \code{b} and \code{c} mappings. Each part's ticks run along
-the triangle edge where the next part is zero, and its title sits at the
+the triangle edge where the next part is zero, and its title is placed at the
 vertex where the part is one.
 }
 \examples{

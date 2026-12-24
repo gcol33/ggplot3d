@@ -173,7 +173,7 @@ check_positive_3d <- function(x, name, zero = FALSE, infinite = FALSE) {
 #' Constructors of implicit shapes as signed distance functions: negative
 #' inside, positive outside, zero on the surface. The result is a function of
 #' `x`, `y` and `z` that can be passed as `fun` to [stat_isofunction_3d()],
-#' where it defaults to `levels = 0`. It also carries the expression tree it
+#' where it defaults to `levels = 0`. It also stores the expression tree it
 #' was built from, so the extraction evaluates it on whole boxes in interval
 #' arithmetic (`adaptive = TRUE`) and takes vertex normals from its exact
 #' gradient. Shapes combine with the operators in [sdf_blend()].

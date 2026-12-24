@@ -39,7 +39,7 @@ Draws one solid sphere per row, centred on x, y, z. Spheres are analytic
 quadrics in the panel scene (Sigg et al. 2006): the vector backend draws
 each one's exact outline, an ellipse under any projection, and the raster
 backend intersects every sample's ray with it for exact depth and normal.
-They intersect surfaces and other solids, take light from \code{\link[=light_3d]{light_3d()}},
+They intersect surfaces and other solids, are lit by \code{\link[=light_3d]{light_3d()}},
 and shrink with distance under a perspective camera, unlike the flat
 markers of \code{\link[=geom_point_3d]{geom_point_3d()}}.
 }
@@ -67,8 +67,10 @@ d <- data.frame(x = c(1, 2, 3, 2), y = c(1, 3, 1, 2), z = c(1, 1, 1, 2.5),
                 r = c(0.4, 0.6, 0.5, 0.8), g = c("a", "b", "a", "b"))
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, radius = r, fill = g)) +
   geom_sphere_3d() + coord_3d(aspect = "data")
+\donttest{
 ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, z = qsec, fill = hp)) +
   geom_sphere_3d(radius = 2, radius.unit = "mm", detail = 1) + coord_3d()
+}
 }
 \references{
 Sigg, Weyrich, Botsch and Gross (2006). GPU-based ray-casting of

@@ -52,8 +52,8 @@ the pane with \code{"plane"}.}
 
 \item{title_position}{\code{"centre"} places the title beside the middle of the
 axis, beyond the tick labels; \code{"near"} places it at the end nearer the
-camera. Screen titles sit past that endpoint; plane titles sit inside
-the pane boundary.}
+camera. Screen titles are placed past that endpoint; plane titles are
+placed inside the pane boundary.}
 
 \item{depth_scale}{Under perspective projection, scale tick labels and
 tick lengths by their distance from the camera: \code{FALSE} (none), \code{TRUE}
@@ -87,7 +87,7 @@ one of the two box panes that meet at the edge (\code{"plane"}), drawn from the
 glyph outlines of the font so that perspective foreshortens them like the
 panes. \code{ticks = "in_plane"} points the ticks into the same pane, with a
 length that shrinks with distance from the camera. The pane is chosen with
-\code{plane}: \code{"auto"} takes the pane in which the ticks stand out furthest from
+\code{plane}: \code{"auto"} takes the pane in which the ticks extend furthest from
 the edge on the page, \code{"floor"} the pane normal to the vertical axis of the
 camera, and \code{"xy"}, \code{"xz"} or \code{"yz"} a pane by the two axes it spans, as
 with the edge codes of rgl's \code{axis3d()}.

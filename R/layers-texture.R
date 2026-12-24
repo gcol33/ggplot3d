@@ -52,8 +52,8 @@ register_geom_3d(GeomTexturePlane3D, emit_texture_plane_3d,
 #'
 #' The image's horizontal direction runs along the first axis of `plane`
 #' from `xmin` to `xmax`, its vertical direction along the second axis from
-#' `ymin` to `ymax`; a reversed pair mirrors it. Infinite positions reach the
-#' sides of the panel box. The remaining axis is fixed at `at`.
+#' `ymin` to `ymax`; a reversed pair mirrors it. Infinite positions extend the image
+#' to the sides of the panel box. The remaining axis is fixed at `at`.
 #' @param raster An image accepted by [texture_3d()], or a texture.
 #' @param xmin,xmax,ymin,ymax Image extent along the first and second axis of
 #'   `plane`.
@@ -71,8 +71,10 @@ register_geom_3d(GeomTexturePlane3D, emit_texture_plane_3d,
 #' d <- data.frame(x = runif(30), y = runif(30), z = runif(30))
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d()
 #' p + annotation_raster_3d(logo, 0.25, 0.75, 0.25, 0.75, plane = "xz", at = Inf,
-#'   interpolate = FALSE) + coord_3d()
+#'   interpolate = FALSE, alpha = 0.8) + coord_3d()
 #' \donttest{
+#' p + annotation_raster_3d(logo, 0.25, 0.75, 0.25, 0.75, plane = "xz", at = Inf,
+#'   interpolate = FALSE) + coord_3d()
 #' p + annotation_raster_3d(logo, 0, 1, 0, 1, plane = "xz", at = Inf, interpolate = FALSE) +
 #'   annotation_raster_3d(logo, 0, 1, 0, 1, plane = "floor") +
 #'   coord_3d()
@@ -120,16 +122,18 @@ register_geom_3d(ggplot2::GeomRasterAnn, function(data, params, panel_params) {
 #' @return A ggplot2 layer.
 #' @seealso [annotation_raster_3d()] for an image, [facet_slices_3d()].
 #' @examples
-#' d <- expand.grid(x = 1:30, y = 1:20)
-#' d$value <- with(d, sin(x / 4) * cos(y / 3))
-#' ggplot2::ggplot(d, ggplot2::aes(x, y, fill = value)) +
-#'   geom_raster_3d() +
-#'   coord_3d()
 #' slices <- expand.grid(x = 1:25, y = 1:25, z = c(1, 2, 3))
 #' slices$value <- with(slices, exp(-((x - 13)^2 + (y - 13)^2) / (20 * z)))
 #' ggplot2::ggplot(slices, ggplot2::aes(x, y, z = z, fill = value)) +
 #'   geom_raster_3d(alpha = 0.8) +
 #'   coord_3d()
+#' \donttest{
+#' d <- expand.grid(x = 1:30, y = 1:20)
+#' d$value <- with(d, sin(x / 4) * cos(y / 3))
+#' ggplot2::ggplot(d, ggplot2::aes(x, y, fill = value)) +
+#'   geom_raster_3d() +
+#'   coord_3d()
+#' }
 #' @export
 geom_raster_3d <- function(mapping = NULL, data = NULL, stat = StatRaster3D, position = "identity", ...,
                            plane = "xy", at = NULL, interpolate = FALSE, hjust = 0.5, vjust = 0.5,

@@ -25,7 +25,7 @@ utils::globalVariables(c("splat_covariance_cpp", "splat_resolve_cpp", "splat_pro
 #' Raster, vector and hybrid panels use depth-composited EWA footprints
 #' truncated at three standard deviations. Path tracing uses Gaussian
 #' responses along rays with the colour as surface albedo. The viewer and
-#' scene exports display coloured points. The stroke-only plotter omits
+#' scene exports display coloured points, and the stroke-only plotter omits
 #' splats. Splats require an affine Cartesian frame and position scales.
 #' @references
 #' Kerbl et al. (2023). 3D Gaussian Splatting for Real-Time Radiance Field
@@ -36,11 +36,18 @@ utils::globalVariables(c("splat_covariance_cpp", "splat_resolve_cpp", "splat_pro
 #' Moenne-Loccoz et al. (2024). 3D Gaussian Ray Tracing: Fast Tracing of
 #' Particle Scenes. \doi{10.1145/3687934}.
 #' @examples
+#' d <- expand.grid(x = seq(-1, 1, length.out = 6),
+#'                  y = seq(-1, 1, length.out = 6))
+#' d$z <- with(d, 0.2 * cos(3 * x) * sin(3 * y))
+#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, colour = z)) +
+#'   geom_splat_3d(size = 0.12) + coord_3d()
+#' \donttest{
 #' d <- expand.grid(x = seq(-1, 1, length.out = 12),
 #'                  y = seq(-1, 1, length.out = 12))
 #' d$z <- with(d, 0.2 * cos(3 * x) * sin(3 * y))
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, colour = z)) +
 #'   geom_splat_3d(size = 0.12) + coord_3d()
+#' }
 #' @return A ggplot2 layer.
 #' @export
 geom_splat_3d <- function(mapping = NULL, data = NULL, stat = "identity", position = "identity", ..., sh_degree = NULL,

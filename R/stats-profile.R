@@ -126,10 +126,12 @@ StatProfile3D <- ggplot2::ggproto("StatProfile3D", StatGeometry3D,
 #'   geom_surface_3d(fill = "grey85", alpha = 0.5) +
 #'   stat_profile_3d(line = fence, fill = "tan", colour = "grey30") +
 #'   coord_3d()
+#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_surface_3d(fill = "grey85") +
 #'   stat_profile_3d(line = fence, geom = ggplot2::GeomPath, colour = "red", linewidth = 1) +
 #'   coord_3d()
+#' }
 #' @export
 stat_profile_3d <- function(mapping = NULL, data = NULL, geom = GeomBand3D, position = "identity", ...,
                             line, n = 100L, base = -Inf, method = "grid",

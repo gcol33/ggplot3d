@@ -44,7 +44,7 @@ kept only when the voxel behind it is translucent (alpha below one) and
 differs in fill, colour, alpha, linewidth or linetype. With \code{greedy = TRUE}
 the visible faces of one material are merged, per lattice slice and
 direction, into maximal rectangles (greedy meshing), so the visibility
-engine receives far fewer polygons. Merged rectangles meet smaller ones in
+engine receives fewer polygons. Merged rectangles meet smaller ones in
 T-junctions; vector output covers the edges between opaque faces with the
 geometric union of the faces, which does not depend on shared vertices.
 }

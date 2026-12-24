@@ -125,7 +125,7 @@ A ggplot2 layer.
 Fits one ellipsoid to each group of points and draws it as a solid with
 \code{\link[=geom_ellipsoid_3d]{geom_ellipsoid_3d()}}: the three-dimensional counterpart of
 \code{\link[ggplot2:stat_ellipse]{ggplot2::stat_ellipse()}}, whose \code{type} and \code{level} it takes over. The
-ellipsoid is the unit sphere carried through the square root of a shape
+ellipsoid is the unit sphere mapped by the square root of a shape
 matrix S onto the set of points p with (p - centre)' S^-1 (p - centre) <= 1,
 computed in the scale-transformed units of the position axes.
 }

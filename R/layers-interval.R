@@ -280,7 +280,7 @@ crossbar_gp_3d <- function(colour, linetype, linewidth) {
 #' named by `cap_plane`. A bar lying in that plane is capped along the plane's
 #' other axis. A bar normal to the plane, or any bar with `"cross"`, is capped
 #' along both perpendicular axes: a cross for error bars and a cuboid for
-#' crossbars, which read the same from every view. With `"auto"`, bars along z
+#' crossbars, which look the same from every view. With `"auto"`, bars along z
 #' are capped along x and bars along x or y within the floor plane.
 #'
 #' The registered ggplot2 layers [ggplot2::geom_errorbar()],
@@ -415,8 +415,10 @@ prepare_stem_3d <- function(out, data, plot, params) {
 #' d$z <- sin(d$x) * d$y
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, colour = z > 0)) +
 #'   geom_stem_3d() + coord_3d()
+#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_stem_3d(axis = "x", base = 0, shape = 21, fill = "white") + coord_3d()
+#' }
 #' @export
 geom_stem_3d <- function(mapping = NULL, data = NULL, stat = "identity", position = "identity", ...,
                          base = 0, axis = "z", na.rm = FALSE, show.legend = NA, inherit.aes = TRUE) {

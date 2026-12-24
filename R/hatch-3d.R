@@ -17,9 +17,9 @@ utils::globalVariables("hatch_lines_cpp")
 #' encoded grey, selects how many lines it keeps, from every fourth line in
 #' light tones to every line, then the cross family, in dark tones. The lines
 #' kept at one tone contain those kept at every lighter tone, the nesting of
-#' the tonal art maps of Praun et al. (2001), so strokes run on unbroken
-#' where the tone changes. Without a light every line of the first family is
-#' drawn.
+#' the tonal art maps of Praun et al. (2001), so strokes continue without
+#' a break where the tone changes. Without a light every line of the first
+#' family is drawn.
 #'
 #' With `space = "screen"` the faces get a hatch pattern in device space
 #' instead (a [grid::pattern()] fill per tone band, as in Murrell's vector
@@ -28,7 +28,7 @@ utils::globalVariables("hatch_lines_cpp")
 #' cairo_pdf, pdf) and is drawn by the vector backend.
 #' @param angle Angle in degrees of the first family.
 #' @param spacing Distance between lines: a fraction of the panel box side
-#'   for `space = "model"`, mm for `"screen"`. NULL takes 0.015 and 1.2.
+#'   for `space = "model"`, mm for `"screen"`. NULL uses 0.015 and 1.2.
 #' @param cross Whether the dark tones add the perpendicular family.
 #' @param tone Whether line density follows the shading.
 #' @param space `"model"` or `"screen"`.
@@ -45,7 +45,9 @@ utils::globalVariables("hatch_lines_cpp")
 #' d$z <- with(d, exp(-(x^2 + y^2)))
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z))
 #' p + geom_surface_3d(fill = "white", colour = NA, hatch = hatch_3d(angle = 0)) + coord_3d()
+#' \donttest{
 #' p + geom_surface_3d(fill = "white", colour = NA, hatch = hatch_3d(space = "screen")) + coord_3d()
+#' }
 #' @export
 hatch_3d <- function(angle = 45, spacing = NULL, cross = TRUE, tone = TRUE, space = c("model", "screen"),
                      colour = "black", linewidth = 0.25, alpha = 1) {

@@ -45,7 +45,7 @@ receives the layer data, \code{prepare_aesthetics(out, data, plot, params)} the
 evaluated aesthetics with the layer data, plot and layer parameters.}
 
 \item{parameters}{Named list of further drawing parameters the geom accepts,
-with their defaults. They reach the emitter in \code{params}.}
+with their defaults. They are passed to the emitter in \code{params}.}
 
 \item{default_z}{Height of a layer without a z mapping. The default 0
 trains the z scale; \code{-Inf} places the layer on the floor without training it.}
@@ -57,7 +57,7 @@ identity: any of \code{"nudge"} (\code{\link[=position_nudge_3d]{position_nudge_
 own nudge, jitter and dodge, which move x and y only).}
 
 \item{extents}{Named list, by axis \code{"x"}, \code{"y"}, \code{"z"}, of the columns
-holding the geometry's interval along that axis, as character vectors
+that give the geometry's interval along that axis, as character vectors
 \code{c(lower = , upper = , centre = )}; \code{lower} or \code{centre} may be \code{NA}.
 Stacking and dodging read and rewrite these columns. An axis not listed
 takes its own coordinate as both the interval end and the anchor.}
@@ -78,7 +78,7 @@ munching and remunches against the final camera and viewport.}
 \code{\link[=stat_surface_3d]{stat_surface_3d()}} returns for a grid: one row per grid point, with the
 ids and corners of the triangles it starts in the columns \code{.face1},
 \code{.face1_2}, \code{.face1_3}, \code{.face2}, \code{.face2_2} and \code{.face2_3}. Otherwise
-those rows reach the emitter as one row per triangle corner, keyed by
+those rows are passed to the emitter as one row per triangle corner, keyed by
 \code{.face} and \code{.corner}.}
 }
 \value{
@@ -89,7 +89,7 @@ Register a geometry emitter
 }
 \details{
 The emitter receives scale-transformed positions normalised to the panel box.
-It returns a scene packet from \code{\link[=new_scene_packet]{new_scene_packet()}}. Vertices hold x, y, z;
+It returns a scene packet from \code{\link[=new_scene_packet]{new_scene_packet()}}. Vertices contain x, y, z;
 corners index vertices; primitive offsets index corners. Style IDs index the
 style table. Source rows and layer IDs preserve input identity.
 }

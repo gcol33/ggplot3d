@@ -94,7 +94,7 @@ relative to the mass point of the crossings, eigenvalues below 1 \% of the
 largest are truncated, and the vertex is clamped to its cell. Each grid edge
 crossing gives one quad between the four cells around it, split along the
 shorter diagonal. As in manifold dual contouring (Schaefer et al. 2007) a
-cell carries one vertex per level curve loop on its faces, resolved by the
+cell has one vertex per level curve loop on its faces, resolved by the
 asymptotic decider, and a second level-curve arc between the same two
 vertices gets its own vertex, so the surface is a 2-manifold.
 \code{method = "nets"} uses the same connectivity with each vertex at the mean
@@ -128,10 +128,12 @@ d <- expand.grid(x = seq(-1, 1, length.out = 10),
 d$value <- with(d, x^2 + y^2 + z^2)
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
   geom_isosurface_3d(levels = 0.6) + coord_3d()
+\donttest{
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
   stat_isosurface_3d(levels = 0.6) + coord_3d()
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value, fill = z)) +
   stat_isosurface_3d(levels = 0.6, shading = "smooth") + coord_3d()
+}
 }
 \references{
 Lewiner, Lopes, Vieira and Tavares (2003). Efficient

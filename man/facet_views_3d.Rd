@@ -57,9 +57,9 @@ measures the same on the page in every orthographic view.
 With \code{layout = "third_angle"} or \code{"first_angle"} the panels follow the
 projection methods of ISO 5456-2. The views are recognised by name:
 \code{"front"}, \code{"top"}, \code{"bottom"}, \code{"left"}, \code{"right"} and \code{"rear"}. In
-third-angle projection the top view sits above the front view and the right
-view to its right; in first-angle projection the top view sits below the
-front view and the right view to its left. The rear view sits at the end of
+third-angle projection the top view is placed above the front view and the right
+view to its right; in first-angle projection the top view is placed below the
+front view and the right view to its left. The rear view is placed at the end of
 the row. Further views, such as an isometric one, fill the free corners,
 first the upper right. Views in one row share their vertical page
 positions and views in one column their horizontal ones, so an edge seen in
@@ -75,8 +75,9 @@ block <- block[block$z == 1 | (block$x == 1 & block$y < 3), ]
 p <- ggplot2::ggplot(block, ggplot2::aes(x, y, z = z)) +
   geom_voxel_3d(fill = "grey80", colour = "grey20") +
   coord_3d()
-p + facet_views_3d()
+p + facet_views_3d(c("front", "top"))
 \donttest{
+p + facet_views_3d()
 p + facet_views_3d(c("front", "top", "right", iso = "isometric"), layout = "third_angle")
 p + facet_views_3d(list(a = list(azimuth = -30), b = list(azimuth = 60, zoom = 0.8)))
 p + facet_views_3d(views = NULL, lights = list(

@@ -39,7 +39,7 @@ PyVista's \code{glyph()} do. Built-in glyphs are \code{"sphere"}, \code{"cube"},
 \code{"cylinder"} and \code{"octahedron"}, all centred on the origin and spanning -1 to
 1 along each axis; any \code{\link[=mesh_3d]{mesh_3d()}} or rgl \code{mesh3d} object can be used
 instead, with its origin at the observation. The glyphs are solids in the
-panel scene: they intersect other geometry exactly and take light.
+panel scene: they intersect other geometry exactly and are lit.
 }
 \details{
 The \code{size} aesthetic is the width of a built-in glyph: a mesh is scaled by
@@ -50,7 +50,7 @@ position axis (use \code{\link[ggplot2:scale_size_identity]{ggplot2::scale_size_
 they are) and the glyphs expand the position scales.
 
 The optional \code{u}, \code{v} and \code{w} aesthetics give a direction in data units; the
-glyph's z axis, the apex of the cone, turns to follow it. Cones and
+glyph is rotated so that its z axis, the apex of the cone, points along it. Cones and
 cylinders have \code{8 * 2^detail} sides; spheres are icospheres of
 \code{20 * 4^detail} triangles.
 }
@@ -59,8 +59,10 @@ d <- expand.grid(x = 1:3, y = 1:3, z = 1)
 d$u <- d$y - 2; d$v <- 2 - d$x; d$w <- 1
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, u = u, v = v, w = w)) +
   geom_glyph_3d(glyph = "cone", size = 6, fill = "tomato") + coord_3d()
+\donttest{
 ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, z = qsec, size = hp, fill = factor(cyl))) +
   geom_glyph_3d(glyph = "cube") + coord_3d()
+}
 }
 \seealso{
 \code{\link[=geom_sphere_3d]{geom_sphere_3d()}}, \code{\link[=geom_ellipsoid_3d]{geom_ellipsoid_3d()}}.

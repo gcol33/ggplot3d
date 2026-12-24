@@ -30,7 +30,7 @@ probability_levels_3d <- function(p) {
 #' largest are truncated, and the vertex is clamped to its cell. Each grid edge
 #' crossing gives one quad between the four cells around it, split along the
 #' shorter diagonal. As in manifold dual contouring (Schaefer et al. 2007) a
-#' cell carries one vertex per level curve loop on its faces, resolved by the
+#' cell has one vertex per level curve loop on its faces, resolved by the
 #' asymptotic decider, and a second level-curve arc between the same two
 #' vertices gets its own vertex, so the surface is a 2-manifold.
 #' `method = "nets"` uses the same connectivity with each vertex at the mean
@@ -106,10 +106,12 @@ probability_levels_3d <- function(p) {
 #' d$value <- with(d, x^2 + y^2 + z^2)
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
 #'   geom_isosurface_3d(levels = 0.6) + coord_3d()
+#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value)) +
 #'   stat_isosurface_3d(levels = 0.6) + coord_3d()
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, value = value, fill = z)) +
 #'   stat_isosurface_3d(levels = 0.6, shading = "smooth") + coord_3d()
+#' }
 stat_isosurface_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSurface3D,
                                 position = "identity", ..., levels = NULL, caps = FALSE,
                                 method = "cubes", simplify = NULL, clip = NULL, na.rm = FALSE, show.legend = NA, inherit.aes = TRUE) {
@@ -132,7 +134,7 @@ geom_isosurface_3d <- geom_from_stat_3d("stat_isosurface_3d")
 #' contents, estimated by tensor trapezoidal quadrature. Grid quadrature
 #' accumulates density from the highest values downwards until each content is
 #' reached, so the scale limits should include the density tails; inadequate
-#' captured mass warns.
+#' captured mass gives a warning.
 #' Computed level and density contain the resolved density threshold.
 #' @inheritParams stat_isosurface_3d
 #' @inheritParams stat_density_2d_3d
@@ -150,12 +152,14 @@ geom_isosurface_3d <- geom_from_stat_3d("stat_isosurface_3d")
 #' d <- data.frame(x = rnorm(80), y = rnorm(80), z = rnorm(80))
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_isodensity_3d(h = 0.6, levels = 0.02, n = 12) + coord_3d()
+#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   stat_density_3d(h = 0.6, levels = 0.02, n = 8) + coord_3d()
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   stat_density_3d(h = 0.6, probs = 0.5, n = 12) +
 #'   ggplot2::xlim(-4, 4) + ggplot2::ylim(-4, 4) +
 #'   scale_z_continuous(limits = c(-4, 4)) + coord_3d()
+#' }
 stat_density_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSurface3D,
                              position = "identity", ..., h = NULL, adjust = 1, n = 32L,
                              levels = NULL, probs = NULL, caps = FALSE, space = "data", method = "cubes", simplify = NULL, clip = NULL,
@@ -201,7 +205,7 @@ geom_isodensity_3d <- geom_from_stat_3d("stat_density_3d")
 #' 2002): each sign change on a minimal edge, an edge no smaller box
 #' subdivides, gives one polygon through the vertices of the three or four
 #' boxes around it, so boxes of different sizes join without cracks. Each box
-#' carries one vertex per level-curve loop on its faces, as with `method =
+#' has one vertex per level-curve loop on its faces, as with `method =
 #' "dual"` on a grid. Edge crossings are placed by `refine` regula falsi steps
 #' and their normals come from fun. Only `method = "dual"` (the default with
 #' `adaptive = TRUE`) and `"nets"` apply; `n` is not used.
@@ -264,6 +268,7 @@ geom_isodensity_3d <- geom_from_stat_3d("stat_density_3d")
 #' ggplot2::ggplot() +
 #'   geom_isofunction_3d(fun = function(x, y, z) x^2 + y^2 + z^2,
 #'                      n = 10, levels = 0.5) + coord_3d()
+#' \donttest{
 #' ggplot2::ggplot() +
 #'   stat_isofunction_3d(fun = function(x, y, z) x^2 + y^2 + z^2,
 #'                      n = 8, levels = 0.5) + coord_3d()
@@ -271,6 +276,7 @@ geom_isodensity_3d <- geom_from_stat_3d("stat_density_3d")
 #'   geom_isofunction_3d(fun = function(x, y, z) x^2 + y^2 + z^2,
 #'                      levels = 0.5, adaptive = TRUE, depth = c(2, 4)) +
 #'   coord_3d()
+#' }
 stat_isofunction_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSurface3D,
                                  position = "identity", ..., fun, n = 24L, args = list(),
                                  levels = NULL, caps = FALSE, method = NULL, refine = 2L,
@@ -439,7 +445,7 @@ geom_slice_contour_3d <- geom_from_stat_3d("stat_slice_contour_3d")
 #'
 #' A curve that lies within a single grid cell, or two curves that pass
 #' through one cell, can be missed or joined; a finer `n` resolves them.
-#' Snyder's interval method subdivides until each box holds one curve piece
+#' Snyder's interval method subdivides until each box contains one curve piece
 #' that is monotone in some coordinate.
 #' @inheritParams stat_isofunction_3d
 #' @param fun1,fun2 Vectorised scalar functions of x, y and z, or signed
@@ -483,7 +489,7 @@ geom_isocurve_3d <- geom_from_stat_3d("stat_isocurve_3d")
 #' floating-point tolerance. x/y/z positions are already transformed.
 #'
 #' The hull faces keep the rows of their corner points, so a fill given per
-#' point, such as `fill = I(hex)`, reaches every vertex. With
+#' point, such as `fill = I(hex)`, is applied at every vertex. With
 #' `shading = "smooth"` each face interpolates its corner colours in linear
 #' light, and with `shade = FALSE` the vertices show their colours exactly. A
 #' discrete fill splits the points into groups, so `group = 1` keeps one hull.
@@ -499,6 +505,7 @@ geom_isocurve_3d <- geom_from_stat_3d("stat_isocurve_3d")
 #' d <- expand.grid(x = 0:1, y = 0:1, z = 0:1)
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_hull_3d(fill = "steelblue") + coord_3d()
+#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   stat_hull_3d(fill = "steelblue") + coord_3d()
 #' # Colours per vertex, interpolated over the faces.
@@ -506,6 +513,7 @@ geom_isocurve_3d <- geom_from_stat_3d("stat_isocurve_3d")
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   stat_hull_3d(ggplot2::aes(fill = I(hex), group = 1), shading = "smooth", shade = FALSE) +
 #'   coord_3d()
+#' }
 stat_hull_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSurface3D,
                           position = "identity", ..., space = "data", na.rm = FALSE,
                           show.legend = NA, inherit.aes = TRUE) {

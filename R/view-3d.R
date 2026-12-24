@@ -14,9 +14,9 @@
 #' tooltip lists the mapped aesthetics of the row under the pointer. Without a
 #' `data_id`, each row of each layer is its own key, written `"<layer>:<row>"`.
 #' Map these aesthetics in [ggplot2::ggplot()] when a layer comes from
-#' ggplot2 itself, whose layer constructors do not know them.
+#' ggplot2 itself, whose layer constructors do not accept them.
 #'
-#' The browser holds one interleaved vertex buffer per primitive kind (faces,
+#' The browser stores one interleaved vertex buffer per primitive kind (faces,
 #' stroke segments, marker footprints) and identifies the primitive under the
 #' pointer from an offscreen id image, by the same `primitive_id` the raster
 #' backend returns in its id buffer.
@@ -33,7 +33,7 @@
 #' @param link Linked cameras, default TRUE: orbiting or zooming one panel
 #'   turns every panel by the same amount, keeping their offsets. FALSE moves
 #'   the panel under the pointer alone. A group name links the panels and
-#'   also links this viewer with the other viewers on the page that carry
+#'   also links this viewer with the other viewers on the page that have
 #'   the same name: an orbit, zoom or reset in one applies to all, azimuth,
 #'   elevation and roll changes add and zoom factors multiply, so each viewer
 #'   keeps its own view. Linking the panels of a [facet_views_3d()] plot shown
@@ -48,7 +48,7 @@
 #'   selections set `paste0(elementId, "_selected")` to the selected keys.
 #' @param path A camera path from [camera_path_3d()], [orbit_3d()],
 #'   [fly_through_3d()] or [dolly_zoom_3d()], or NULL (default). The viewer
-#'   gains a Play button that moves every panel's camera along the path with
+#'   shows a Play button that moves every panel's camera along the path with
 #'   the views [animate_3d()] renders; dragging or Reset stops it.
 #' @param fps Camera views per second of the sampled path, default 30.
 #' @return An htmlwidget of class ggplot3d_view. Its x contains schema_version
@@ -56,28 +56,28 @@
 #'   the panels, or NULL), panels, link (whether the panels share camera
 #'   moves), link_group (the group name, or NULL), selection settings and
 #'   capabilities.
-#'   Each panel holds its rectangle in the frame, scene and furniture
+#'   Each panel contains its rectangle in the frame, scene and furniture
 #'   (schema-1 geometry whose table columns are base64 little-endian arrays,
 #'   with mapped materials, the alpha_mode sheet key of every face, and
 #'   quadric rows with their placement after camera pre and its inverse),
 #'   axes, bounds, camera, framing, viewport, light,
 #'   background, layers (the source rows, keys and tooltips of its
 #'   primitives) and, with `path`, the sampled camera views. Geometry is
-#'   transferred once; camera interaction and playback stay in the browser.
+#'   transferred once; camera interaction and playback run in the browser.
 #' @details Requires htmlwidgets and a browser with WebGL 2 and the
 #'   `DecompressionStream` API (current Chrome, Edge, Firefox and Safari),
 #'   which unpacks the compressed scene columns. Opaque geometry
 #'   uses a depth buffer. Transparent geometry uses
 #'   weighted blended order-independent transparency in linear light, an
 #'   approximation requiring WebGL 2's `EXT_color_buffer_float` extension.
-#'   Faces drawn with `alpha_mode = "surface"` enter it once per sheet: a
+#'   Faces drawn with `alpha_mode = "surface"` contribute to it once per sheet: a
 #'   depth pass per sheet keeps only the nearest fragment of each sheet, so a
 #'   sheet folding over itself does not darken while other sheets show
 #'   through it. Sheets whose screen extents do not overlap share a pass;
 #'   past 32 passes, the remaining sheets blend face by face.
 #'   Spheres, cylinders and cones are ray cast (Sigg et al. 2006): each
 #'   pixel's ray meets the exact surface, which writes its own depth and is
-#'   lit at its exact normal; a translucent one enters the transparency once
+#'   lit at its exact normal; a translucent one contributes to the transparency once
 #'   per side.
 #'   Strokes and markers widen to their physical size
 #'   in the vertex shader, and face lighting uses the same linear-light colour
@@ -89,15 +89,15 @@
 #'   A discrete `tooltip` or `data_id` mapping does not split groups, so paths
 #'   and surfaces keep their shape.
 #' @examples
+#' cars <- data.frame(mtcars, model = rownames(mtcars))
+#' p <- ggplot2::ggplot(cars, ggplot2::aes(wt, mpg, z = hp,
+#'     colour = factor(cyl), tooltip = model, data_id = model)) +
+#'   geom_point_3d(size = 3) + coord_3d() + ggplot2::facet_wrap(~am)
+#' \donttest{
 #' if (requireNamespace("htmlwidgets", quietly = TRUE) &&
 #'     requireNamespace("svglite", quietly = TRUE)) {
-#'   cars <- data.frame(mtcars, model = rownames(mtcars))
-#'   p <- ggplot2::ggplot(cars, ggplot2::aes(wt, mpg, z = hp,
-#'       colour = factor(cyl), tooltip = model, data_id = model)) +
-#'     geom_point_3d(size = 3) + coord_3d() + ggplot2::facet_wrap(~am)
 #'   view_3d(p, width = 720, height = 400)
 #' }
-#' \donttest{
 #' if (requireNamespace("htmlwidgets", quietly = TRUE)) {
 #'   p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, z = hp)) +
 #'     geom_point_3d(size = 3) + coord_3d()
@@ -178,8 +178,8 @@ view_3d <- function(plot, data = NULL, width = 640L, height = 640L, panel = NULL
 #' Place a viewer in a Shiny user interface and render a reactive expression
 #' returning [view_3d()]. In a module, pass `ns("scene")` to `view3dOutput()`
 #' and assign `output$scene` inside `shiny::moduleServer()`.
-#' Camera updates arrive in `input$scene_camera`; selected data keys arrive
-#' in `input$scene_selected`. Shiny supplies the widget identifier, so
+#' Camera updates set `input$scene_camera`; selections set
+#' `input$scene_selected` to the selected data keys. Shiny supplies the widget identifier, so
 #' `view_3d()` can leave `elementId` at its default.
 #'
 #' @param outputId Output identifier, namespaced in a module's user interface.

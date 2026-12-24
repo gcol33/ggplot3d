@@ -12,7 +12,7 @@ embedded coordinates. Interior points satisfy \code{sum(normal * point) < offset
 
 \item{offset}{Face offset.}
 
-\item{matrix}{A nonsingular 4 by 4 isometry matrix carrying this face to its
+\item{matrix}{A nonsingular 4 by 4 isometry matrix that maps this face to its
 paired face. The differential transports the ray's tangent on crossing.}
 
 \item{lift}{Fibre displacement for product geometries, or an additional

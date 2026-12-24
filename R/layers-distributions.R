@@ -67,7 +67,7 @@ register_geom_3d(GeomBoxplot3D, emit_boxplots_3d,
 
 #' Boxplots and violins standing on an x/y plane
 #'
-#' A distribution of z stands at each x/y cell. Map discrete x/y variables,
+#' A distribution of z is drawn at each x/y cell. Map discrete x/y variables,
 #' or set `group = interaction(x, y)` for numeric cells. Boxplots use
 #' ggplot2's boxplot statistic on z, with a box prism, median face and perimeter,
 #' whiskers and outliers. Violin walls mirror the z density along x;
@@ -84,8 +84,10 @@ register_geom_3d(GeomBoxplot3D, emit_boxplots_3d,
 #'                 z = c(seq(-1, 1, length.out = 20), seq(0, 3, length.out = 20)))
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = x)) +
 #'   geom_boxplot_3d() + coord_3d()
+#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = x)) +
 #'   geom_violin_3d(shape = "revolve", n = 24) + coord_3d()
+#' }
 #' @export
 geom_boxplot_3d <- function(mapping = NULL, data = NULL, stat = StatBoxplot3D, position = "identity", ...,
                             width = NULL, depth = NULL, coef = 1.5, outliers = TRUE, fatten = 2.5,
@@ -203,10 +205,12 @@ register_geom_3d(GeomArea3D, emit_areas_3d,
 #' d$z <- 1 + sin(d$x / 2 + d$y)
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, group = y, fill = factor(y))) +
 #'   geom_waterfall_3d() + coord_3d()
+#' \donttest{
 #' d <- expand.grid(x = 0:8, y = 0, part = c("a", "b"))
 #' d$z <- 1 + sin(d$x / 2 + as.integer(d$part)) / 2
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, group = part, fill = part)) +
 #'   geom_area_3d() + coord_3d()
+#' }
 #' @export
 geom_area_3d <- function(mapping = NULL, data = NULL, stat = "identity", position = position_stack_3d(), ...,
                          base = 0, shade = TRUE, na.rm = FALSE, show.legend = NA, inherit.aes = TRUE) {

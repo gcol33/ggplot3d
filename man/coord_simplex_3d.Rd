@@ -20,8 +20,8 @@ A Coord3D ggproto object.
 }
 \description{
 Four nonnegative parts \code{a}, \code{b}, \code{c} and \code{d} are closed to proportions and
-placed by barycentric position in a regular tetrahedron. Each face carries
-isolines of its three parts; each vertex carries the title of its part.
+placed by barycentric position in a regular tetrahedron. Isolines of its
+three parts are drawn on each face, and the title of each part at its vertex.
 }
 \examples{
 set.seed(1)

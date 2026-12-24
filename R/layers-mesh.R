@@ -217,7 +217,7 @@ GeomMesh3D <- ggplot2::ggproto("GeomMesh3D", ggplot2::Geom,
 #' Draw an external triangle or polygon mesh
 #' @param mapping,data,stat,position,...,na.rm,show.legend,inherit.aes Standard layer arguments.
 #' @param vertices,faces Optional vertex data frame and face index matrix, passed to mesh_3d().
-#'   With faces supplied, data may hold the vertices.
+#'   With faces supplied, data may contain the vertices.
 #' @param shade Whether to apply lighting.
 #' @param wireframe Draw original mesh edges with shared edges deduplicated.
 #' @param hidden Hidden stroke policy.
@@ -252,6 +252,7 @@ GeomMesh3D <- ggplot2::ggproto("GeomMesh3D", ggplot2::Geom,
 #' @examples
 #' v <- data.frame(x = c(0, 1, 1, 0), y = c(0, 0, 1, 1), z = c(0, 0, 1, 1))
 #' ggplot2::ggplot() + geom_mesh_3d(vertices = v, faces = matrix(1:4, 1)) + coord_3d()
+#' \donttest{
 #' cube <- expand.grid(x = 0:1, y = 0:1, z = 0:1)
 #' quads <- rbind(c(1, 3, 4, 2), c(5, 6, 8, 7), c(1, 2, 6, 5), c(3, 7, 8, 4),
 #'   c(1, 5, 7, 3), c(2, 4, 8, 6))
@@ -259,6 +260,7 @@ GeomMesh3D <- ggplot2::ggproto("GeomMesh3D", ggplot2::Geom,
 #'   geom_mesh_3d(ggplot2::aes(fill = ggplot2::after_stat(mean_curvature)),
 #'     vertices = cube, faces = quads, subdivide = 3, curvature = TRUE, shading = "smooth") +
 #'   coord_3d()
+#' }
 #' @export
 geom_mesh_3d <- function(mapping = NULL, data = NULL, stat = StatMesh3D, position = "identity", ...,
                          vertices = NULL, faces = NULL, shade = TRUE, wireframe = FALSE, hidden = "hide",
@@ -378,8 +380,8 @@ register_geom_3d(GeomGeodesicPath3D, emit_paths_3d,
 
 #' Geodesic distance, log map and shortest paths on a mesh
 #'
-#' Stats over a mesh layer's data (a [mesh_3d()] corner table, an rgl
-#' `mesh3d`, or the corners a surface stat returns) that measure along the
+#' These stats take a mesh layer's data (a [mesh_3d()] corner table, an rgl
+#' `mesh3d`, or the corners a surface stat returns) and measure along the
 #' surface. They run the [intrinsic geometry][mesh_geodesic] verbs on each
 #' panel, in transformed position units, so points are given in the same
 #' units as the positions.
@@ -415,11 +417,13 @@ register_geom_3d(GeomGeodesicPath3D, emit_paths_3d,
 #'     source = c(0, 0, 1)) +
 #'   stat_geodesic_path_3d(from = c(1, 0, 0), to = c(0, 0.6, 0.8), colour = "white") +
 #'   coord_3d()
+#' \donttest{
 #' ggplot2::ggplot(m) +
 #'   stat_logmap_3d(ggplot2::aes(fill = ggplot2::after_stat(
 #'     (floor(4 * logmap_u) + floor(4 * logmap_v)) %% 2)),
 #'     source = c(0, 0, 1), direction = c(1, 0, 0)) +
 #'   coord_3d()
+#' }
 #' @export
 stat_geodesic_distance_3d <- function(mapping = NULL, data = NULL, geom = GeomMesh3D, position = "identity", ...,
                                       source, time = 1, boundary = c("average", "neumann", "dirichlet"),

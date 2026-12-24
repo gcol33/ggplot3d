@@ -55,7 +55,7 @@ faces through the pole are drawn up to the panel box.
 }
 \details{
 In the gnomonic model an observer or isometry is an SO(4) matrix
-acting on the homogeneous coordinates (X1:3, X4), carried by the camera
+acting on the homogeneous coordinates (X1:3, X4), applied by the camera
 pre-transform as in Weeks (2002). The geometry of the whole sphere is
 emitted once, with packet vertices of either sign of w; the scene engine
 applies the action and clips in homogeneous coordinates to w >= 0 and the
@@ -72,9 +72,11 @@ facing. The stereographic model applies the action before packing.
 d <- data.frame(x=c(-1,1),y=.4,z=0)
 ggplot2::ggplot(d,ggplot2::aes(x,y,z=z))+geom_path_3d()+
   coord_spherical_geometry_3d(isometry=rotate_4d("xw",.2))
+\donttest{
 d <- data.frame(x=.5,y=c(-.2,.2,.2,-.2),z=c(-.2,-.2,.2,.2))
 ggplot2::ggplot(d,ggplot2::aes(x,y,z=z))+geom_polygon_3d(fill="steelblue")+
   coord_spherical_geometry_3d(inside=TRUE,azimuth=180,elevation=0,fog=.1)
+}
 }
 \references{
 Johnson (2011). A visualization of the Hopf fibration.

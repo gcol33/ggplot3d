@@ -25,7 +25,9 @@
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d() +
 #'   coord_3d(axes = character())
 #' p + ggplot2::guides(orientation = guide_triad_3d())
+#' \donttest{
 #' p + annotation_north_3d(north = c(0, 1, 0))
+#' }
 #' @export
 guide_triad_3d <- function(position = "auto", size = grid::unit(24, "mm"),
                            labels = c("x", "y", "z"), colour = c("#B33B33", "#278048", "#3166AD"),

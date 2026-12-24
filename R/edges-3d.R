@@ -12,7 +12,7 @@
 #' Mathematica's `Mesh -> n` thin a dense mesh. The lines are strokes of the
 #' scene, hidden by nearer surfaces like any other line.
 #'
-#' Thin light lines with some transparency over a dark fill trace the grid
+#' Thin light lines with some transparency over a dark fill show the grid
 #' without hiding the shading; dark lines over a light fill give the look of
 #' MATLAB's `surf()`.
 #' @param type `"cells"` for the edges of the cells, `"triangles"` for every
@@ -27,12 +27,17 @@
 #'   [geom_surface_3d()], [geom_mesh_3d()], the surface stats and [coord_3d()].
 #' @seealso [outline_3d()] for silhouettes, creases and boundary lines.
 #' @examples
+#' d <- expand.grid(x = seq(-2, 2, length.out = 12), y = seq(-2, 2, length.out = 12))
+#' d$z <- with(d, exp(-(x^2 + y^2)))
+#' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+#'   geom_surface_3d(fill = "#2E6F9E", edges = edges_3d()) +
+#'   coord_3d()
+#' \donttest{
 #' d <- expand.grid(x = seq(-2, 2, length.out = 36), y = seq(-2, 2, length.out = 36))
 #' d$z <- with(d, exp(-(x^2 + y^2)))
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_surface_3d(fill = "#2E6F9E", shading = "smooth", edges = edges_3d()) +
 #'   coord_3d()
-#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_surface_3d(fill = "grey90", shading = "smooth") +
 #'   coord_3d(edges = edges_3d(every = 5, colour = "grey20", alpha = 1),

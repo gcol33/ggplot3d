@@ -80,7 +80,7 @@ register_geom_3d(GeomVoxel3D, emit_voxels_3d,
 #' differs in fill, colour, alpha, linewidth or linetype. With `greedy = TRUE`
 #' the visible faces of one material are merged, per lattice slice and
 #' direction, into maximal rectangles (greedy meshing), so the visibility
-#' engine receives far fewer polygons. Merged rectangles meet smaller ones in
+#' engine receives fewer polygons. Merged rectangles meet smaller ones in
 #' T-junctions; vector output covers the edges between opaque faces with the
 #' geometric union of the faces, which does not depend on shared vertices.
 #' @param mapping,data,stat,position,...,na.rm,show.legend,inherit.aes Standard layer arguments.
@@ -138,8 +138,7 @@ StatBin3D <- ggplot2::ggproto("StatBin3D", ggplot2::Stat,
 #' `binwidth` aligned to multiples of it) and counts observations, optionally
 #' weighted (a missing weight counts as zero), in each occupied box. Computed variables are `count`, `density`
 #' (count divided by the total and by the box volume) and `ncount` (count
-#' relative to the largest). Empty boxes are not returned, so they draw as
-#' empty space.
+#' relative to the largest). Empty boxes are not returned.
 #' @inheritParams ggplot2::geom_point
 #' @inheritParams geom_voxel_3d
 #' @param geom Geom used to draw the boxes.

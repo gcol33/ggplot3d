@@ -32,8 +32,9 @@ attribute \code{face_colour} (from \code{Kd} and \code{d}) and the texture image
 (\code{map_Kd}). Other statements are ignored.
 \item STL (ASCII or binary): every facet is a triangle; vertices with exactly
 equal coordinates are welded. A file whose size is 84 bytes plus 50 bytes
-per triangle counted in its header is read as binary, whatever its first
-bytes say. The names of ASCII solids are not read and may hold any text.
+per triangle counted in its header is read as binary, regardless of its
+first bytes. The names of ASCII solids are not read and may contain any
+text.
 \item PLY (ASCII, binary little- or big-endian): header-driven elements and
 properties of every scalar type; \code{vertex} x, y, z and \code{face}
 \code{vertex_indices} (or \code{vertex_index}). Vertex \code{red}, \code{green}, \code{blue} (and
@@ -51,7 +52,7 @@ colour texture give the texture. glTF colours are linear and are encoded
 to sRGB.
 }
 
-A textured mesh carries its image as the attribute \code{"texture"} (a
+A textured mesh stores its image as the attribute \code{"texture"} (a
 \code{\link[=texture_3d]{texture_3d()}} with extent \code{c(0, 1, 0, 1)}) and its texture coordinates as
 \code{.texture_u} and \code{.texture_v} corner columns; \code{\link[=geom_mesh_3d]{geom_mesh_3d()}} drapes it
 when the mesh is the layer's data. Several images are packed into one

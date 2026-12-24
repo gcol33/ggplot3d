@@ -1,24 +1,24 @@
 #' Export a plot to a 3D model, vector or source-code file
 #'
 #' Writes the scene of a plot to a file that other software opens. Model
-#' formats hold the scene of one panel in 3D: glTF binary (`.glb`) or glTF with
+#' formats contain the scene of one panel in 3D: glTF binary (`.glb`) or glTF with
 #' a separate buffer (`.gltf` and `.bin`) for Blender and the web, PLY, OBJ
 #' with an MTL material file, binary STL and 3MF. Faces are triangulated,
 #' paths become tubes or line primitives, and points become small solids or
 #' point primitives, all in model coordinates: the panel box scaled by the
 #' aspect of [coord_3d()], with its longest side `size` long; 3MF and STL
-#' written with `print` hold millimetre solids instead. Vector and
-#' source formats hold the projected plot: SVG with source rows and hover
+#' written with `print` contain millimetre solids instead. Vector and
+#' source formats contain the projected plot: SVG with source rows and hover
 #' text, TikZ (`.tex`) and an Asymptote scene (`.asy`).
 #' @param plot A ggplot with [coord_3d()].
 #' @param file Output path, or NULL to use `format`. Its extension selects the
 #'   format: `.glb`, `.gltf`, `.ply`, `.obj`, `.stl`, `.3mf`, `.svg`, `.tex`
 #'   (TikZ) or `.asy`.
 #' @param format Output format as one of these extension names. With
-#'   `file = NULL`, the format writes to a session temporary path. When both
+#'   `file = NULL`, the file is written to a session temporary path. When both
 #'   are supplied, the extension of `file` must agree with `format`.
 #' @param panel Panel index in layout order, default 1, for model formats
-#'   and Asymptote; SVG and TikZ hold every panel.
+#'   and Asymptote; SVG and TikZ contain every panel.
 #' @param furniture Whether to include the panes, grid lines and box edges,
 #'   default FALSE.
 #' @param lines `"tube"` (default) writes each path as a closed tube with the
@@ -40,9 +40,9 @@
 #' @param prc Asymptote: whether to include PRC in its PDF output.
 #' @return The written path, invisibly.
 #' @details
-#' glTF output follows the glTF 2.0 specification and is the route into
-#' Blender, whose importer reads its meshes, materials, cameras and
-#' animation. The vertical axis of the plot becomes +y. Each layer is one
+#' glTF output follows the glTF 2.0 specification. Blender's importer reads
+#' its meshes, materials, cameras and animation. The vertical axis of the
+#' plot becomes +y. Each layer is one
 #' named node (`layer1_point`, `layer2_surface`, ...), and the furniture is a
 #' node `furniture` with the children `panes`, `grid` and `box`, so layers can
 #' be selected, hidden and restyled after import. Mapped colours are vertex
@@ -51,7 +51,7 @@
 #' material whose base colour multiplies the vertex colours; all other
 #' geometry uses the `KHR_materials_unlit` extension. Translucent geometry
 #' uses alpha blending and every material is double sided. A node `camera`
-#' holds the view of the panel, so the file opens on the plot's view; an
+#' stores the view of the panel, so the file opens on the plot's view; an
 #' oblique projection is written as an orthographic camera along the sight
 #' direction. [animate_3d()] writes animated glTF files.
 #'
@@ -59,14 +59,14 @@
 #' line primitives are `edge` elements. OBJ output writes one object per node,
 #' sRGB vertex colours after each vertex position, and one MTL material per
 #' distinct colour; its vertical axis is +y, as OBJ importers expect. PLY and
-#' STL keep the vertical axis of the plot as +z. STL holds triangles only, so
+#' STL keep the vertical axis of the plot as +z. STL stores triangles only, so
 #' it requires `lines = "tube"` and `points = "mesh"`.
 #'
 #' Ordinary model exports omit text and write dashed lines solid. Printing
 #' exports include extruded text according to [print_spec_3d()].
 #'
 #' SVG output writes the compiled, depth-ordered fragments as SVG geometry.
-#' Each fragment carries data-layer, data-row and data-primitive attributes.
+#' Each fragment has data-layer, data-row and data-primitive attributes.
 #' Consecutive runs of each layer share a group so that interleaved layers
 #' retain their visibility order. Scene masks become clipping paths, and
 #' surface seams share compound-path underlays. Static plot furniture is

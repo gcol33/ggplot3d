@@ -41,6 +41,8 @@ d <- expand.grid(x = 1:5, y = 1:3)
 d$z <- sin(d$x) * d$y
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, colour = z > 0)) +
   geom_stem_3d() + coord_3d()
+\donttest{
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_stem_3d(axis = "x", base = 0, shape = 21, fill = "white") + coord_3d()
+}
 }

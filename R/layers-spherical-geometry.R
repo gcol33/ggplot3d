@@ -127,7 +127,7 @@ SpaceSpherical3D <- ggplot2::ggproto("SpaceSpherical3D",Space3D,
 #'   from [rotate_4d()]. These also work in animate_3d(isometry=).
 #' @return A Coord3D object.
 #' @details In the gnomonic model an observer or isometry is an SO(4) matrix
-#'   acting on the homogeneous coordinates (X1:3, X4), carried by the camera
+#'   acting on the homogeneous coordinates (X1:3, X4), applied by the camera
 #'   pre-transform as in Weeks (2002). The geometry of the whole sphere is
 #'   emitted once, with packet vertices of either sign of w; the scene engine
 #'   applies the action and clips in homogeneous coordinates to w >= 0 and the
@@ -151,9 +151,11 @@ SpaceSpherical3D <- ggplot2::ggproto("SpaceSpherical3D",Space3D,
 #' d <- data.frame(x=c(-1,1),y=.4,z=0)
 #' ggplot2::ggplot(d,ggplot2::aes(x,y,z=z))+geom_path_3d()+
 #'   coord_spherical_geometry_3d(isometry=rotate_4d("xw",.2))
+#' \donttest{
 #' d <- data.frame(x=.5,y=c(-.2,.2,.2,-.2),z=c(-.2,-.2,.2,.2))
 #' ggplot2::ggplot(d,ggplot2::aes(x,y,z=z))+geom_polygon_3d(fill="steelblue")+
 #'   coord_spherical_geometry_3d(inside=TRUE,azimuth=180,elevation=0,fog=.1)
+#' }
 #' @export
 coord_spherical_geometry_3d <- function(model=c("stereographic","gnomonic"),input=model,
                                        extent=3,inside=FALSE,observer=NULL,fog=NULL,...) {
@@ -296,10 +298,13 @@ register_geom_3d(GeomHopfFibre3D,emit_hopf_fibre_3d,positions=character(),
 #' @references Johnson (2011). Hopf fibration production notes.
 #' <https://nilesjohnson.net/hopf-production.html>.
 #' @examples
+#' d <- data.frame(lon=c(0,120,240),lat=0,id=factor(1:3))
+#' ggplot2::ggplot(d,ggplot2::aes(lon=lon,lat=lat,fill=id))+
+#'   stat_hopf_fibre_3d(n=16,sides=4)+coord_spherical_geometry_3d()
+#' \donttest{
 #' d <- data.frame(lon=seq(0,300,by=60),lat=0,id=factor(1:6))
 #' ggplot2::ggplot(d,ggplot2::aes(lon=lon,lat=lat,fill=id))+
 #'   stat_hopf_fibre_3d(n=24)+coord_spherical_geometry_3d()
-#' \donttest{
 #' ggplot2::ggplot(d,ggplot2::aes(lon=lon,lat=lat,colour=id))+
 #'   stat_hopf_fibre_3d(what="base",size=3)+
 #'   geom_sphere_3d(data=data.frame(x=0,y=0,z=0),

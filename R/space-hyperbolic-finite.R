@@ -264,7 +264,7 @@ ring_label_just_3d <- function(labels,r,model_xyz,ranges,panel_params) {
 #'   eye at the Klein origin. Near defaults to sqrt(machine epsilon), and far
 #'   to the farthest panel-box corner, in normalised camera units. In the
 #'   Klein model an observer, centre or isometry is a Lorentz transformation
-#'   of the homogeneous coordinates (X, X0) and is carried by the camera
+#'   of the homogeneous coordinates (X, X0) and is applied in the camera
 #'   pre-transform, as in Weeks (2002): the geometry is emitted once, and
 #'   animate_3d(isometry = ) frames only recompile, with fog and intrinsic
 #'   normals evaluated for the moved observer. Poincare and half-space

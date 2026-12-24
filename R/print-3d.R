@@ -15,8 +15,8 @@
 #' can extend beyond the panel box.
 #'
 #' Meshes are checked for edge incidence, winding and self-intersections.
-#' Manifold performs Boolean union, preserves cavity boundaries and carries
-#' colour properties through the bundled native Manifold library, using
+#' The bundled native Manifold library performs the Boolean union and
+#' preserves cavity boundaries and colour properties, using
 #' double-precision meshes and a single-threaded Boolean engine.
 #' Disconnected solid components are stored in one model object.
 #' @param size_mm Three positive maximum dimensions of the panel box.

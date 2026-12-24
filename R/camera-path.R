@@ -25,7 +25,7 @@
 #' surrounds the camera. `dolly_zoom_3d()` changes
 #' the field of view while the camera moves along the line of sight so that
 #' the plane through the target keeps its size on the image; a field of view
-#' of 0 is the orthographic projection, so `fov = 0` morphs a perspective
+#' of 0 is the orthographic projection, so `fov = 0` changes a perspective
 #' view into a parallel one at constant image scale.
 #'
 #' @param keys A list of camera views, each a [camera_3d()] result or a named

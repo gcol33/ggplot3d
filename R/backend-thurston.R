@@ -80,7 +80,7 @@ geodesic_3d <- function(geometry, origin = c(0, 0, 0), direction = c(0, 0, 1), d
 #' @param normal Four coefficients of the domain face in the geometry's
 #'   embedded coordinates. Interior points satisfy `sum(normal * point) < offset`.
 #' @param offset Face offset.
-#' @param matrix A nonsingular 4 by 4 isometry matrix carrying this face to its
+#' @param matrix A nonsingular 4 by 4 isometry matrix that maps this face to its
 #'   paired face. The differential transports the ray's tangent on crossing.
 #' @param lift Fibre displacement for product geometries, or an additional
 #'   multiple of `4*pi` selecting a lift of an SL2R isometry.

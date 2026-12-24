@@ -47,16 +47,18 @@ takes \code{at}, or the mapped position on it, and every distinct position on
 that axis gives its own image, such as one slice of a volume per level.
 }
 \examples{
-d <- expand.grid(x = 1:30, y = 1:20)
-d$value <- with(d, sin(x / 4) * cos(y / 3))
-ggplot2::ggplot(d, ggplot2::aes(x, y, fill = value)) +
-  geom_raster_3d() +
-  coord_3d()
 slices <- expand.grid(x = 1:25, y = 1:25, z = c(1, 2, 3))
 slices$value <- with(slices, exp(-((x - 13)^2 + (y - 13)^2) / (20 * z)))
 ggplot2::ggplot(slices, ggplot2::aes(x, y, z = z, fill = value)) +
   geom_raster_3d(alpha = 0.8) +
   coord_3d()
+\donttest{
+d <- expand.grid(x = 1:30, y = 1:20)
+d$value <- with(d, sin(x / 4) * cos(y / 3))
+ggplot2::ggplot(d, ggplot2::aes(x, y, fill = value)) +
+  geom_raster_3d() +
+  coord_3d()
+}
 }
 \seealso{
 \code{\link[=annotation_raster_3d]{annotation_raster_3d()}} for an image, \code{\link[=facet_slices_3d]{facet_slices_3d()}}.

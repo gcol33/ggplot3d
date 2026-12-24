@@ -49,12 +49,18 @@ A Coord3D ggproto object.
 }
 \description{
 Position aesthetics set longitude, latitude and distance from the centre.
-Lines and faces are subdivided so they follow the sphere; the rear half of
-the outer shell carries the graticule of longitude and latitude breaks.
+Lines and faces are subdivided so they follow the sphere; the graticule of
+longitude and latitude breaks is drawn on the rear half of the outer shell.
 }
 \examples{
+g <- expand.grid(lon = seq(0, 300, by = 60), lat = c(-45, 0, 45))
+g$r <- 1 + 0.2 * cos(g$lat * pi / 90)
+ggplot2::ggplot(g, ggplot2::aes(lon, lat, z = r)) +
+  geom_point_3d() + coord_spherical_3d(elevation = 20)
+\donttest{
 g <- expand.grid(lon = seq(0, 330, by = 30), lat = seq(-60, 60, by = 30))
 g$r <- 1 + 0.2 * cos(g$lat * pi / 90)
 ggplot2::ggplot(g, ggplot2::aes(lon, lat, z = r)) +
   geom_point_3d() + coord_spherical_3d(elevation = 20)
+}
 }

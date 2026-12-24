@@ -3,7 +3,7 @@
 #' Fits one ellipsoid to each group of points and draws it as a solid with
 #' [geom_ellipsoid_3d()]: the three-dimensional counterpart of
 #' [ggplot2::stat_ellipse()], whose `type` and `level` it takes over. The
-#' ellipsoid is the unit sphere carried through the square root of a shape
+#' ellipsoid is the unit sphere mapped by the square root of a shape
 #' matrix S onto the set of points p with (p - centre)' S^-1 (p - centre) <= 1,
 #' computed in the scale-transformed units of the position axes.
 #'

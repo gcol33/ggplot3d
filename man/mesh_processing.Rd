@@ -41,12 +41,12 @@ normals of its vertices.}
 \item{max_error}{Largest root mean squared distance a collapse may cause,
 in the units of the positions.}
 
-\item{boundary_weight}{Weight of the planes that hold boundary edges.}
+\item{boundary_weight}{Weight of the perpendicular planes added at boundary edges.}
 
 \item{edge}{Target edge length; NULL uses the mean edge length.}
 }
 \value{
-A mesh of the class of \code{m}; an rgl \code{mesh3d} comes back as a
+A mesh of the class of \code{m}; an rgl \code{mesh3d} is returned as a
 \code{ggplot3d_mesh} data frame.
 }
 \description{
@@ -102,8 +102,8 @@ collapse edges shorter than 4/5 \code{edge}, flip edges towards valence six,
 relax vertices tangentially and project them back onto the input surface.
 Boundary vertices are kept.
 
-Rebuilding verbs (all but \code{mesh_normals()} and \code{mesh_curvature()}) carry
-attributes over: double columns constant per vertex are interpolated,
+Rebuilding verbs (all but \code{mesh_normals()} and \code{mesh_curvature()}) transfer
+attributes to the new mesh: double columns constant per vertex are interpolated,
 other vertex columns follow the vertex each new vertex derives from, and
 columns constant per face follow the input face each new face lies in.
 When the input has normals or curvature, they are recomputed.

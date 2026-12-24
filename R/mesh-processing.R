@@ -186,8 +186,8 @@ mesh_number_3d <- function(x, name, test = function(x) TRUE, message = "a finite
 #' relax vertices tangentially and project them back onto the input surface.
 #' Boundary vertices are kept.
 #'
-#' Rebuilding verbs (all but `mesh_normals()` and `mesh_curvature()`) carry
-#' attributes over: double columns constant per vertex are interpolated,
+#' Rebuilding verbs (all but `mesh_normals()` and `mesh_curvature()`) transfer
+#' attributes to the new mesh: double columns constant per vertex are interpolated,
 #' other vertex columns follow the vertex each new vertex derives from, and
 #' columns constant per face follow the input face each new face lies in.
 #' When the input has normals or curvature, they are recomputed.
@@ -201,9 +201,9 @@ mesh_number_3d <- function(x, name, test = function(x) TRUE, message = "a finite
 #' @param target Number of faces to keep, or a fraction of the triangle count.
 #' @param max_error Largest root mean squared distance a collapse may cause,
 #'   in the units of the positions.
-#' @param boundary_weight Weight of the planes that hold boundary edges.
+#' @param boundary_weight Weight of the perpendicular planes added at boundary edges.
 #' @param edge Target edge length; NULL uses the mean edge length.
-#' @return A mesh of the class of `m`; an rgl `mesh3d` comes back as a
+#' @return A mesh of the class of `m`; an rgl `mesh3d` is returned as a
 #'   `ggplot3d_mesh` data frame.
 #' @references
 #'   Thuermer and Wuethrich (1998). Computing vertex normals from polygonal

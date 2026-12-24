@@ -211,7 +211,7 @@ scene_table <- function(x, schema, defaults, name, optional = character()) {
 #'   into corners. Faces default to three corners, polylines to two, and markers
 #'   and text to one. Common columns include count, primitive_id, layer_id,
 #'   source_row, style_id, role, partition and opacity. Markers also require
-#'   footprint_id. Faces may carry logical coverage_opaque (default TRUE):
+#'   footprint_id. Faces may have logical coverage_opaque (default TRUE):
 #'   whether their entire area is opaque when opacity is 1, and their own
 #'   attributes: normal_x, normal_y, normal_z (a flat face normal in
 #'   normalised panel coordinates, NA for none, used by face lighting), red,
@@ -219,13 +219,13 @@ scene_table <- function(x, schema, defaults, name, optional = character()) {
 #'   NA for a face without fill; absent alpha means opaque) and integer sheet
 #'   (the connected sheet of an `alpha_mode = "surface"` layer, default 1),
 #'   in that order. Corner colours take precedence over the face fill. Text sizes use
-#'   width_mm and height_mm; text may carry logical see_through (default
+#'   width_mm and height_mm; text may have logical see_through (default
 #'   FALSE): a label whose anchor an opaque face hides is kept, with those faces
 #'   as its occluders, instead of being removed. Polylines take an
 #'   optional mask_width_mm, at least width_mm and by default equal to it: the
 #'   width of the band in which the line hides what lies behind it, while the
 #'   line itself is drawn at width_mm (a haloed line, Appel 1967). Polylines
-#'   may also carry integer cut_start and cut_end: a vertex, other than the
+#'   may also have integer cut_start and cut_end: a vertex, other than the
 #'   polyline's first (last) one, on the line along which the stroke's start
 #'   (end) is cut, so the end follows an edge the line ends on instead of
 #'   taking the line cap; 0 (the default) for an ordinary cap.
@@ -247,7 +247,7 @@ scene_table <- function(x, schema, defaults, name, optional = character()) {
 #' @param styles Data frame with contiguous integer style_id keys, colour,
 #'   the fill of markers and other rendering properties that primitives share.
 #'   Face lighting uses shade. An optional integer texture_id (NA for none)
-#'   names a texture held on the R side.
+#'   names a texture stored on the R side.
 #' @param materials Data frame of surface materials with contiguous integer
 #'   material_id keys and columns ambient, diffuse, specular, shininess,
 #'   specular_colour and back (a colour or NA), as made by [material_3d()].
@@ -262,12 +262,12 @@ scene_table <- function(x, schema, defaults, name, optional = character()) {
 #'   one row per lattice with primitive_id (the id of its first face; its
 #'   faces take consecutive ids), layer_id, style_id, partition and opacity,
 #'   shared by its faces, its size in rows and columns of points, and
-#'   vertex_offset, vertex_count and cell_count. `points` holds, lattice
+#'   vertex_offset, vertex_count and cell_count. `points` has, lattice
 #'   after lattice, one row per vertex vertex_offset, ..., vertex_offset +
 #'   vertex_count - 1: point, its 0-based position a * columns + b at row a
 #'   and column b, increasing within a lattice, source_row and optional
 #'   normal_x, normal_y, normal_z (a vertex normal, NA for none). `cells`
-#'   holds, lattice after lattice, cell_count rows of one face each: cell, a
+#'   has, lattice after lattice, cell_count rows of one face each: cell, a
 #'   0-based code 2 * (a * (columns - 1) + b) + h, increasing within a
 #'   lattice, for the triangle (a, b), (a + 1, b), (a, b + 1) of the cell at
 #'   row a and column b when h is 0 and the triangle (a + 1, b), (a + 1, b +

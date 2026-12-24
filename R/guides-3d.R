@@ -16,7 +16,7 @@
 #' glyph outlines of the font so that perspective foreshortens them like the
 #' panes. `ticks = "in_plane"` points the ticks into the same pane, with a
 #' length that shrinks with distance from the camera. The pane is chosen with
-#' `plane`: `"auto"` takes the pane in which the ticks stand out furthest from
+#' `plane`: `"auto"` takes the pane in which the ticks extend furthest from
 #' the edge on the page, `"floor"` the pane normal to the vertical axis of the
 #' camera, and `"xy"`, `"xz"` or `"yz"` a pane by the two axes it spans, as
 #' with the edge codes of rgl's `axis3d()`.
@@ -42,8 +42,8 @@
 #'   `"floor"`, `"xy"`, `"xz"` or `"yz"`. The pane must contain the axis.
 #' @param title_position `"centre"` places the title beside the middle of the
 #'   axis, beyond the tick labels; `"near"` places it at the end nearer the
-#'   camera. Screen titles sit past that endpoint; plane titles sit inside
-#'   the pane boundary.
+#'   camera. Screen titles are placed past that endpoint; plane titles are
+#'   placed inside the pane boundary.
 #' @param depth_scale Under perspective projection, scale tick labels and
 #'   tick lengths by their distance from the camera: `FALSE` (none), `TRUE`
 #'   (full), or a nonnegative strength `s`, which maps the ratio `d` of the

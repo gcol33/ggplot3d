@@ -43,6 +43,7 @@ d$z <- c(1:6, 6:1, rep(2, 6))
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = part)) +
   geom_col_3d(position = position_stack_3d()) + coord_3d()
 
+\donttest{
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = part)) +
   geom_col_3d(position = position_fill_3d()) + coord_3d()
 
@@ -52,6 +53,7 @@ w$h <- 1 + sin(w$x + as.integer(w$part)) / 2
 ggplot2::ggplot(w, ggplot2::aes(x, y, zmin = 0, zmax = h, fill = part,
                                 group = interaction(part, y))) +
   geom_band_3d(position = position_stack_3d()) + coord_3d()
+}
 }
 \seealso{
 \code{\link[ggplot2:position_stack]{ggplot2::position_stack()}}, \code{\link[=position_dodge_3d]{position_dodge_3d()}}.

@@ -73,10 +73,17 @@ error.
 torus <- function(u, v) list(x = (1 + 0.4 * cos(v)) * cos(u),
   y = (1 + 0.4 * cos(v)) * sin(u), z = 0.4 * sin(v))
 ggplot2::ggplot() +
+  geom_parametric_3d(fun = torus, n = c(24, 12), closed = TRUE, fill = "grey85") +
+  stat_parametric_geodesic_3d(ggplot2::aes(colour = ggplot2::after_stat(angle)),
+    fun = torus, start = c(0, 0), angle = c(0.2, 0.8), length = 3, n = 50) +
+  coord_3d()
+\donttest{
+ggplot2::ggplot() +
   geom_parametric_3d(fun = torus, n = c(48, 24), closed = TRUE, fill = "grey85") +
   stat_parametric_geodesic_3d(ggplot2::aes(colour = ggplot2::after_stat(angle)),
     fun = torus, start = c(0, 0), angle = seq(0.2, 1.4, by = 0.3), length = 12) +
   coord_3d()
+}
 }
 \references{
 Hairer, Lubich and Wanner (2006). Geometric Numerical

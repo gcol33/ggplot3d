@@ -77,7 +77,9 @@ StatLightCone3D <- ggplot2::ggproto("StatLightCone3D",StatGeometry3D,
 #' @return A surface layer.
 #' @examples
 #' ggplot2::ggplot()+stat_light_cone_3d(extent=2,n=16,alpha=.4)+coord_3d()
+#' \donttest{
 #' ggplot2::ggplot()+stat_light_cone_3d(interval=1,sheet="future",n=16)+coord_3d()
+#' }
 #' @export
 stat_light_cone_3d <- function(mapping=NULL,data=NULL,geom=GeomStatsSurface3D,position="identity",...,
                                apex=c(0,0,0),extent=2,interval=0,speed=1,sheet=c("both","future","past"),n=30L,
@@ -100,7 +102,7 @@ flamm_surface_3d <- function(u,v,rs,sign=1) {
 #'
 #' Flamm's paraboloid has height 2 sqrt(rs (r-rs)), where rs=2M in G=c=1
 #' units. It embeds the t=constant, theta=pi/2 spatial slice. Spacetime orbits
-#' drawn on it are projections. Its intrinsic surface geodesics are available
+#' drawn on it are projections; its intrinsic surface geodesics are available
 #' through [stat_parametric_geodesic_3d()]. A square-root radial parameter
 #' keeps the throat regular. Set both=TRUE for both sheets of the bridge.
 #' @inheritParams stat_parametric_3d
@@ -209,7 +211,7 @@ StatGravityLattice3D <- ggplot2::ggproto("StatGravityLattice3D",StatGeometry3D,
 #' their displacements add, and so do their potentials in the lapse
 #' sqrt(1 - sum rs_i/r_i). This superposition is the weak-field limit, close
 #' where each mass is small against its distance from the others: no exact
-#' static solution holds two free masses. Mapping a time to frames of
+#' static solution exists for two free masses. Mapping a time to frames of
 #' [animate_3d()] moves the masses.
 #' @inheritParams stat_parametric_3d
 #' @param geom Geom for the layer; NULL uses paths for lines and points for

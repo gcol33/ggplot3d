@@ -77,7 +77,7 @@ A surface layer or a list of two surface layers.
 \description{
 Flamm's paraboloid has height 2 sqrt(rs (r-rs)), where rs=2M in G=c=1
 units. It embeds the t=constant, theta=pi/2 spatial slice. Spacetime orbits
-drawn on it are projections. Its intrinsic surface geodesics are available
+drawn on it are projections; its intrinsic surface geodesics are available
 through \code{\link[=stat_parametric_geodesic_3d]{stat_parametric_geodesic_3d()}}. A square-root radial parameter
 keeps the throat regular. Set both=TRUE for both sheets of the bridge.
 }

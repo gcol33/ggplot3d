@@ -101,9 +101,10 @@ A ggplot2 layer drawing paths.
 \description{
 Intersects pairs of triangles after a bounding-box sweep, clips each to the
 other triangle's plane and overlaps their intervals on the common line.
-Manifold shared edges and isolated tangencies are omitted. Welded double
-curves with more than two incident faces are retained. Coplanar overlaps are
-two-dimensional and have no transverse curve. Zero-area faces are ignored.
+Manifold shared edges and isolated tangencies are omitted, while welded
+double curves with more than two incident faces are retained. Coplanar
+overlaps are two-dimensional and have no transverse curve, and zero-area
+faces are ignored.
 Endpoints are welded on a tolerance grid, then stitched through degree-two
 vertices; junctions start separate paths. Computed face1 and face2 identify
 the contributing faces in the order of the keyed input table.

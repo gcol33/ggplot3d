@@ -84,7 +84,7 @@ facet's model-space normal. Unshaded layers retain their own key geometry.
 \code{shading_range} shows what the light does to each colour. The colourbars
 and colour steps become a two-dimensional swatch, value along the bar and
 light across it; legend and bin keys get a strip below the facet. The
-colours come from the same shading kernel as the faces, for a surface whose
+colours are computed by the same shading kernel as the faces, for a surface whose
 normal makes each angle along the range with every light, without the
 specular term, using the material of the first layer with one. \code{TRUE}
 spans 90 to 0 degrees for the \code{"multiply"} and \code{"tint"} modes of
@@ -99,6 +99,7 @@ d$z <- with(d, x + y)
 p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = z))
 p + geom_surface_3d() +
   ggplot2::scale_fill_viridis_c(guide = guide_colourbar_3d()) + coord_3d()
+\donttest{
 p + geom_surface_3d() +
   ggplot2::scale_fill_distiller(palette = "Spectral",
     guide = guide_colourbar_3d(along = NULL, shading_range = TRUE)) +
@@ -107,6 +108,7 @@ p + geom_surface_3d() +
   ggplot2::scale_fill_viridis_b(guide = guide_coloursteps_3d(shading_range = TRUE)) + coord_3d()
 p + geom_col_3d(ggplot2::aes(fill = factor(x))) +
   ggplot2::guides(fill = guide_legend_3d(shading_range = TRUE)) + coord_3d()
+}
 }
 \references{
 Karline Soetaert, plot3D, \code{colkey} colour keys.

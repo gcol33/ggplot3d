@@ -48,16 +48,18 @@ axis plane.
 \details{
 The image's horizontal direction runs along the first axis of \code{plane}
 from \code{xmin} to \code{xmax}, its vertical direction along the second axis from
-\code{ymin} to \code{ymax}; a reversed pair mirrors it. Infinite positions reach the
-sides of the panel box. The remaining axis is fixed at \code{at}.
+\code{ymin} to \code{ymax}; a reversed pair mirrors it. Infinite positions extend the image
+to the sides of the panel box. The remaining axis is fixed at \code{at}.
 }
 \examples{
 logo <- matrix(grDevices::hcl.colors(12, "Zissou 1"), 3, 4)
 d <- data.frame(x = runif(30), y = runif(30), z = runif(30))
 p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d()
 p + annotation_raster_3d(logo, 0.25, 0.75, 0.25, 0.75, plane = "xz", at = Inf,
-  interpolate = FALSE) + coord_3d()
+  interpolate = FALSE, alpha = 0.8) + coord_3d()
 \donttest{
+p + annotation_raster_3d(logo, 0.25, 0.75, 0.25, 0.75, plane = "xz", at = Inf,
+  interpolate = FALSE) + coord_3d()
 p + annotation_raster_3d(logo, 0, 1, 0, 1, plane = "xz", at = Inf, interpolate = FALSE) +
   annotation_raster_3d(logo, 0, 1, 0, 1, plane = "floor") +
   coord_3d()

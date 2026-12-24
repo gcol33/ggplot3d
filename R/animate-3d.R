@@ -12,7 +12,7 @@
 #'   one frame per distinct value of the time column. With `path`, the default
 #'   samples the path at `fps` frames per second, and a given number of frames
 #'   is spread evenly over the path.
-#' @param time Name of a data column holding the frame of each row, or NULL
+#' @param time Name of a data column that gives the frame of each row, or NULL
 #'   (default) for a fixed scene. Frame `i` draws the rows whose value equals
 #'   the `i`-th sorted distinct value; layers without the column appear in
 #'   every frame. Scales are trained on all frames, so limits, breaks and colour
@@ -26,7 +26,7 @@
 #'   number from a [sprintf()] pattern in the name, such as
 #'   `"frames/turn-%03d.png"`, or else gets it appended, as in
 #'   `turn-0001.png`.
-#'   `.glb` and `.gltf` hold the first panel as an animated 3D scene for
+#'   `.glb` and `.gltf` write the first panel as an animated 3D scene for
 #'   Blender and other glTF software: camera translation, rotation and zoom
 #'   tracks, with per-frame visibility tracks for changing geometry.
 #'   Each glTF animation uses one projection type; export perspective and
@@ -108,7 +108,8 @@
 #'   "sphere" otherwise. Axis reserves and physical panel extents are fixed.
 #'   Inside views keep the eye at the observer as the camera angles change.
 #'   Zoom remains an explicit magnification. Optional packages are checked
-#'   before rendering. Rendering streams frames to disk. A fixed scene is built
+#'   before rendering, and frames are written to disk as they are rendered.
+#'   A fixed scene is built
 #'   once; with `time`, each frame is built from its subset with the scale
 #'   limits of the full data, as in gganimate's `transition_manual()` and
 #'   plotly's `frame` aesthetic. The animated PNG follows the APNG 1.0
@@ -140,12 +141,12 @@
 #' @examples
 #' p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, z = hp)) +
 #'   geom_point_3d() + coord_3d()
+#' \donttest{
 #' if (requireNamespace("ragg", quietly = TRUE)) {
 #'   movie <- animate_3d(p, frames = 3, width = 320, height = 320,
 #'                       file = tempfile(fileext = ".gif"))
 #'   movie$timings
 #' }
-#' \donttest{
 #' waves <- expand.grid(x = seq(0, 1, length.out = 20), y = seq(0, 1, length.out = 20),
 #'                      t = seq(0, 0.75, by = 0.25))
 #' waves$z <- sin(pi * waves$x) * sin(pi * waves$y) * cos(2 * pi * waves$t)

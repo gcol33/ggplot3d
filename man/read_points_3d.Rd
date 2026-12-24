@@ -26,7 +26,7 @@ registry of native parsers.
 if any, are ignored. \code{red}, \code{green}, \code{blue} (and \code{alpha}) become
 \code{colour}; every other scalar property is kept as a column, so normals
 (\code{nx}, \code{ny}, \code{nz}) and the parameters of 3D Gaussian splatting files
-(\code{f_dc_0}, \code{opacity}, \code{scale_0}, \code{rot_0}, ...) come through by name.
+(\code{f_dc_0}, \code{opacity}, \code{scale_0}, \code{rot_0}, ...) keep their property names.
 \item LAS 1.0 to 1.4, point formats 0 to 10: coordinates with the header's
 scale and offset applied, \code{intensity}, \code{return_number},
 \code{number_of_returns}, \code{classification}, \code{scan_angle_rank} (formats 0 to 5,

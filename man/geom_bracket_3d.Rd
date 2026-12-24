@@ -47,9 +47,9 @@ arrowheads end on the extension lines.
 \details{
 The offset is in units of the panel box, so \code{offset = c(0, 0, 0.05)} lifts
 the line by 5\% of the box height whatever the z scale. Without a \code{zend}
-mapping the span is level at \code{z}. The label stands beside the middle of the
+mapping the span is level at \code{z}. The label is placed beside the middle of the
 line on the side of the offset, 0.8 mm clear of the line on the page at any
-zoom, the gap axis labels keep from their ticks. Setting \code{hjust} or \code{vjust}
+zoom, the same gap as between axis labels and their ticks. Setting \code{hjust} or \code{vjust}
 places the label by that justification at the middle of the line instead.
 Like other data, parts outside the panel box are clipped;
 dimension lines drawn outside an object at the edge of the box need
@@ -70,9 +70,11 @@ ggplot2::ggplot(cols, ggplot2::aes(x, y, z = z)) +
   geom_bracket_3d(ggplot2::aes(xend = xend, yend = yend, label = label), data = pair) +
   coord_3d(clip_data = FALSE)
 
+\donttest{
 box <- data.frame(x = 0, y = 0, z = 0, xend = 4, yend = 0, zend = 0, label = "4 m")
 ggplot2::ggplot(box, ggplot2::aes(x, y, z = z, xend = xend, yend = yend,
                                 zend = zend, label = label)) +
   geom_bracket_3d(type = "dimension", offset = c(0, -0.08, 0)) +
   coord_3d(clip_data = FALSE)
+}
 }

@@ -48,10 +48,13 @@ d <- data.frame(x = c(0, 1, 1, 2), y = c(0, 1, 1, 0),
                 z = c(0, 1, 2, 0), id = c("a", "b", "a", "b"), t = c(0, 0, 1, 1))
 p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, group = id)) +
   geom_point_3d() + coord_3d()
+tween <- tween_3d(n = 2)
+\donttest{
 if (requireNamespace("ragg", quietly = TRUE)) {
-  animation <- animate_3d(p, time = "t", tween = tween_3d(n = 2),
+  animation <- animate_3d(p, time = "t", tween = tween,
     width = 320, height = 320, progress = FALSE)
   unlink(animation$frames)
+}
 }
 }
 \references{

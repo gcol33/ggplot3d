@@ -37,8 +37,8 @@ whose height and fill are the cell values. Cells are the grid nodes at their
 centres; missing cells leave holes. Rasters with more than \code{maxcell} cells
 are first resampled to a regular sample of about \code{maxcell} cells, as
 tidyterra's \code{geom_spatraster()} does. Layers (or bands) are separate
-surfaces grouped by the computed \code{lyr} variable, ready for
-\code{facet_wrap(~lyr)}.
+surfaces grouped by the computed \code{lyr} variable, so
+\code{facet_wrap(~lyr)} draws one panel per layer.
 }
 \details{
 The computed variables are \code{value} (the mean cell value of each triangle,
@@ -54,10 +54,14 @@ point clouds into one row per point with \code{x}, \code{y}, \code{z}, \code{int
 \examples{
 if (requireNamespace("terra", quietly = TRUE)) {
   r <- terra::rast(volcano[nrow(volcano):1, ], extent = terra::ext(0, 610, 0, 870))
-  ggplot2::ggplot() + geom_spatraster_3d(data = r, maxcell = 2000) +
+  ggplot2::ggplot() + geom_spatraster_3d(data = r, maxcell = 150) +
     ggplot2::scale_fill_viridis_c() + coord_3d(aspect = c(610, 870, 300))
 }
 \donttest{
+if (requireNamespace("terra", quietly = TRUE)) {
+  ggplot2::ggplot() + geom_spatraster_3d(data = r, maxcell = 2000) +
+    ggplot2::scale_fill_viridis_c() + coord_3d(aspect = c(610, 870, 300))
+}
 if (requireNamespace("lidR", quietly = TRUE)) {
   las <- lidR::readLAS(system.file("extdata", "MixedConifer.laz", package = "lidR"),
     filter = "-keep_random_fraction 0.05")

@@ -46,15 +46,22 @@ overrides these coefficients. Ordinary colour and fill scales and
 Raster, vector and hybrid panels use depth-composited EWA footprints
 truncated at three standard deviations. Path tracing uses Gaussian
 responses along rays with the colour as surface albedo. The viewer and
-scene exports display coloured points. The stroke-only plotter omits
+scene exports display coloured points, and the stroke-only plotter omits
 splats. Splats require an affine Cartesian frame and position scales.
 }
 \examples{
+d <- expand.grid(x = seq(-1, 1, length.out = 6),
+                 y = seq(-1, 1, length.out = 6))
+d$z <- with(d, 0.2 * cos(3 * x) * sin(3 * y))
+ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, colour = z)) +
+  geom_splat_3d(size = 0.12) + coord_3d()
+\donttest{
 d <- expand.grid(x = seq(-1, 1, length.out = 12),
                  y = seq(-1, 1, length.out = 12))
 d$z <- with(d, 0.2 * cos(3 * x) * sin(3 * y))
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, colour = z)) +
   geom_splat_3d(size = 0.12) + coord_3d()
+}
 }
 \references{
 Kerbl et al. (2023). 3D Gaussian Splatting for Real-Time Radiance Field

@@ -44,7 +44,7 @@ ordination_groups_3d <- function(sites, groups) {
 #' ellipsoid or convex-hull statistic. For prcomp, the coordinates are `x`
 #' and `rotation`. For vegan fits, extraction and scaling use [vegan::scores()].
 #' A named list returned by that function can also be supplied directly.
-#' Each arrow-tip label sits beyond its tip on the side the arrow points to on
+#' Each arrow-tip label is placed beyond its tip on the side the arrow points to on
 #' the page, as [vegan::ordiArrowTextXY()] places biplot labels, a millimetre
 #' clear of every arrowhead, of the other labels, of the site points, arrow
 #' shafts and other points and lines of the plot, and of the outlines of the
@@ -65,9 +65,12 @@ ordination_groups_3d <- function(sites, groups) {
 #' @return A list of layers to add to a ggplot with coord_3d().
 #' @examples
 #' fit <- stats::prcomp(iris[1:4], scale. = TRUE)
+#' ggplot2::ggplot() + biplot_3d(fit, loading_scale = 2) + coord_3d()
+#' \donttest{
 #' groups <- stats::setNames(iris$Species, rownames(iris))
 #' ggplot2::ggplot() + biplot_3d(fit, groups = groups,
 #'   region = "ellipsoid", loading_scale = 2) + coord_3d()
+#' }
 #' @export
 biplot_3d <- function(model, choices = 1:3, groups = NULL, region = c("none", "ellipsoid", "hull"),
                            loading_scale = 1, point_size = 1.5, label_loadings = TRUE, label_size = 4, arrow_colour = "#5C6166", level = 0.95, scores_args = list()) {

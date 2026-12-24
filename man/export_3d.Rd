@@ -30,11 +30,11 @@ format: \code{.glb}, \code{.gltf}, \code{.ply}, \code{.obj}, \code{.stl}, \verb{
 (TikZ) or \code{.asy}.}
 
 \item{format}{Output format as one of these extension names. With
-\code{file = NULL}, the format writes to a session temporary path. When both
+\code{file = NULL}, the file is written to a session temporary path. When both
 are supplied, the extension of \code{file} must agree with \code{format}.}
 
 \item{panel}{Panel index in layout order, default 1, for model formats
-and Asymptote; SVG and TikZ hold every panel.}
+and Asymptote; SVG and TikZ contain every panel.}
 
 \item{furniture}{Whether to include the panes, grid lines and box edges,
 default FALSE.}
@@ -70,20 +70,20 @@ The written path, invisibly.
 }
 \description{
 Writes the scene of a plot to a file that other software opens. Model
-formats hold the scene of one panel in 3D: glTF binary (\code{.glb}) or glTF with
+formats contain the scene of one panel in 3D: glTF binary (\code{.glb}) or glTF with
 a separate buffer (\code{.gltf} and \code{.bin}) for Blender and the web, PLY, OBJ
 with an MTL material file, binary STL and 3MF. Faces are triangulated,
 paths become tubes or line primitives, and points become small solids or
 point primitives, all in model coordinates: the panel box scaled by the
 aspect of \code{\link[=coord_3d]{coord_3d()}}, with its longest side \code{size} long; 3MF and STL
-written with \code{print} hold millimetre solids instead. Vector and
-source formats hold the projected plot: SVG with source rows and hover
+written with \code{print} contain millimetre solids instead. Vector and
+source formats contain the projected plot: SVG with source rows and hover
 text, TikZ (\code{.tex}) and an Asymptote scene (\code{.asy}).
 }
 \details{
-glTF output follows the glTF 2.0 specification and is the route into
-Blender, whose importer reads its meshes, materials, cameras and
-animation. The vertical axis of the plot becomes +y. Each layer is one
+glTF output follows the glTF 2.0 specification. Blender's importer reads
+its meshes, materials, cameras and animation. The vertical axis of the
+plot becomes +y. Each layer is one
 named node (\code{layer1_point}, \code{layer2_surface}, ...), and the furniture is a
 node \code{furniture} with the children \code{panes}, \code{grid} and \code{box}, so layers can
 be selected, hidden and restyled after import. Mapped colours are vertex
@@ -92,7 +92,7 @@ colour. Faces drawn with lighting (\code{\link[=light_3d]{light_3d()}} and \code
 material whose base colour multiplies the vertex colours; all other
 geometry uses the \code{KHR_materials_unlit} extension. Translucent geometry
 uses alpha blending and every material is double sided. A node \code{camera}
-holds the view of the panel, so the file opens on the plot's view; an
+stores the view of the panel, so the file opens on the plot's view; an
 oblique projection is written as an orthographic camera along the sight
 direction. \code{\link[=animate_3d]{animate_3d()}} writes animated glTF files.
 
@@ -100,14 +100,14 @@ PLY output is binary with vertex normals and 8-bit sRGB vertex colours;
 line primitives are \code{edge} elements. OBJ output writes one object per node,
 sRGB vertex colours after each vertex position, and one MTL material per
 distinct colour; its vertical axis is +y, as OBJ importers expect. PLY and
-STL keep the vertical axis of the plot as +z. STL holds triangles only, so
+STL keep the vertical axis of the plot as +z. STL stores triangles only, so
 it requires \code{lines = "tube"} and \code{points = "mesh"}.
 
 Ordinary model exports omit text and write dashed lines solid. Printing
 exports include extruded text according to \code{\link[=print_spec_3d]{print_spec_3d()}}.
 
 SVG output writes the compiled, depth-ordered fragments as SVG geometry.
-Each fragment carries data-layer, data-row and data-primitive attributes.
+Each fragment has data-layer, data-row and data-primitive attributes.
 Consecutive runs of each layer share a group so that interleaved layers
 retain their visibility order. Scene masks become clipping paths, and
 surface seams share compound-path underlays. Static plot furniture is

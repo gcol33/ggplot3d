@@ -39,11 +39,11 @@ Larger values give a smoother distance.}
 }
 \value{
 \code{mesh_geodesic_distance()} and \code{mesh_logmap()} return the mesh of
-the class of \code{m} with the added columns (an rgl \code{mesh3d} comes back as a
+the class of \code{m} with the added columns (an rgl \code{mesh3d} is returned as a
 \code{ggplot3d_mesh} data frame). \code{mesh_geodesic_path()} returns a
 data frame of path points with columns \code{x}, \code{y}, \code{z}, \code{path} (the row of
 \code{from} and \code{to}) and \code{s}, the arc length from the start; the attribute
-\code{length} holds the length of each path.
+\code{length} gives the length of each path.
 }
 \description{
 Distances, shortest paths and polar charts measured along a triangulated
@@ -66,7 +66,7 @@ shifted to vanish there. With several sources the distance is to the
 nearest. On a surface with boundary, \code{boundary} chooses how heat behaves
 there: absorbed (\code{"dirichlet"}), reflected (\code{"neumann"}), or the mean of
 both (\code{"average"}), which the paper recommends because it mimics a surface
-without boundary. Parts of the mesh that hold no source get \code{NA}.
+without boundary. Parts of the mesh without a source get \code{NA}.
 
 \code{mesh_logmap()} adds \code{logmap_u} and \code{logmap_v}, the logarithmic map of the
 surface at the vertex closest to \code{source}: polar coordinates around the

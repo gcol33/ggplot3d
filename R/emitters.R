@@ -112,7 +112,7 @@ extent_3d <- function(lower = NA_character_, upper, centre = NA_character_) {
 #'   ([position_stack_3d()], [position_fill_3d()]) and `"planar"` (ggplot2's
 #'   own nudge, jitter and dodge, which move x and y only).
 #' @param extents Named list, by axis `"x"`, `"y"`, `"z"`, of the columns
-#'   holding the geometry's interval along that axis, as character vectors
+#'   that give the geometry's interval along that axis, as character vectors
 #'   `c(lower = , upper = , centre = )`; `lower` or `centre` may be `NA`.
 #'   Stacking and dodging read and rewrite these columns. An axis not listed
 #'   takes its own coordinate as both the interval end and the anchor.
@@ -122,7 +122,7 @@ extent_3d <- function(lower = NA_character_, upper, centre = NA_character_) {
 #'   receives the layer data, `prepare_aesthetics(out, data, plot, params)` the
 #'   evaluated aesthetics with the layer data, plot and layer parameters.
 #' @param parameters Named list of further drawing parameters the geom accepts,
-#'   with their defaults. They reach the emitter in `params`.
+#'   with their defaults. They are passed to the emitter in `params`.
 #' @param default_z Height of a layer without a z mapping. The default 0
 #'   trains the z scale; `-Inf` places the layer on the floor without training it.
 #' @param tween How [tween_3d()] pairs the layer's rows between two states.
@@ -136,12 +136,12 @@ extent_3d <- function(lower = NA_character_, upper, centre = NA_character_) {
 #'   [stat_surface_3d()] returns for a grid: one row per grid point, with the
 #'   ids and corners of the triangles it starts in the columns `.face1`,
 #'   `.face1_2`, `.face1_3`, `.face2`, `.face2_2` and `.face2_3`. Otherwise
-#'   those rows reach the emitter as one row per triangle corner, keyed by
+#'   those rows are passed to the emitter as one row per triangle corner, keyed by
 #'   `.face` and `.corner`.
 #' @return NULL invisibly. Registers the emitter for subsequent layers.
 #' @details
 #' The emitter receives scale-transformed positions normalised to the panel box.
-#' It returns a scene packet from [new_scene_packet()]. Vertices hold x, y, z;
+#' It returns a scene packet from [new_scene_packet()]. Vertices contain x, y, z;
 #' corners index vertices; primitive offsets index corners. Style IDs index the
 #' style table. Source rows and layer IDs preserve input identity.
 #' @examples

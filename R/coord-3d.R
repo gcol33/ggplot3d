@@ -35,9 +35,9 @@
 #'   first bounce, in units of the brightest light of the scene (a directional
 #'   or point light, the ambient term or the brightest environment pixel).
 #'   Rare paths, such as light focused through glass onto a matte floor,
-#'   otherwise bring single bright pixels ("fireflies") that only very many
-#'   samples average out; clamping trades a little of that light for a clean
-#'   image, as production renderers' indirect clamps do. `Inf` keeps the
+#'   otherwise produce single bright pixels ("fireflies") that only very many
+#'   samples average out; clamping discards a little of that light and removes
+#'   them, as production renderers' indirect clamps do. `Inf` keeps the
 #'   estimate unbiased.
 #' @param progressive Accumulate samples across redraws of the same scene.
 #'   Changes to geometry, camera, lighting or image dimensions reset accumulation.
@@ -221,7 +221,7 @@ plot_backend_3d <- function(plot, backend) {
 #'   drawn otherwise, styled by the theme element `panel.pane.front` and drawn
 #'   over the data without grid lines), or pane names `"xmin"` to `"zmax"`.
 #' @param box Box edges, back, all or none.
-#' @param axis_lines Where axis lines and their ticks and labels sit:
+#' @param axis_lines Where axis lines and their ticks and labels are drawn:
 #'   `"box"` on an edge of the box, `"origin"` through the point `origin`, or
 #'   `"none"`, which keeps ticks and labels on the box edges and draws no axis
 #'   lines. A guide with an explicit position (see [guide_axis_3d()]) keeps
@@ -272,14 +272,14 @@ plot_backend_3d <- function(plot, backend) {
 #' parameter per row, from zero to one. Input positions are scale-transformed
 #' chart coordinates. Model output has three columns in model axis units;
 #' `model_ranges(model, panel_params)` supplies named x, y, z bounds.
-#' Four-column homogeneous output (x, y, z, w) is also accepted and travels
+#' Four-column homogeneous output (x, y, z, w) is also accepted and is passed
 #' unchanged into the scene packet; w = 0 is a point at infinity, and w < 0 a
 #' point of the far half of oriented projective space (Stolfi 1991), drawn
 #' only where the camera `pre` map brings it to w >= 0.
 #' Projective models such as the Klein ball return (X, X0), so clipping to the
 #' panel box happens in homogeneous coordinates before division (Blinn and
 #' Newell 1978) and isometries stay linear. An edge whose image passes through
-#' infinity carries its ideal point as an explicit corner.
+#' infinity has its ideal point as an explicit corner.
 #'
 #' `chart_is_projective(model)` declares straight geodesic images and planar
 #' faces, allowing subdivision to be omitted. Other models share the frame
@@ -292,8 +292,8 @@ plot_backend_3d <- function(plot, backend) {
 #' receive those triangles and closed boundary strokes. Panel furniture is
 #' supplied by the frame. Visibility is exact for the resulting tessellation.
 #' @section Theme elements:
-#' Besides the ggplot2 elements, panels read these theme elements:
-#' Registered elements use the following classes, parents and defaults.
+#' Besides the ggplot2 elements, panels read the theme elements in this
+#' table, listed with their classes, parents and defaults.
 #' An inherited default uses its parent's resolved value.
 #' \tabular{llll}{
 #' Element \tab Class \tab Parent \tab Default\cr
@@ -348,10 +348,10 @@ plot_backend_3d <- function(plot, backend) {
 #' d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_point_3d(size = 3) + coord_3d(azimuth = -45, elevation = 25)
+#' \donttest{
 #' d$site <- c("a", "a", "b")
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d() +
 #'   ggplot2::facet_wrap(~site) + coord_3d(z_scales = "free")
-#' \donttest{
 #' views <- rbind(transform(d, view = "front"), transform(d, view = "side"))
 #' ggplot2::ggplot(views, ggplot2::aes(x, y, z = z)) + geom_point_3d() +
 #'   ggplot2::facet_wrap(~view) + coord_3d(azimuth = c(-60, 30))
@@ -508,7 +508,9 @@ camera_presets_3d <- function() {
 #' d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d()
 #' p + do.call(coord_3d, camera_3d("isometric"))
+#' \donttest{
 #' p + do.call(coord_3d, c(camera_3d("cabinet"), list(panes = "floor")))
+#' }
 #' @export
 camera_3d <- function(preset = c("default", "isometric", "dimetric", "trimetric", "top", "bottom", "front",
                                  "rear", "left", "right", "cabinet", "cavalier", "military"),

@@ -117,7 +117,7 @@ defaults are the paper's \verb{k_blue = (0, 0, 0.4)} and
 \code{(n + 1) / 2} in sRGB (three.js \code{MeshNormalMaterial}), in the panel's
 axes (\code{normal_space = "model"}), the camera's right, up and toward axes
 (\code{"camera"}), or a frame whose third axis points at the first
-contributing light (\code{"light"}). It takes no light and no specular term,
+contributing light (\code{"light"}). It uses no light and no specular term,
 and the layer's fill legend is dropped.
 }
 

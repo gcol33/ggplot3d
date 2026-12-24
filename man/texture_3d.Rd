@@ -47,7 +47,7 @@ is higher.
 Lit faces use the shared linear-light shading kernel. Translucent runs
 sample at device pixel centres to retain disjoint coverage across runs.
 Text and labels are drawn over the scene.
-\code{\link[=view_3d]{view_3d()}} and glTF export (\code{\link[=export_3d]{export_3d()}}) carry the image and the
+\code{\link[=view_3d]{view_3d()}} and glTF export (\code{\link[=export_3d]{export_3d()}}) include the image and the
 texture coordinates; the viewer applies GPU texture filtering.
 }
 \examples{
@@ -58,8 +58,13 @@ tex
 d <- expand.grid(x = seq(-1, 1, length.out = 21), y = seq(-1, 1, length.out = 21))
 d$z <- with(d, exp(-2 * (x^2 + y^2)))
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+  geom_surface_3d(texture = tex, shade = FALSE, alpha = 0.9) +
+  coord_3d()
+\donttest{
+ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_surface_3d(texture = tex, shade = FALSE) +
   coord_3d()
+}
 }
 \references{
 Williams (1983). Pyramidal parametrics. SIGGRAPH Computer

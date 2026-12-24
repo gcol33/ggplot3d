@@ -52,7 +52,7 @@ quiver arrows from the origin. Optional group regions use the existing
 ellipsoid or convex-hull statistic. For prcomp, the coordinates are \code{x}
 and \code{rotation}. For vegan fits, extraction and scaling use \code{\link[vegan:scores]{vegan::scores()}}.
 A named list returned by that function can also be supplied directly.
-Each arrow-tip label sits beyond its tip on the side the arrow points to on
+Each arrow-tip label is placed beyond its tip on the side the arrow points to on
 the page, as \code{\link[vegan:ordiArrowTextXY]{vegan::ordiArrowTextXY()}} places biplot labels, a millimetre
 clear of every arrowhead, of the other labels, of the site points, arrow
 shafts and other points and lines of the plot, and of the outlines of the
@@ -60,7 +60,10 @@ group regions. Like all text it is drawn over the scene.
 }
 \examples{
 fit <- stats::prcomp(iris[1:4], scale. = TRUE)
+ggplot2::ggplot() + biplot_3d(fit, loading_scale = 2) + coord_3d()
+\donttest{
 groups <- stats::setNames(iris$Species, rownames(iris))
 ggplot2::ggplot() + biplot_3d(fit, groups = groups,
   region = "ellipsoid", loading_scale = 2) + coord_3d()
+}
 }

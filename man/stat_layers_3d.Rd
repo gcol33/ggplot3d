@@ -122,7 +122,7 @@ two-dimensional layout on its own z plane. Each row is an edge from node
 \code{from} in layer \code{layer} to node \code{to} in layer \code{layer_end} (by default the
 same layer); rows whose two layers differ are inter-layer edges, such as the
 couplings that join a node to its copy in the next layer. A numeric layer
-sits at z equal to its value, a discrete layer at z equal to its level
+is placed at z equal to its value, a discrete layer at z equal to its level
 index.
 }
 \details{

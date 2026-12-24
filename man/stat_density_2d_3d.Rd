@@ -50,7 +50,9 @@ Computed density, ndensity and count are averaged per triangle for fill mapping.
 \examples{
 ggplot2::ggplot(faithful, ggplot2::aes(eruptions, waiting)) +
   stat_density_2d_3d(n = 20) + coord_3d()
+\donttest{
 ggplot2::ggplot(faithful, ggplot2::aes(eruptions, waiting)) +
   stat_density_2d_3d(n = 20, alpha = 0.6) +
   stat_density_2d_3d(n = 40, plane = "floor") + coord_3d()
+}
 }

@@ -7,7 +7,7 @@
 #' @param ... Material parameters including fill.
 #' @details This layer uses `backend_3d("raymarch")`. Balls use intrinsic
 #'   distance in E3, S3, H3, the product spaces, Nil and SL2R. Sol balls use
-#'   the explicitly approximate level set
+#'   the approximate level set
 #'   `sqrt(exp(-2*z)*x^2 + exp(2*z)*y^2 + z^2) = radius` in coordinates
 #'   left-translated to the centre, as in Coulon et al. section 11.5.
 #'   Cylinders surround the vertical geodesic or fibre through the centre;
@@ -18,7 +18,11 @@
 #' @return A three-dimensional ggplot layer.
 #' @examples
 #' ggplot2::ggplot() + annotation_thurston_3d(centre = c(0, 0, 2), fill = "steelblue") +
+#'   coord_3d(backend = backend_3d("raymarch", geometry = "nil", dpi = 10))
+#' \donttest{
+#' ggplot2::ggplot() + annotation_thurston_3d(centre = c(0, 0, 2), fill = "steelblue") +
 #'   coord_3d(backend = backend_3d("raymarch", geometry = "nil", dpi = 28))
+#' }
 #' @export
 annotation_thurston_3d <- function(shape = "ball", centre = c(0, 0, 2), radius = 0.5, direction = c(0, 0, 1), ...) {
   shape <- match.arg(shape, c("ball", "cylinder", "halfspace"))

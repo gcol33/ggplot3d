@@ -98,7 +98,7 @@ Caps and crossbar boxes are perpendicular to their bar and lie in the plane
 named by \code{cap_plane}. A bar lying in that plane is capped along the plane's
 other axis. A bar normal to the plane, or any bar with \code{"cross"}, is capped
 along both perpendicular axes: a cross for error bars and a cuboid for
-crossbars, which read the same from every view. With \code{"auto"}, bars along z
+crossbars, which look the same from every view. With \code{"auto"}, bars along z
 are capped along x and bars along x or y within the floor plane.
 
 The registered ggplot2 layers \code{\link[ggplot2:geom_errorbar]{ggplot2::geom_errorbar()}},

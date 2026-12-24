@@ -25,6 +25,7 @@
 #' ggplot2::ggplot() +
 #'   stat_function_3d(fun = function(x, y) sin(x) * cos(y), n = 15) +
 #'   ggplot2::xlim(-3, 3) + ggplot2::ylim(-3, 3) + coord_3d()
+#' \donttest{
 #' ggplot2::ggplot() +
 #'   geom_function_3d(fun = function(x, y) x^2 + y^2, n = 8) +
 #'   ggplot2::xlim(-1, 1) + ggplot2::ylim(-1, 1) + coord_3d()
@@ -32,6 +33,7 @@
 #'   geom_function_3d(fun = function(x, y, t, k) sin(x + t) * cos(k * y),
 #'     args = list(k = 2), n = 8) +
 #'   ggplot2::facet_wrap(~t) + coord_3d()
+#' }
 stat_function_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSurface3D,
                               position = "identity", ..., fun, n = 40L, args = list(),
                               na.rm = FALSE, show.legend = NA, inherit.aes = TRUE) {
@@ -49,9 +51,10 @@ geom_function_3d <- geom_from_stat_3d("stat_function_3d")
 #' x/y grid. As in [ggplot2::stat_smooth()], `method` is a fitting function or
 #' its name, called as `method(formula, data = data, weights = weight, ...)`
 #' with `method.args` in `...`, and the surface is `predict(fit, newdata,
-#' se.fit = )`. Any model with such a `predict()` method works: thin-plate or
-#' tensor-product smooths from mgcv, robust or generalised linear models,
-#' random forests. Fitting functions see transformed x, y and z. The default
+#' se.fit = )`. Any model with such a `predict()` method works, for example
+#' thin-plate or tensor-product smooths from mgcv, robust or generalised
+#' linear models, or random forests. Fitting functions receive transformed x,
+#' y and z. The default
 #' formula is `z ~ x + y`; `"gam"` uses `z ~ s(x, y)` from mgcv, and loess
 #' takes `span`.
 #'
@@ -94,7 +97,7 @@ geom_function_3d <- geom_from_stat_3d("stat_function_3d")
 #'   not drawn where it extrapolates. Grid cells crossed by the hull edge are
 #'   cut along it and the model is evaluated on the cut.
 #' @param view For a fitted model, the names of its predictors drawn on x and y.
-#' @param cond For a fitted model, a named list holding a value for each
+#' @param cond For a fitted model, a named list with a value for each
 #'   other predictor.
 #' @return A ggplot2 layer.
 #' @export
@@ -224,9 +227,11 @@ mapping_view_3d <- function(mapping) {
 #' @examples
 #' ggplot2::ggplot(faithful, ggplot2::aes(eruptions, waiting)) +
 #'   stat_density_2d_3d(n = 20) + coord_3d()
+#' \donttest{
 #' ggplot2::ggplot(faithful, ggplot2::aes(eruptions, waiting)) +
 #'   stat_density_2d_3d(n = 20, alpha = 0.6) +
 #'   stat_density_2d_3d(n = 40, plane = "floor") + coord_3d()
+#' }
 stat_density_2d_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSurface3D,
                                 position = "identity", ..., h = NULL, adjust = 1, n = 40L,
                                 plane = c("surface", "floor"),
@@ -258,8 +263,10 @@ stat_density_2d_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSurf
 #' @examples
 #' ggplot2::ggplot(iris, ggplot2::aes(Sepal.Length, as.numeric(Species),
 #'   group = Species, fill = Species)) + geom_ridgeline_3d(n = 32) + coord_3d()
+#' \donttest{
 #' ggplot2::ggplot(iris, ggplot2::aes(Sepal.Length, as.numeric(Species),
 #'   group = Species, fill = Species)) + stat_ridgeline_3d(n = 24) + coord_3d()
+#' }
 stat_ridgeline_3d <- function(mapping = NULL, data = NULL, geom = GeomStatsSurface3D,
                                position = "identity", ..., along = "x", n = 128L,
                                bw = "nrd0", adjust = 1, base = 0, height = 1,

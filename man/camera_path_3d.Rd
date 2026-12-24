@@ -106,7 +106,7 @@ the plot box the axes are left out, since the box outline they follow
 surrounds the camera. \code{dolly_zoom_3d()} changes
 the field of view while the camera moves along the line of sight so that
 the plane through the target keeps its size on the image; a field of view
-of 0 is the orthographic projection, so \code{fov = 0} morphs a perspective
+of 0 is the orthographic projection, so \code{fov = 0} changes a perspective
 view into a parallel one at constant image scale.
 }
 \examples{

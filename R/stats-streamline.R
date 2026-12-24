@@ -105,7 +105,7 @@ StatStreamline3D <- ggplot2::ggproto("StatStreamline3D", StatGeometry3D,
 #' @param direction `"both"`, `"forward"` or `"backward"`.
 #' @param tolerance RK45 local error tolerance relative to each axis span.
 #' @param max_lines Maximum curves per plane or explicit seed collection.
-#' @param radius,sides,cap Passed to [geom_tube_3d()]'s sweep machinery.
+#' @param radius,sides,cap Passed to the tube sweep of [geom_tube_3d()].
 #' @return A ggplot2 layer with computed `norm`, `step`, `arclength`, `time`
 #'   and `group`. Streamtubes are drawn as [geom_tube_3d()] draws its tubes,
 #'   with these variables at their points.

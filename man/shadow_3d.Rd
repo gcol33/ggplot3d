@@ -51,12 +51,12 @@ among the casters.
 
 By default \code{\link[=coord_3d]{coord_3d()}} uses \code{shadow = "auto"}, the shadows of points and
 lines cast straight down onto the floor, in panels drawn with points and
-lines alone. A point or a curve in a 3D view has no depth of its own: two
-points at different heights can land on the same screen position. Its
-shadow on the floor marks its x and y position. Surfaces and solids carry
-their own depth through shading and occlusion; a panel that holds one gets
+lines alone. A point or a curve in a 3D view gives no depth cue by itself:
+two points at different heights can project to the same screen position. Its
+shadow on the floor marks its x and y position. Surfaces and solids show
+their depth through shading and occlusion; a panel that contains one gets
 no default shadows, since shadows of the lines beside a surface that casts
-none would float on their own. A pane receives shadows only when the
+none would look detached from the scene. A pane receives shadows only when the
 light reaches it from inside the box, and only while it faces away from
 the camera, as panes drawn behind the data do. The shadows are vector
 geometry in every backend: the raster and hybrid backends draw them with

@@ -40,7 +40,7 @@ mesh_point_owner_3d <- function(m, points) {
 #' nearest. On a surface with boundary, `boundary` chooses how heat behaves
 #' there: absorbed (`"dirichlet"`), reflected (`"neumann"`), or the mean of
 #' both (`"average"`), which the paper recommends because it mimics a surface
-#' without boundary. Parts of the mesh that hold no source get `NA`.
+#' without boundary. Parts of the mesh without a source get `NA`.
 #'
 #' `mesh_logmap()` adds `logmap_u` and `logmap_v`, the logarithmic map of the
 #' surface at the vertex closest to `source`: polar coordinates around the
@@ -77,11 +77,11 @@ mesh_point_owner_3d <- function(m, points) {
 #' @param from,to Path ends, as points; rows pair up.
 #' @param max_iterations Largest number of FlipOut steps per path.
 #' @return `mesh_geodesic_distance()` and `mesh_logmap()` return the mesh of
-#'   the class of `m` with the added columns (an rgl `mesh3d` comes back as a
+#'   the class of `m` with the added columns (an rgl `mesh3d` is returned as a
 #'   `ggplot3d_mesh` data frame). `mesh_geodesic_path()` returns a
 #'   data frame of path points with columns `x`, `y`, `z`, `path` (the row of
 #'   `from` and `to`) and `s`, the arc length from the start; the attribute
-#'   `length` holds the length of each path.
+#'   `length` gives the length of each path.
 #' @references
 #'   Crane, Weischedel and Wardetzky (2013). Geodesics in heat: a new approach
 #'   to computing distance based on heat flow. ACM Transactions on Graphics

@@ -132,6 +132,7 @@ check_amount_3d <- function(value, name) {
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = part)) +
 #'   geom_col_3d(position = position_stack_3d()) + coord_3d()
 #'
+#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = part)) +
 #'   geom_col_3d(position = position_fill_3d()) + coord_3d()
 #'
@@ -141,6 +142,7 @@ check_amount_3d <- function(value, name) {
 #' ggplot2::ggplot(w, ggplot2::aes(x, y, zmin = 0, zmax = h, fill = part,
 #'                                 group = interaction(part, y))) +
 #'   geom_band_3d(position = position_stack_3d()) + coord_3d()
+#' }
 #' @export
 position_stack_3d <- function(axis = "z", vjust = 1, reverse = FALSE) {
   stack_position_3d(axis, vjust, reverse, fill = FALSE)
@@ -193,8 +195,10 @@ PositionFill3D <- ggplot2::ggproto("PositionFill3D", PositionStack3D, fill = TRU
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = part)) +
 #'   geom_col_3d(position = position_dodge_3d()) + coord_3d()
 #'
+#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = part)) +
 #'   geom_col_3d(position = position_dodge_3d(axis = "y")) + coord_3d()
+#' }
 #' @export
 position_dodge_3d <- function(axis = "x", width = NULL, preserve = "total", reverse = FALSE) {
   preserve <- match.arg(preserve, c("total", "single"))

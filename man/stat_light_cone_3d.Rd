@@ -54,5 +54,7 @@ compute klein_x and klein_y as v/c, and rapidity from the rest event.
 }
 \examples{
 ggplot2::ggplot()+stat_light_cone_3d(extent=2,n=16,alpha=.4)+coord_3d()
+\donttest{
 ggplot2::ggplot()+stat_light_cone_3d(interval=1,sheet="future",n=16)+coord_3d()
+}
 }

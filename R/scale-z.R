@@ -11,7 +11,7 @@ as_z_scale <- function(scale, position) {
 #'
 #' These scales use ggplot2 position scale transformations, limits and breaks.
 #' @param ... Arguments passed to the corresponding ggplot2 x scale constructor.
-#' @param position Vertical box edge that carries the z guide: `"auto"`
+#' @param position Vertical box edge on which the z guide is drawn: `"auto"`
 #'   (default) or one of `"xmin-ymin"`, `"xmin-ymax"`, `"xmax-ymin"` and
 #'   `"xmax-ymax"`, the x and y sides the edge stands on.
 #' @return A ggplot2 position scale for the z aesthetic family.
@@ -20,8 +20,8 @@ as_z_scale <- function(scale, position) {
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_point_3d() + coord_3d()
 #' p + scale_z_continuous(name = "Height")
-#' p + scale_z_log10()
 #' \donttest{
+#' p + scale_z_log10()
 #' p + scale_z_sqrt()
 #' p + scale_z_reverse()
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = factor(z))) +

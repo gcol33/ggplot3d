@@ -174,8 +174,8 @@ simplex_axes_3d <- function(axes, allowed) {
 #' Ternary prism coordinates
 #'
 #' Three nonnegative parts `a`, `b` and `c` are closed to proportions and placed
-#' by barycentric position on an equilateral triangle; `z` stands on it as a
-#' height, so a three-part composition carries a response. Parts are mapped
+#' by barycentric position on an equilateral triangle; `z` is the height above
+#' it, so a response can be shown over a three-part composition. Parts are mapped
 #' with the aesthetics `a`, `b` and `c` in place of `x` and `y`. The map is
 #' affine, so visibility stays exact.
 #' @param axes Guides to draw, any of `"a"`, `"b"`, `"c"` and `"z"`.
@@ -186,7 +186,7 @@ simplex_axes_3d <- function(axes, allowed) {
 #'   backend.
 #' @details The part guides share the break set of the `x` scale, and their
 #'   titles come from the `a`, `b` and `c` mappings. Each part's ticks run along
-#'   the triangle edge where the next part is zero, and its title sits at the
+#'   the triangle edge where the next part is zero, and its title is placed at the
 #'   vertex where the part is one.
 #' @return A Coord3D ggproto object.
 #' @examples
@@ -204,8 +204,8 @@ coord_ternary_3d <- function(axes = c("a", "b", "c", "z"), panes = c("back", "fl
 #' Quaternary simplex coordinates
 #'
 #' Four nonnegative parts `a`, `b`, `c` and `d` are closed to proportions and
-#' placed by barycentric position in a regular tetrahedron. Each face carries
-#' isolines of its three parts; each vertex carries the title of its part.
+#' placed by barycentric position in a regular tetrahedron. Isolines of its
+#' three parts are drawn on each face, and the title of each part at its vertex.
 #' @param axes Guides to draw, any of `"a"`, `"b"`, `"c"` and `"d"`.
 #' @param panes Panes to draw: `"back"` (rear faces other than the base),
 #'   `"floor"` (the base `"abc"`), `"front"` (the other faces facing the

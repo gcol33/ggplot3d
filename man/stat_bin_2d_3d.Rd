@@ -125,6 +125,7 @@ the column volumes sum to one.}
 \examples{
 p <- ggplot2::ggplot(faithful, ggplot2::aes(eruptions, waiting))
 p + geom_histogram_3d(binwidth = c(0.5, 5)) + coord_3d()
+\donttest{
 p + stat_bin_2d_3d(ggplot2::aes(fill = ggplot2::after_stat(density)), bins = 12) +
   coord_3d()
 set.seed(1)
@@ -132,6 +133,7 @@ d <- data.frame(x = runif(400), y = runif(400))
 d$z <- sin(3 * d$x) + d$y + rnorm(400, sd = 0.1)
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   stat_summary_2d_3d(fun = "median", bins = 8, fill = "steelblue") + coord_3d()
+}
 }
 \seealso{
 \code{\link[=stat_bin_hex_3d]{stat_bin_hex_3d()}} for hexagonal bins, \code{\link[=stat_count_3d]{stat_count_3d()}} for

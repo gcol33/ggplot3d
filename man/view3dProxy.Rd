@@ -49,7 +49,7 @@ it invisibly.
 so the server can turn its camera, change its selection or move along its
 camera path without building and sending the plot again. The verbs return
 the proxy, so calls chain with \verb{|>}. Messages sent before the widget has
-rendered wait until it has.
+rendered are queued until it has.
 }
 \details{
 \code{view3d_camera()} takes the camera arguments of \code{\link[=coord_3d]{coord_3d()}}, or a list

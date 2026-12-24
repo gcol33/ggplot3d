@@ -12,8 +12,8 @@ utils::globalVariables(c("x", "y", "z", "xend", "yend", "zend"))
 #' therefore supports node and edge layers from one plot data set. Calling
 #' `ggplot(graph, layout = )` passes the layout through to this method.
 #'
-#' The layout is computed by igraph, not by this package. With `layout = NULL`
-#' the vertex attributes `x`, `y` and `z` are used when the graph carries them
+#' The layout is computed by igraph. With `layout = NULL`
+#' the vertex attributes `x`, `y` and `z` are used when the graph has them
 #' (as for [igraph::plot.igraph()]), otherwise the three-dimensional
 #' Fruchterman-Reingold layout [igraph::layout_with_fr()] with `dim = 3`. A
 #' layout function is called with the graph, and with `dim` when it accepts
@@ -26,7 +26,7 @@ utils::globalVariables(c("x", "y", "z", "xend", "yend", "zend"))
 #' @param ... Unused.
 #' @return A data frame with one row per vertex: `x`, `y`, `z`, `node` (the
 #'   vertex index), `name` and the vertex attributes. Its attribute `"edges"`
-#'   holds one row per edge: `from`, `to` (vertex indices), `x`, `y`, `z`,
+#'   has one row per edge: `from`, `to` (vertex indices), `x`, `y`, `z`,
 #'   `xend`, `yend`, `zend` and the edge attributes.
 #' @references Fruchterman and Reingold (1991). Graph drawing by force-directed
 #'   placement. Software: Practice and Experience 21, 1129-1164.
@@ -236,7 +236,7 @@ check_edge_params_3d <- function(shape, curvature, n, radius, sides, arrow) {
 #' so `curvature = 1` is a half circle and negative values bend the other way,
 #' as in [ggplot2::geom_curve()]. Tubes follow the straight edge, or the arc
 #' when `curvature` is set; their cross-section is a regular polygon with
-#' `sides` corners, carried along the edge with rotation-minimising frames,
+#' `sides` corners, swept along the edge with rotation-minimising frames,
 #' and they are closed at both ends. The tube colour is the edge `colour`.
 #' @param mapping,data,stat,position,...,na.rm,show.legend,inherit.aes Standard
 #'   layer arguments. The default mapping of `geom_edge_3d()` is
@@ -256,14 +256,16 @@ check_edge_params_3d <- function(shape, curvature, n, radius, sides, arrow) {
 #'   American Mathematical Monthly 82, 246-251. \doi{10.2307/2319846}
 #' @seealso [fortify.igraph()], [stat_layers_3d()]
 #' @examples
+#' d <- data.frame(x = 0, y = 0, z = 0, xend = 1, yend = 1, zend = 1)
+#' ggplot2::ggplot(d) + geom_edge_3d(shape = "arc", curvature = 0.8) + coord_3d()
+#' \donttest{
 #' if (requireNamespace("igraph", quietly = TRUE)) {
 #'   set.seed(2)
 #'   g <- igraph::sample_pa(40, directed = FALSE)
 #'   ggplot2::ggplot(g, layout = igraph::layout_with_fr(g, dim = 3)) +
 #'     geom_edge_3d() + geom_node_3d(colour = "steelblue", size = 2) + coord_3d()
 #' }
-#' d <- data.frame(x = 0, y = 0, z = 0, xend = 1, yend = 1, zend = 1)
-#' ggplot2::ggplot(d) + geom_edge_3d(shape = "arc", curvature = 0.8) + coord_3d()
+#' }
 #' @export
 geom_edge_3d <- function(mapping = NULL, data = get_edges_3d(), stat = "identity", position = "identity", ...,
                          shape = "line", curvature = NULL, n = 32L, radius = 0.01, sides = 12L, shade = NULL,
@@ -358,7 +360,7 @@ StatLayers3D <- ggplot2::ggproto("StatLayers3D", ggplot2::Stat,
 #' `from` in layer `layer` to node `to` in layer `layer_end` (by default the
 #' same layer); rows whose two layers differ are inter-layer edges, such as the
 #' couplings that join a node to its copy in the next layer. A numeric layer
-#' sits at z equal to its value, a discrete layer at z equal to its level
+#' is placed at z equal to its value, a discrete layer at z equal to its level
 #' index.
 #'
 #' The layout is computed by igraph. With `align = TRUE` one layout of the
@@ -497,10 +499,11 @@ StatDendrogram3D <- ggplot2::ggproto("StatDendrogram3D", ggplot2::Stat,
 #'
 #' Draws the tree of a hierarchical clustering as segments in a coordinate
 #' plane of the panel, such as a wall beside a heatmap drawn on the floor. The
-#' first axis of `plane` carries the leaves, the second the merge heights; the
+#' leaves are placed along the first axis of `plane` and the merge heights
+#' along the second; the
 #' remaining axis is fixed at `at`, where `Inf` and `-Inf` place the tree on
 #' the box sides at the upper and lower end of that axis (0 when no other
-#' layer trains that axis). Leaves sit at
+#' layer trains that axis). Leaves are placed at
 #' 1, 2, ..., n in the order of the tree (`hclust$order`), which matches a
 #' discrete axis whose levels are `hclust$labels[hclust$order]`; `positions`
 #' moves them. Each merge is centred over its two children, as in

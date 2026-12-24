@@ -4,7 +4,7 @@
 #' so the server can turn its camera, change its selection or move along its
 #' camera path without building and sending the plot again. The verbs return
 #' the proxy, so calls chain with `|>`. Messages sent before the widget has
-#' rendered wait until it has.
+#' rendered are queued until it has.
 #'
 #' `view3d_camera()` takes the camera arguments of [coord_3d()], or a list
 #' from [camera_3d()], and changes only the ones it is given; `oblique` and an

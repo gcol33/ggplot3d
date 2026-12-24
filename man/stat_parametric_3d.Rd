@@ -117,12 +117,14 @@ torus <- function(u, v) list(x = (1 + 0.4 * cos(v)) * cos(u),
   y = (1 + 0.4 * cos(v)) * sin(u), z = 0.4 * sin(v))
 ggplot2::ggplot() +
   geom_parametric_3d(fun = torus, n = c(36, 18), closed = TRUE) + coord_3d()
+\donttest{
 moebius <- function(u, v) list(x = (1 + v / 2 * cos(u / 2)) * cos(u),
   y = (1 + v / 2 * cos(u / 2)) * sin(u), z = v / 2 * sin(u / 2))
 ggplot2::ggplot() +
   stat_parametric_3d(ggplot2::aes(fill = ggplot2::after_stat(u)), fun = moebius,
     v = c(-1, 1), n = c(48, 6), closed = c(u = TRUE, v = FALSE),
     twist = c(u = TRUE, v = FALSE)) + coord_3d()
+}
 }
 \references{
 Rivara (1984). Algorithms for refining triangular grids suitable

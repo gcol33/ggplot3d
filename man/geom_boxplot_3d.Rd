@@ -67,7 +67,7 @@ geom_violin_3d(
 A ggplot2 layer.
 }
 \description{
-A distribution of z stands at each x/y cell. Map discrete x/y variables,
+A distribution of z is drawn at each x/y cell. Map discrete x/y variables,
 or set \code{group = interaction(x, y)} for numeric cells. Boxplots use
 ggplot2's boxplot statistic on z, with a box prism, median face and perimeter,
 whiskers and outliers. Violin walls mirror the z density along x;
@@ -78,6 +78,8 @@ d <- data.frame(x = rep(c("a", "b"), each = 20), y = 0,
                 z = c(seq(-1, 1, length.out = 20), seq(0, 3, length.out = 20)))
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = x)) +
   geom_boxplot_3d() + coord_3d()
+\donttest{
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = x)) +
   geom_violin_3d(shape = "revolve", n = 24) + coord_3d()
+}
 }

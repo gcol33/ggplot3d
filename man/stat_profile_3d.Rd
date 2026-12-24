@@ -61,8 +61,10 @@ ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_surface_3d(fill = "grey85", alpha = 0.5) +
   stat_profile_3d(line = fence, fill = "tan", colour = "grey30") +
   coord_3d()
+\donttest{
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_surface_3d(fill = "grey85") +
   stat_profile_3d(line = fence, geom = ggplot2::GeomPath, colour = "red", linewidth = 1) +
   coord_3d()
+}
 }

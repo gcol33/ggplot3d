@@ -38,11 +38,11 @@ ticks, the three-dimensional counterpart of \code{\link[ggplot2:geom_rug]{ggplot
 \details{
 Ticks lie in the pane, perpendicular to the marked axis. Without an
 edge they start at the pane edge on the camera side, where the axis labels
-usually sit. Like \code{\link[=position_project_3d]{position_project_3d()}}, ticks are painted with their
+are usually drawn. Like \code{\link[=position_project_3d]{position_project_3d()}}, ticks are painted with their
 pane, and an axis the layer does not map draws no ticks.
 }
 \examples{
-d <- data.frame(x = rnorm(80), y = rnorm(80), z = rnorm(80))
+d <- data.frame(x = rnorm(20), y = rnorm(20), z = rnorm(20))
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_point_3d() +
   geom_rug_3d(sides = c("floor:x", "floor:y", "back:z"), alpha = 0.5) +

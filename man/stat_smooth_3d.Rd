@@ -83,7 +83,7 @@ cut along it and the model is evaluated on the cut.}
 
 \item{view}{For a fitted model, the names of its predictors drawn on x and y.}
 
-\item{cond}{For a fitted model, a named list holding a value for each
+\item{cond}{For a fitted model, a named list with a value for each
 other predictor.}
 
 \item{stat}{Geom constructors: the statistic to use, as a prototype or
@@ -97,9 +97,10 @@ A ggplot2 layer.
 Fits a model of z on x and y in each group and draws its predictions on an
 x/y grid. As in \code{\link[ggplot2:stat_smooth]{ggplot2::stat_smooth()}}, \code{method} is a fitting function or
 its name, called as \code{method(formula, data = data, weights = weight, ...)}
-with \code{method.args} in \code{...}, and the surface is \code{predict(fit, newdata, se.fit = )}. Any model with such a \code{predict()} method works: thin-plate or
-tensor-product smooths from mgcv, robust or generalised linear models,
-random forests. Fitting functions see transformed x, y and z. The default
+with \code{method.args} in \code{...}, and the surface is \code{predict(fit, newdata, se.fit = )}. Any model with such a \code{predict()} method works, for example
+thin-plate or tensor-product smooths from mgcv, robust or generalised
+linear models, or random forests. Fitting functions receive transformed x,
+y and z. The default
 formula is \code{z ~ x + y}; \code{"gam"} uses \code{z ~ s(x, y)} from mgcv, and loess
 takes \code{span}.
 }

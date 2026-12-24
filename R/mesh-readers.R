@@ -17,8 +17,9 @@
 #'   (`map_Kd`). Other statements are ignored.
 #' * STL (ASCII or binary): every facet is a triangle; vertices with exactly
 #'   equal coordinates are welded. A file whose size is 84 bytes plus 50 bytes
-#'   per triangle counted in its header is read as binary, whatever its first
-#'   bytes say. The names of ASCII solids are not read and may hold any text.
+#'   per triangle counted in its header is read as binary, regardless of its
+#'   first bytes. The names of ASCII solids are not read and may contain any
+#'   text.
 #' * PLY (ASCII, binary little- or big-endian): header-driven elements and
 #'   properties of every scalar type; `vertex` x, y, z and `face`
 #'   `vertex_indices` (or `vertex_index`). Vertex `red`, `green`, `blue` (and
@@ -35,7 +36,7 @@
 #'   colour texture give the texture. glTF colours are linear and are encoded
 #'   to sRGB.
 #'
-#' A textured mesh carries its image as the attribute `"texture"` (a
+#' A textured mesh stores its image as the attribute `"texture"` (a
 #' [texture_3d()] with extent `c(0, 1, 0, 1)`) and its texture coordinates as
 #' `.texture_u` and `.texture_v` corner columns; [geom_mesh_3d()] drapes it
 #' when the mesh is the layer's data. Several images are packed into one

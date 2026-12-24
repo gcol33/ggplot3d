@@ -54,7 +54,7 @@ are \code{spacing} from accepted curves; tracing stops within \code{dtest}
 
 \item{max_lines}{Maximum curves per plane or explicit seed collection.}
 
-\item{radius, sides, cap}{Passed to \code{\link[=geom_tube_3d]{geom_tube_3d()}}'s sweep machinery.}
+\item{radius, sides, cap}{Passed to the tube sweep of \code{\link[=geom_tube_3d]{geom_tube_3d()}}.}
 }
 \value{
 A ggplot2 layer with computed \code{norm}, \code{step}, \code{arclength}, \code{time}

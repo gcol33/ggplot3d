@@ -67,6 +67,7 @@ utils::globalVariables("outline_lines_cpp")
 #'   geom_parametric_3d(fun = torus, n = c(48, 24), closed = TRUE, fill = "white",
 #'     outline = outline_3d(linewidth = 0.8)) +
 #'   coord_3d()
+#' \donttest{
 #' cube <- expand.grid(x = 0:1, y = 0:1, z = 0:1)
 #' quads <- rbind(c(1, 3, 4, 2), c(5, 6, 8, 7), c(1, 2, 6, 5), c(3, 7, 8, 4),
 #'   c(1, 5, 7, 3), c(2, 4, 8, 6))
@@ -74,6 +75,7 @@ utils::globalVariables("outline_lines_cpp")
 #'   geom_mesh_3d(vertices = cube, faces = quads, fill = "grey90",
 #'     outline = outline_3d(hidden = "dashed")) +
 #'   coord_3d()
+#' }
 #' @export
 outline_3d <- function(silhouette = TRUE, crease = 30, boundary = TRUE, colour = "black", linewidth = 0.5,
                        linetype = 1, alpha = 1, hidden = c("hide", "dashed", "show"), halo = NULL) {

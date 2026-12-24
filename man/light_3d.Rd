@@ -53,16 +53,16 @@ none).}
 \item{viewer}{NULL, or the distance, greater than 1, of the eye that the
 specular highlight is computed for, in radii of the sphere around the panel box,
 measured from the camera target along the view axis (OpenGL's local
-viewer; rgl places it at \code{1 / sin(fov / 2)}). A near eye draws a
-highlight out along a surface. NULL takes the preset's, else the camera's
+viewer; rgl places it at \code{1 / sin(fov / 2)}). With a near eye a
+highlight is elongated along a surface. NULL takes the preset's, else the camera's
 eye (infinitely far under orthographic projection).}
 
 \item{preset}{Starting lighting: \code{"default"}, \code{"contrast"}, \code{"shade"},
 \code{"headlight"}, \code{"soft"} or \code{"studio"}.}
 }
 \value{
-A lighting configuration for \code{\link[=coord_3d]{coord_3d()}}. The path tracer takes
-every light. The intrinsic raymarch backend takes the first directional light.
+A lighting configuration for \code{\link[=coord_3d]{coord_3d()}}. The path tracer uses
+every light. The intrinsic raymarch backend uses the first directional light.
 }
 \description{
 Combines light sources with an ambient term and sets how the light changes
@@ -150,9 +150,11 @@ ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = z)) +
   geom_surface_3d(shading = "smooth", colour = NA) +
   ggplot2::scale_fill_distiller(palette = "Spectral") +
   coord_3d(light = light_3d(light_directional_3d(), mode = "lightness"))
+\donttest{
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_surface_3d(fill = "grey85", shading = "smooth", colour = NA) +
   coord_3d(light = light_3d(preset = "studio"))
+}
 }
 \references{
 Szafir, Sarikaya, Gleicher (2016). Lightness constancy in

@@ -40,17 +40,17 @@ scale.
 
 \code{"pair"} places the left-eye image on the left, for parallel (wall-eyed)
 free viewing and stereoscopes; \code{"cross"} places it on the right, for
-cross-eyed viewing. Each panel then holds the two images side by side and
+cross-eyed viewing. Each panel then contains the two images side by side and
 is twice as wide as high.
 
 \code{"anaglyph"} draws both images into one panel. Each image is reduced to its
 luminance and seen through its filter colour: the panel is the product of
 the left image tinted toward the complement of the left filter and the
 right image tinted toward the complement of the right filter, so with red
-and cyan filters the red channel holds the left image and the green and
+and cyan filters the red channel contains the left image and the green and
 blue channels the right image. Paint seen identically by both eyes, such as
-the panel background, keeps its grey level. Colour and fill scales then
-carry only luminance; \code{\link[=coord_3d]{coord_3d()}} warns when the plot has one. With the
+the panel background, keeps its grey level. Colour and fill scales are then
+reduced to their luminance; \code{\link[=coord_3d]{coord_3d()}} warns when the plot has one. With the
 vector and hybrid backends the two images are drawn as monochrome passes
 composited with a multiply blend (grid group compositing, R 4.2 or later)
 when the graphics device supports it, such as the ragg, Cairo and svg

@@ -143,7 +143,7 @@ means.
 surface returns one row per triangle corner, with \code{.face}, \code{.corner}
 and \code{z_mean}. A grid surface returns one row per grid point used by a
 triangle, with the vertex normals \code{nx}, \code{ny} and \code{nz}; it computes
-\code{z_mean} and turns into corner rows only when a mapping refers to it,
+\code{z_mean} and returns corner rows only when a mapping refers to it,
 such as \code{fill = after_stat(z_mean)}.}
 }
 }
@@ -154,6 +154,8 @@ d <- expand.grid(x = seq(-1, 1, length.out = 6),
 d$z <- with(d, x^2 + y^2)
 p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z))
 p + geom_surface_3d(fill = "steelblue") + coord_3d()
+\donttest{
 p + stat_surface_3d() + coord_3d()
 p + geom_surface_3d(ggplot2::aes(fill = z), shading = "smooth") + coord_3d()
+}
 }

@@ -65,7 +65,7 @@ tetrahedralisation of the exact positions (ties among cospherical points
 are broken by insertion order). Positions are taken after scale
 transformation, so \code{radius} is in transformed position units. Triangles
 bounding a tetrahedron face away from it (computed \code{solid} is \code{TRUE});
-sheets have no inside. The computed \code{radius} holds the value used.
+sheets have no inside. The computed \code{radius} is the value used.
 }
 \examples{
 set.seed(1)
@@ -74,8 +74,10 @@ d <- data.frame(x = (1 + 0.4 * cos(v)) * cos(u), y = (1 + 0.4 * cos(v)) * sin(u)
                 z = 0.4 * sin(v))
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_alpha_shape_3d(radius = 0.35, fill = "steelblue") + coord_3d()
+\donttest{
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   stat_alpha_shape_3d(fill = "steelblue") + coord_3d()
+}
 }
 \references{
 Edelsbrunner and Mucke (1994). Three-dimensional alpha shapes.

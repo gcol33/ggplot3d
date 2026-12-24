@@ -148,8 +148,8 @@ the default plot specification, e.g. \code{\link[ggplot2:annotation_borders]{ann
 A ggplot2 layer.
 }
 \description{
-Stats over a mesh layer's data (a \code{\link[=mesh_3d]{mesh_3d()}} corner table, an rgl
-\code{mesh3d}, or the corners a surface stat returns) that measure along the
+These stats take a mesh layer's data (a \code{\link[=mesh_3d]{mesh_3d()}} corner table, an rgl
+\code{mesh3d}, or the corners a surface stat returns) and measure along the
 surface. They run the \link[=mesh_geodesic]{intrinsic geometry} verbs on each
 panel, in transformed position units, so points are given in the same
 units as the positions.
@@ -182,9 +182,11 @@ ggplot2::ggplot(m) +
     source = c(0, 0, 1)) +
   stat_geodesic_path_3d(from = c(1, 0, 0), to = c(0, 0.6, 0.8), colour = "white") +
   coord_3d()
+\donttest{
 ggplot2::ggplot(m) +
   stat_logmap_3d(ggplot2::aes(fill = ggplot2::after_stat(
     (floor(4 * logmap_u) + floor(4 * logmap_v)) \%\% 2)),
     source = c(0, 0, 1), direction = c(1, 0, 0)) +
   coord_3d()
+}
 }

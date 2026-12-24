@@ -111,7 +111,7 @@ statistics, as a named list with entries \code{x}, \code{y} or \code{z}, each a
 transformation name such as \code{"log10"} or a scales transformation. Lines
 and faces are subdivided so their images bend with the transformation.}
 
-\item{axis_lines}{Where axis lines and their ticks and labels sit:
+\item{axis_lines}{Where axis lines and their ticks and labels are drawn:
 \code{"box"} on an edge of the box, \code{"origin"} through the point \code{origin}, or
 \code{"none"}, which keeps ticks and labels on the box edges and draws no axis
 lines. A guide with an explicit position (see \code{\link[=guide_axis_3d]{guide_axis_3d()}}) keeps
@@ -175,14 +175,14 @@ dimension. Geodesic endpoints are paired rows and \code{s} is a scalar or one
 parameter per row, from zero to one. Input positions are scale-transformed
 chart coordinates. Model output has three columns in model axis units;
 \code{model_ranges(model, panel_params)} supplies named x, y, z bounds.
-Four-column homogeneous output (x, y, z, w) is also accepted and travels
+Four-column homogeneous output (x, y, z, w) is also accepted and is passed
 unchanged into the scene packet; w = 0 is a point at infinity, and w < 0 a
 point of the far half of oriented projective space (Stolfi 1991), drawn
 only where the camera \code{pre} map brings it to w >= 0.
 Projective models such as the Klein ball return (X, X0), so clipping to the
 panel box happens in homogeneous coordinates before division (Blinn and
 Newell 1978) and isometries stay linear. An edge whose image passes through
-infinity carries its ideal point as an explicit corner.
+infinity has its ideal point as an explicit corner.
 
 \code{chart_is_projective(model)} declares straight geodesic images and planar
 faces, allowing subdivision to be omitted. Other models share the frame
@@ -197,8 +197,8 @@ supplied by the frame. Visibility is exact for the resulting tessellation.
 }
 \section{Theme elements}{
 
-Besides the ggplot2 elements, panels read these theme elements:
-Registered elements use the following classes, parents and defaults.
+Besides the ggplot2 elements, panels read the theme elements in this
+table, listed with their classes, parents and defaults.
 An inherited default uses its parent's resolved value.
 \tabular{llll}{
 Element \tab Class \tab Parent \tab Default\cr
@@ -254,10 +254,10 @@ so they hide data behind them.
 d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_point_3d(size = 3) + coord_3d(azimuth = -45, elevation = 25)
+\donttest{
 d$site <- c("a", "a", "b")
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d() +
   ggplot2::facet_wrap(~site) + coord_3d(z_scales = "free")
-\donttest{
 views <- rbind(transform(d, view = "front"), transform(d, view = "side"))
 ggplot2::ggplot(views, ggplot2::aes(x, y, z = z)) + geom_point_3d() +
   ggplot2::facet_wrap(~view) + coord_3d(azimuth = c(-60, 30))

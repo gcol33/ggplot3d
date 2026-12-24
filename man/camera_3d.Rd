@@ -41,5 +41,7 @@ the preset.
 d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))
 p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d()
 p + do.call(coord_3d, camera_3d("isometric"))
+\donttest{
 p + do.call(coord_3d, c(camera_3d("cabinet"), list(panes = "floor")))
+}
 }

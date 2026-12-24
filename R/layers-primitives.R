@@ -45,7 +45,7 @@ check_stat_inputs_3d <- function(stat, data, aes_params = list()) {
 #'   Labels on the page (`orientation = "screen"`) stand for their anchor
 #'   point. A visible label is drawn whole, over the scene. A label whose
 #'   anchor lies behind an opaque face is not drawn, unless that face belongs
-#'   to a closed solid holding the anchor, such as a value printed inside its
+#'   to a closed solid containing the anchor, such as a value printed inside its
 #'   own bar. `hidden = "see_through"` keeps such a label: the vector backend
 #'   draws the faces in front translucent within the label's box, so the
 #'   label and what lies behind it show through; the raster backends draw the
@@ -54,7 +54,7 @@ check_stat_inputs_3d <- function(stat, data, aes_params = list()) {
 #'   A label on the page is moved clear of the points and lines of the scene
 #'   and of the labels placed before it. Where its box, set by `hjust`,
 #'   `vjust` and the nudges, would lie over a point, a line or another label,
-#'   the label takes the nearest of the eight places around its anchor
+#'   the label is moved to the nearest of the eight places around its anchor
 #'   (above, below, beside and the four corners) that is free, or slides
 #'   outward from one of them, at most by its own diagonal. A label with no
 #'   free place within that distance stays where it was set, on a halo of the
@@ -95,7 +95,7 @@ check_stat_inputs_3d <- function(stat, data, aes_params = list()) {
 #'   projections use the reversed sight ray, including oblique shear.
 #' @details Paths and segments accept `start_gap` and `end_gap`, a length in
 #'   millimetres or a grid unit (default 0) by which the line starts after its
-#'   first point and ends before its last one on the page; an arrowhead sits at
+#'   first point and ends before its last one on the page; an arrowhead is drawn at
 #'   the shortened end, so an arrow can stop at the edge of the point it
 #'   points to.
 #'
@@ -120,8 +120,8 @@ check_stat_inputs_3d <- function(stat, data, aes_params = list()) {
 #'                 label = letters[1:3])
 #' p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z))
 #' p + geom_point_3d(size = 3) + coord_3d()
-#' p + geom_path_3d() + coord_3d()
 #' \donttest{
+#' p + geom_path_3d() + coord_3d()
 #' cloud <-data.frame(x = rnorm(2000), y = rnorm(2000), z = rnorm(2000))
 #' ggplot2::ggplot(cloud, ggplot2::aes(x, y, z = z)) +
 #'   geom_point_3d(render = "splat", size = 1) +

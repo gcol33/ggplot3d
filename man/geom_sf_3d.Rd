@@ -33,7 +33,7 @@ A ggplot2 layer.
 \description{
 Draws sf data inside \code{\link[=coord_3d]{coord_3d()}}: points as markers, lines as paths and
 polygons as flat faces, each feature keeping its attributes for mapping.
-Geometries with a Z dimension stand at their own heights; other features
+Geometries with a Z dimension are drawn at their own heights; other features
 lie on the floor of the box unless \code{z} is mapped or set. Mapping \code{height}
 (or \code{zmax}) turns polygons into prisms from \code{base} or \code{zmin}, which makes a
 prism map, and lines into walls filled with their colour unless \code{fill} is
@@ -41,19 +41,22 @@ set. Polygons must be planar.
 }
 \details{
 \code{ggplot2::geom_sf()} layers are drawn the same way; add \code{\link[=coord_3d]{coord_3d()}} after
-them, because \code{geom_sf()} brings its own default coordinate system.
+them, because \code{geom_sf()} adds its own default coordinate system.
 Geographic coordinates require a projected target, \code{coord_3d(crs = )},
 which also reprojects data with other coordinate systems.
 }
 \examples{
 if (requireNamespace("sf", quietly = TRUE)) {
   nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
-  ggplot2::ggplot(nc) +
+  ggplot2::ggplot(nc[1:8, ]) +
     geom_sf_3d(ggplot2::aes(height = BIR74 / 1000, fill = BIR74), colour = "grey30") +
     coord_3d(crs = 32119, aspect = c(4, 1.6, 1), elevation = 40)
 }
 \donttest{
 if (requireNamespace("sf", quietly = TRUE)) {
+  ggplot2::ggplot(nc) +
+    geom_sf_3d(ggplot2::aes(height = BIR74 / 1000, fill = BIR74), colour = "grey30") +
+    coord_3d(crs = 32119, aspect = c(4, 1.6, 1), elevation = 40)
   ggplot2::ggplot(nc[1:20, ]) + ggplot2::geom_sf(fill = "grey90") +
     coord_3d(crs = 32119, aspect = c(2, 1, 0.3))
 }

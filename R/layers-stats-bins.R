@@ -301,6 +301,7 @@ register_geom_3d(GeomHex3D, emit_hexagons_3d, prepare_aesthetics = prepare_solid
 #' @examples
 #' p <- ggplot2::ggplot(faithful, ggplot2::aes(eruptions, waiting))
 #' p + geom_histogram_3d(binwidth = c(0.5, 5)) + coord_3d()
+#' \donttest{
 #' p + stat_bin_2d_3d(ggplot2::aes(fill = ggplot2::after_stat(density)), bins = 12) +
 #'   coord_3d()
 #' set.seed(1)
@@ -308,6 +309,7 @@ register_geom_3d(GeomHex3D, emit_hexagons_3d, prepare_aesthetics = prepare_solid
 #' d$z <- sin(3 * d$x) + d$y + rnorm(400, sd = 0.1)
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   stat_summary_2d_3d(fun = "median", bins = 8, fill = "steelblue") + coord_3d()
+#' }
 #' @export
 stat_bin_2d_3d <- function(mapping = NULL, data = NULL, geom = GeomCol3D, position = "identity", ...,
                            bins = 30L, binwidth = NULL, breaks = NULL, boundary = NULL, drop = TRUE,

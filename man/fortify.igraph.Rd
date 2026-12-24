@@ -21,7 +21,7 @@ three columns, or a layout function such as \code{\link[igraph:layout_with_kk]{i
 \value{
 A data frame with one row per vertex: \code{x}, \code{y}, \code{z}, \code{node} (the
 vertex index), \code{name} and the vertex attributes. Its attribute \code{"edges"}
-holds one row per edge: \code{from}, \code{to} (vertex indices), \code{x}, \code{y}, \code{z},
+has one row per edge: \code{from}, \code{to} (vertex indices), \code{x}, \code{y}, \code{z},
 \code{xend}, \code{yend}, \code{zend} and the edge attributes.
 }
 \description{
@@ -32,8 +32,8 @@ therefore supports node and edge layers from one plot data set. Calling
 \code{ggplot(graph, layout = )} passes the layout through to this method.
 }
 \details{
-The layout is computed by igraph, not by this package. With \code{layout = NULL}
-the vertex attributes \code{x}, \code{y} and \code{z} are used when the graph carries them
+The layout is computed by igraph. With \code{layout = NULL}
+the vertex attributes \code{x}, \code{y} and \code{z} are used when the graph has them
 (as for \code{\link[igraph:plot.igraph]{igraph::plot.igraph()}}), otherwise the three-dimensional
 Fruchterman-Reingold layout \code{\link[igraph:layout_with_fr]{igraph::layout_with_fr()}} with \code{dim = 3}. A
 layout function is called with the graph, and with \code{dim} when it accepts

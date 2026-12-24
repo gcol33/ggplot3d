@@ -75,8 +75,10 @@ d <- expand.grid(x = 1:3, y = 1:3)
 d$z <- seq_len(nrow(d)) - 4
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, fill = z)) +
   geom_col_3d() + coord_3d()
+\donttest{
 ggplot2::ggplot(mtcars, ggplot2::aes(factor(cyl), factor(gear))) +
   geom_bar_3d() + coord_3d()
 ggplot2::ggplot(mtcars, ggplot2::aes(factor(cyl), factor(gear))) +
   stat_count_3d() + coord_3d()
+}
 }

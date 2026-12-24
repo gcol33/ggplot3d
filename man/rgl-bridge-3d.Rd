@@ -50,7 +50,7 @@ invisibly.
 }
 \description{
 \code{as.mesh3d()} returns the scene of one panel as one rgl \code{mesh3d} object
-with vertex colours, ready for \code{\link[rgl:shade3d]{rgl::shade3d()}}, \code{\link[rgl:writeOBJ]{rgl::writeOBJ()}} or
+with vertex colours, for \code{\link[rgl:shade3d]{rgl::shade3d()}}, \code{\link[rgl:writeOBJ]{rgl::writeOBJ()}} or
 other mesh tools. \code{plot3d()} draws the panel in an rgl window with rgl's
 own triangles, segments, points and text, viewed from the plot's camera.
 Coordinates are model coordinates with the vertical axis of the plot as +z;
@@ -64,16 +64,18 @@ geometry, so the view matches the plot's camera angles and projection
 but can differ in framing.
 }
 \examples{
+d <- expand.grid(x = seq(-1, 1, length.out = 10), y = seq(-1, 1, length.out = 10))
+d$z <- d$x * exp(-d$x^2 - d$y^2)
+p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
+  geom_surface_3d(ggplot2::aes(fill = z)) + coord_3d()
+\donttest{
 if (requireNamespace("rgl", quietly = TRUE)) {
-  d <- expand.grid(x = seq(-1, 1, length.out = 10), y = seq(-1, 1, length.out = 10))
-  d$z <- d$x * exp(-d$x^2 - d$y^2)
-  p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
-    geom_surface_3d(ggplot2::aes(fill = z)) + coord_3d()
   old <- options(rgl.useNULL = TRUE)
   rgl::plot3d(p)
   rgl::close3d()
   options(old)
   mesh <- rgl::as.mesh3d(p)
   dim(mesh$it)
+}
 }
 }

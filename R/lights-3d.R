@@ -39,7 +39,7 @@ new_light_3d <- function(kind, vector = c(0, 0, 1), space = "camera", colour = "
 #' (`DirectionalLight`, `PointLight`, `HemisphereLight`).
 #'
 #' `light_directional_3d()` shines along a fixed direction from infinitely far
-#' away. `light_point_3d()` sits at a position and its contribution falls off as
+#' away. `light_point_3d()` is a light at `position`; its contribution falls off as
 #' `intensity / d^falloff`, with `d` the distance in panel units (the box
 #' side is one, stretched by the camera aspect) and at least 0.001;
 #' `falloff = 2` is the inverse-square law, `falloff = 0` a constant. The
@@ -213,13 +213,13 @@ light_colour_alias_3d <- function(colour, color, colour_given, color_given) {
 #' @param viewer NULL, or the distance, greater than 1, of the eye that the
 #'   specular highlight is computed for, in radii of the sphere around the panel box,
 #'   measured from the camera target along the view axis (OpenGL's local
-#'   viewer; rgl places it at `1 / sin(fov / 2)`). A near eye draws a
-#'   highlight out along a surface. NULL takes the preset's, else the camera's
+#'   viewer; rgl places it at `1 / sin(fov / 2)`). With a near eye a
+#'   highlight is elongated along a surface. NULL takes the preset's, else the camera's
 #'   eye (infinitely far under orthographic projection).
 #' @param preset Starting lighting: `"default"`, `"contrast"`, `"shade"`,
 #'   `"headlight"`, `"soft"` or `"studio"`.
-#' @return A lighting configuration for [coord_3d()]. The path tracer takes
-#'   every light. The intrinsic raymarch backend takes the first directional light.
+#' @return A lighting configuration for [coord_3d()]. The path tracer uses
+#'   every light. The intrinsic raymarch backend uses the first directional light.
 #' @references Szafir, Sarikaya, Gleicher (2016). Lightness constancy in
 #'   surface visualization. IEEE TVCG 22, 2107-2121.
 #'   \doi{10.1109/TVCG.2015.2500240}
@@ -237,9 +237,11 @@ light_colour_alias_3d <- function(colour, color, colour_given, color_given) {
 #'   geom_surface_3d(shading = "smooth", colour = NA) +
 #'   ggplot2::scale_fill_distiller(palette = "Spectral") +
 #'   coord_3d(light = light_3d(light_directional_3d(), mode = "lightness"))
+#' \donttest{
 #' ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
 #'   geom_surface_3d(fill = "grey85", shading = "smooth", colour = NA) +
 #'   coord_3d(light = light_3d(preset = "studio"))
+#' }
 #' @export
 light_3d <- function(..., ambient = NULL, mode = NULL, range = NULL, neutral = NULL,
                      shadow_colour = "#1d2b53", highlight_colour = "#fff1d6", linear = NULL, material = NULL,
@@ -379,7 +381,7 @@ as_lights_3d <- function(light) {
 #'   `(n + 1) / 2` in sRGB (three.js `MeshNormalMaterial`), in the panel's
 #'   axes (`normal_space = "model"`), the camera's right, up and toward axes
 #'   (`"camera"`), or a frame whose third axis points at the first
-#'   contributing light (`"light"`). It takes no light and no specular term,
+#'   contributing light (`"light"`). It uses no light and no specular term,
 #'   and the layer's fill legend is dropped.
 #'
 #' Styles need a light: with `coord_3d(light = NULL)` faces keep their fill.

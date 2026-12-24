@@ -38,7 +38,8 @@ integers.}
 \code{"poisson"}, for the area per point.}
 
 \item{smooth}{Value added to the diagonal of the \code{"rbf"} interpolation
-matrix; positive values trade interpolation for smoothness.}
+matrix; a positive value gives a smoother surface that no longer
+passes exactly through the points.}
 
 \item{depth}{Maximum octree depth of the \code{"poisson"} fit, from 1 to 10;
 the finest cells are at least 1.1 / 2^depth of the largest extent of
@@ -48,7 +49,7 @@ the points.}
 the \code{"poisson"} fit (PoissonRecon's point weight); 0 gives unscreened
 Poisson reconstruction.}
 
-\item{samples_per_node}{Number of points an octree cell should meet at
+\item{samples_per_node}{Number of points an octree cell should contain at
 the depth where a point is splatted in the \code{"poisson"} fit.}
 
 \item{extractor}{Isosurface extraction method, as \code{method} in
@@ -83,7 +84,7 @@ from s.
 and Hoppe 2013), for large point sets. Each point's surface area is
 estimated from the disc reaching its \code{k}-th nearest neighbour, and its
 normal is splatted, as a kernel of that area, at the octree depth where a
-cell meets about \code{samples_per_node} points (interpolated between the two
+cell contains about \code{samples_per_node} points (interpolated between the two
 nearest depths). The octree, of maximum depth \code{depth}, spans a cube 1.1
 times the largest extent of the points, enlarged where needed so that it
 reaches two splat cells beyond every point. The octree is complete to depth 5 and conforming, so every node sees the

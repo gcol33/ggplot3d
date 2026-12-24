@@ -61,7 +61,9 @@ d <- data.frame(x = 1:3, y = c(1, 3, 2), z = c(2, 1, 3))
 p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) + geom_point_3d() +
   coord_3d(axes = character())
 p + ggplot2::guides(orientation = guide_triad_3d())
+\donttest{
 p + annotation_north_3d(north = c(0, 1, 0))
+}
 }
 \references{
 ParaView, \code{vtkPVAxesWidget}; lattice, \code{panel.cloud} direction arrows.

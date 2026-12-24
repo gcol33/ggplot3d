@@ -102,7 +102,7 @@ size exponent -1/7. adjust multiplies automatic bandwidths.
 contents, estimated by tensor trapezoidal quadrature. Grid quadrature
 accumulates density from the highest values downwards until each content is
 reached, so the scale limits should include the density tails; inadequate
-captured mass warns.
+captured mass gives a warning.
 Computed level and density contain the resolved density threshold.
 }
 \examples{
@@ -110,10 +110,12 @@ set.seed(1)
 d <- data.frame(x = rnorm(80), y = rnorm(80), z = rnorm(80))
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   geom_isodensity_3d(h = 0.6, levels = 0.02, n = 12) + coord_3d()
+\donttest{
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   stat_density_3d(h = 0.6, levels = 0.02, n = 8) + coord_3d()
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z)) +
   stat_density_3d(h = 0.6, probs = 0.5, n = 12) +
   ggplot2::xlim(-4, 4) + ggplot2::ylim(-4, 4) +
   scale_z_continuous(limits = c(-4, 4)) + coord_3d()
+}
 }

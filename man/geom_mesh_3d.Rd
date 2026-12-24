@@ -37,7 +37,7 @@ geom_mesh_3d(
 \item{mapping, data, stat, position, ..., na.rm, show.legend, inherit.aes}{Standard layer arguments.}
 
 \item{vertices, faces}{Optional vertex data frame and face index matrix, passed to mesh_3d().
-With faces supplied, data may hold the vertices.}
+With faces supplied, data may contain the vertices.}
 
 \item{shade}{Whether to apply lighting.}
 
@@ -137,6 +137,7 @@ subdivide, remesh, decimate, smooth, curvature, crease.
 \examples{
 v <- data.frame(x = c(0, 1, 1, 0), y = c(0, 0, 1, 1), z = c(0, 0, 1, 1))
 ggplot2::ggplot() + geom_mesh_3d(vertices = v, faces = matrix(1:4, 1)) + coord_3d()
+\donttest{
 cube <- expand.grid(x = 0:1, y = 0:1, z = 0:1)
 quads <- rbind(c(1, 3, 4, 2), c(5, 6, 8, 7), c(1, 2, 6, 5), c(3, 7, 8, 4),
   c(1, 5, 7, 3), c(2, 4, 8, 6))
@@ -144,4 +145,5 @@ ggplot2::ggplot() +
   geom_mesh_3d(ggplot2::aes(fill = ggplot2::after_stat(mean_curvature)),
     vertices = cube, faces = quads, subdivide = 3, curvature = TRUE, shading = "smooth") +
   coord_3d()
+}
 }

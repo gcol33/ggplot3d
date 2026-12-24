@@ -53,8 +53,10 @@ d <- expand.grid(x = 0:8, y = 1:3)
 d$z <- 1 + sin(d$x / 2 + d$y)
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, group = y, fill = factor(y))) +
   geom_waterfall_3d() + coord_3d()
+\donttest{
 d <- expand.grid(x = 0:8, y = 0, part = c("a", "b"))
 d$z <- 1 + sin(d$x / 2 + as.integer(d$part)) / 2
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, group = part, fill = part)) +
   geom_area_3d() + coord_3d()
+}
 }

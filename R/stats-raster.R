@@ -94,8 +94,8 @@ register_geom_3d(GeomSpatRaster3D, emit_stats_surface_3d, parameters = surface_p
 #' centres; missing cells leave holes. Rasters with more than `maxcell` cells
 #' are first resampled to a regular sample of about `maxcell` cells, as
 #' tidyterra's `geom_spatraster()` does. Layers (or bands) are separate
-#' surfaces grouped by the computed `lyr` variable, ready for
-#' `facet_wrap(~lyr)`.
+#' surfaces grouped by the computed `lyr` variable, so
+#' `facet_wrap(~lyr)` draws one panel per layer.
 #'
 #' The computed variables are `value` (the mean cell value of each triangle,
 #' the default fill), `lyr`, and `z_mean`. A geographic raster needs a
@@ -116,10 +116,14 @@ register_geom_3d(GeomSpatRaster3D, emit_stats_surface_3d, parameters = surface_p
 #' @examples
 #' if (requireNamespace("terra", quietly = TRUE)) {
 #'   r <- terra::rast(volcano[nrow(volcano):1, ], extent = terra::ext(0, 610, 0, 870))
-#'   ggplot2::ggplot() + geom_spatraster_3d(data = r, maxcell = 2000) +
+#'   ggplot2::ggplot() + geom_spatraster_3d(data = r, maxcell = 150) +
 #'     ggplot2::scale_fill_viridis_c() + coord_3d(aspect = c(610, 870, 300))
 #' }
 #' \donttest{
+#' if (requireNamespace("terra", quietly = TRUE)) {
+#'   ggplot2::ggplot() + geom_spatraster_3d(data = r, maxcell = 2000) +
+#'     ggplot2::scale_fill_viridis_c() + coord_3d(aspect = c(610, 870, 300))
+#' }
 #' if (requireNamespace("lidR", quietly = TRUE)) {
 #'   las <- lidR::readLAS(system.file("extdata", "MixedConifer.laz", package = "lidR"),
 #'     filter = "-keep_random_fraction 0.05")

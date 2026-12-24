@@ -52,7 +52,7 @@ A \code{ggplot3d_sdf} function of \code{x}, \code{y} and \code{z}.
 Constructors of implicit shapes as signed distance functions: negative
 inside, positive outside, zero on the surface. The result is a function of
 \code{x}, \code{y} and \code{z} that can be passed as \code{fun} to \code{\link[=stat_isofunction_3d]{stat_isofunction_3d()}},
-where it defaults to \code{levels = 0}. It also carries the expression tree it
+where it defaults to \code{levels = 0}. It also stores the expression tree it
 was built from, so the extraction evaluates it on whole boxes in interval
 arithmetic (\code{adaptive = TRUE}) and takes vertex normals from its exact
 gradient. Shapes combine with the operators in \code{\link[=sdf_blend]{sdf_blend()}}.

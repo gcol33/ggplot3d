@@ -44,9 +44,9 @@ The slice's position is set on the \code{along} aesthetic of every layer, so the
 layers draw with the other two: with \code{along = "z"} ordinary x/y layers lie
 on horizontal planes, and \code{coord_3d(up = "y")} turns those planes upright,
 one behind the other. A single numeric slicing variable places the slices
-at its values on a continuous scale; otherwise the slices sit at the levels
-of a discrete scale, in the order of factor levels or sorted values. Each
-plane carries its label, as a facet strip does.
+at its values on a continuous scale; otherwise the slices are placed at the
+levels of a discrete scale, in the order of factor levels or sorted values.
+Each plane is labelled with its slice, as a facet strip labels its panel.
 }
 \examples{
 d <- data.frame(year = rep(c(2000, 2010, 2020), each = 150),
@@ -55,10 +55,12 @@ ggplot2::ggplot(d, ggplot2::aes(x)) +
   ggplot2::geom_density(fill = "steelblue", alpha = 0.6) +
   facet_slices_3d(~year) +
   coord_3d(up = "y", azimuth = 30, elevation = 20)
+\donttest{
 ggplot2::ggplot(d, ggplot2::aes(x)) +
   ggplot2::geom_histogram(bins = 15, position = "identity", fill = "grey60") +
   facet_slices_3d(~year, along = "z") +
   coord_3d()
+}
 }
 \seealso{
 \code{\link[=annotation_plot_3d]{annotation_plot_3d()}} for one whole 2D plot on a plane.

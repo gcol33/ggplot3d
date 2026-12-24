@@ -81,9 +81,9 @@ units. NULL focuses on the camera target.}
 first bounce, in units of the brightest light of the scene (a directional
 or point light, the ambient term or the brightest environment pixel).
 Rare paths, such as light focused through glass onto a matte floor,
-otherwise bring single bright pixels ("fireflies") that only very many
-samples average out; clamping trades a little of that light for a clean
-image, as production renderers' indirect clamps do. \code{Inf} keeps the
+otherwise produce single bright pixels ("fireflies") that only very many
+samples average out; clamping discards a little of that light and removes
+them, as production renderers' indirect clamps do. \code{Inf} keeps the
 estimate unbiased.}
 
 \item{progressive}{Accumulate samples across redraws of the same scene.

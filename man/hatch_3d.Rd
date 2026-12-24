@@ -19,7 +19,7 @@ hatch_3d(
 \item{angle}{Angle in degrees of the first family.}
 
 \item{spacing}{Distance between lines: a fraction of the panel box side
-for \code{space = "model"}, mm for \code{"screen"}. NULL takes 0.015 and 1.2.}
+for \code{space = "model"}, mm for \code{"screen"}. NULL uses 0.015 and 1.2.}
 
 \item{cross}{Whether the dark tones add the perpendicular family.}
 
@@ -50,9 +50,9 @@ a white face of the layer's material) and its darkness, one minus the
 encoded grey, selects how many lines it keeps, from every fourth line in
 light tones to every line, then the cross family, in dark tones. The lines
 kept at one tone contain those kept at every lighter tone, the nesting of
-the tonal art maps of Praun et al. (2001), so strokes run on unbroken
-where the tone changes. Without a light every line of the first family is
-drawn.
+the tonal art maps of Praun et al. (2001), so strokes continue without
+a break where the tone changes. Without a light every line of the first
+family is drawn.
 
 With \code{space = "screen"} the faces get a hatch pattern in device space
 instead (a \code{\link[grid:pattern]{grid::pattern()}} fill per tone band, as in Murrell's vector
@@ -65,7 +65,9 @@ d <- expand.grid(x = seq(-2, 2, length.out = 30), y = seq(-2, 2, length.out = 30
 d$z <- with(d, exp(-(x^2 + y^2)))
 p <- ggplot2::ggplot(d, ggplot2::aes(x, y, z = z))
 p + geom_surface_3d(fill = "white", colour = NA, hatch = hatch_3d(angle = 0)) + coord_3d()
+\donttest{
 p + geom_surface_3d(fill = "white", colour = NA, hatch = hatch_3d(space = "screen")) + coord_3d()
+}
 }
 \references{
 Praun, Hoppe, Webb, Finkelstein (2001). Real-time hatching.

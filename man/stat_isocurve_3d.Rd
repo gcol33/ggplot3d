@@ -82,7 +82,7 @@ tangentially keep their position.
 \details{
 A curve that lies within a single grid cell, or two curves that pass
 through one cell, can be missed or joined; a finer \code{n} resolves them.
-Snyder's interval method subdivides until each box holds one curve piece
+Snyder's interval method subdivides until each box contains one curve piece
 that is monotone in some coordinate.
 }
 \examples{

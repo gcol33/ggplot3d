@@ -24,7 +24,7 @@ coord_globe_3d(
 
 \item{inner}{Draw an opaque sphere hiding the far side.}
 
-\item{...}{Other arguments to \code{\link[=coord_3d]{coord_3d()}}. The graticule stands in for
+\item{...}{Other arguments to \code{\link[=coord_3d]{coord_3d()}}. The graticule replaces the
 longitude and latitude axes; \code{axes = "z"} adds an axis for height.}
 }
 \value{
@@ -32,17 +32,22 @@ A Coord3D object with a globe frame.
 }
 \description{
 Positions are longitude and latitude in degrees and height above a sphere.
-Paths follow the shorter great circle and interpolate height linearly.
-Supply an intermediate point for antipodal endpoints. Polygon edges and
+Paths follow the shorter great circle and interpolate height linearly;
+antipodal endpoints need an intermediate point. Polygon edges and
 interiors use the shared geodesic sampler. Simple features are transformed
-to EPSG:4326. Heights of two-dimensional sf features default to zero.
+to EPSG:4326, and heights of two-dimensional sf features default to zero.
 Data-space lighting illuminates the opaque sphere and its day/night boundary.
 }
 \examples{
 route <- data.frame(lon = c(-74, 140), lat = c(41, 36), height = 0.02)
 ggplot2::ggplot(route, ggplot2::aes(lon, lat, z = height)) +
   geom_path_3d(colour = "#B54532", linewidth = 1) +
+  coord_globe_3d(centre = c(-150, 35), graticule = c(60, 30), inner = FALSE)
+\donttest{
+ggplot2::ggplot(route, ggplot2::aes(lon, lat, z = height)) +
+  geom_path_3d(colour = "#B54532", linewidth = 1) +
   coord_globe_3d(centre = c(-150, 35))
+}
 }
 \references{
 GeoMakie: \url{https://geo.makie.org/stable/}.

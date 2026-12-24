@@ -55,12 +55,14 @@ d <- data.frame(x = c(0, 3), y = c(0, 1), z = c(0, 1), rx = c(1, 0.5),
 ggplot2::ggplot(d, ggplot2::aes(x, y, z = z, rx = rx, ry = ry, rz = rz)) +
   geom_ellipsoid_3d(fill = "steelblue") + coord_3d(aspect = "data")
 
+\donttest{
 groups <- split(iris[1:3], iris$Species)
 e <- data.frame(t(sapply(groups, colMeans)), species = names(groups))
 names(e)[1:3] <- c("x", "y", "z")
 e$sigma <- lapply(groups, function(g) cov(g) * qchisq(0.95, 3))
 ggplot2::ggplot(e, ggplot2::aes(x, y, z = z, sigma = sigma, fill = species)) +
   geom_ellipsoid_3d(alpha = 0.6, axes = TRUE) + coord_3d()
+}
 }
 \seealso{
 \code{\link[=stat_ellipsoid_3d]{stat_ellipsoid_3d()}} estimates the ellipsoids from groups of

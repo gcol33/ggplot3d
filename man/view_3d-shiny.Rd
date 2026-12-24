@@ -29,8 +29,8 @@ renderView3d(expr, env = parent.frame(), quoted = FALSE)
 Place a viewer in a Shiny user interface and render a reactive expression
 returning \code{\link[=view_3d]{view_3d()}}. In a module, pass \code{ns("scene")} to \code{view3dOutput()}
 and assign \code{output$scene} inside \code{shiny::moduleServer()}.
-Camera updates arrive in \code{input$scene_camera}; selected data keys arrive
-in \code{input$scene_selected}. Shiny supplies the widget identifier, so
+Camera updates set \code{input$scene_camera}; selections set
+\code{input$scene_selected} to the selected data keys. Shiny supplies the widget identifier, so
 \code{view_3d()} can leave \code{elementId} at its default.
 }
 \examples{
