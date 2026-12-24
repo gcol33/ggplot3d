@@ -293,7 +293,7 @@ scene_geom_3d <- function(parent, entry) {
 scene_draw_panel_3d <- function(entry) {
   draw <- function() {
     params <- as.list(environment(), all.names = TRUE)
-    if (!inherits(params$coord, "Coord3D")) stop("3D layers require coord_3d().", call. = FALSE)
+    if (!inherits(params$coord, "Coord3D")) stop_without_coord_3d()
     drawn <- emit_scene_3d(params$data, params[setdiff(names(params), c("data", "panel_params", "coord", ".layer_id"))],
       params$panel_params, params$.layer_id)
     if (inherits(drawn, "grob")) return(drawn)

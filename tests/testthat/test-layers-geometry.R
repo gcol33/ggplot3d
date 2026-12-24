@@ -297,3 +297,19 @@ test_that("the top filled contour band includes cells at the maximum", {
   }, logical(1))
   expect_true(any(inside))
 })
+
+test_that("a mesh layer without coord_3d() names the missing coordinate system", {
+  v <- data.frame(x = c(0, 1, 0), y = c(0, 0, 1), z = c(0, 0, 1))
+  m <- mesh_3d(v, matrix(1:3, nrow = 1L))
+  for (p in list(ggplot2::ggplot() + geom_mesh_3d(data = m), ggplot2::ggplot(m) + geom_mesh_3d(),
+      ggplot2::ggplot() + geom_mesh_3d(vertices = v, faces = matrix(1:3, nrow = 1L)))) {
+    expect_error(ggplot2::ggplot_build(p), "3D layers require coord_3d().", fixed = TRUE)
+    expect_error(ggplot2::ggplotGrob(p), "3D layers require coord_3d().", fixed = TRUE)
+    expect_no_error(ggplot2::ggplotGrob(p + coord_3d()))
+  }
+  stat <- ggplot2::ggproto("StatEither", ggplot2::Stat, required_aes = c("x|xend", "y"))
+  expect_no_error(check_stat_inputs_3d(stat, data.frame(xend = 1, y = 1)))
+  expect_no_error(check_stat_inputs_3d(stat, data.frame(x = 1), list(y = 1)))
+  expect_no_error(check_stat_inputs_3d(stat, data.frame()))
+  expect_error(check_stat_inputs_3d(stat, data.frame(y = 1)), "3D layers require coord_3d().", fixed = TRUE)
+})

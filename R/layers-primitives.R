@@ -14,8 +14,23 @@ make_layer_3d <- function(geom, mapping, data, stat, position, params, show.lege
   ggplot2::ggproto(NULL, parent,
     compute_statistic = function(self, data, layout) {
       if (inherits(layout$coord, "Coord3D")) check_3d_build(inherits(layout, "Layout3D"))
+      else check_stat_inputs_3d(self$stat, data, self$aes_params)
       ggplot2::ggproto_parent(parent, self)$compute_statistic(data, layout)
     })
+}
+
+stop_without_coord_3d <- function() stop("3D layers require coord_3d().", call. = FALSE)
+
+# The 3D build gives a layer the positions and keys its mapping leaves out,
+# such as the corners of a mesh. Without coord_3d() that build does not run,
+# so a stat that lacks a required aesthetic stops with the message that names
+# the missing coordinate system. `a|b` requires either aesthetic.
+check_stat_inputs_3d <- function(stat, data, aes_params = list()) {
+  if (!nrow(data) || !ncol(data)) return(invisible(NULL))
+  present <- c(names(data), names(aes_params))
+  required <- strsplit(stat$required_aes, "|", fixed = TRUE)
+  if (!all(vapply(required, function(any_of) any(any_of %in% present), logical(1)))) stop_without_coord_3d()
+  invisible(NULL)
 }
 
 #' Point, path, segment, text and polygon layers in three dimensions
