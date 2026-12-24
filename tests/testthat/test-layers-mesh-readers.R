@@ -36,3 +36,33 @@ test_that("ASCII and binary PLY read geometry and colours", {
   bad <- tempfile(fileext = ".off"); writeLines("OFF", bad)
   expect_error(read_mesh_3d(bad), "No mesh reader")
 })
+
+test_that("PLY colours stored as unsigned bytes keep their 0 to 255 range when all are dark", {
+  header <- c("ply", "format ascii 1.0", "element vertex 3", "property float x", "property float y", "property float z",
+    "property uchar red", "property uchar green", "property uchar blue",
+    "element face 1", "property list uchar int vertex_indices", "property uchar red", "property uchar green",
+    "property uchar blue", "end_header")
+  path <- tempfile(fileext = ".ply")
+  writeLines(c(header, "0 0 0 1 0 0", "1 0 0 0 1 0", "1 1 0 0 0 1", "3 0 1 2 1 1 0"), path)
+  m <- read_mesh_3d(path)
+  expect_equal(m$vertex_colour, c("#010000", "#000100", "#000001"))
+  expect_equal(unique(m$face_colour), "#010100")
+  expect_equal(read_points_3d(path)$colour, c("#010000", "#000100", "#000001"))
+  # Floating point channels are still judged by their values.
+  writeLines(c(sub("uchar (red|green|blue)", "float \\1", header), "0 0 0 1 0 0", "1 0 0 0 1 0", "1 1 0 0 0 1", "3 0 1 2 1 1 0"), path)
+  expect_equal(read_mesh_3d(path)$vertex_colour, c("#FF0000", "#00FF00", "#0000FF"))
+})
+
+test_that("meshes without vertices or faces are refused by name", {
+  v <- data.frame(x = c(0, 1, 0), y = c(0, 0, 1), z = 0)
+  expect_error(mesh_3d(v, matrix(integer(), 0L, 3L)), "at least one face")
+  expect_error(mesh_3d(v, data.frame(.face = integer(), .corner = integer(), .vertex = integer())), "at least one face")
+  expect_error(mesh_3d(v[0L, ], matrix(1:3, 1L)), "at least one vertex")
+  stl <- tempfile(fileext = ".stl")
+  writeBin(c(raw(80), writeBin(0L, raw(), size = 4L, endian = "little")), stl)
+  expect_error(read_mesh_3d(stl), "no triangles")
+  ply <- tempfile(fileext = ".ply")
+  writeLines(c("ply", "format ascii 1.0", "element vertex 0", "property float x", "property float y", "property float z",
+    "element face 0", "property list uchar int vertex_indices", "end_header"), ply)
+  expect_error(read_mesh_3d(ply), "at least one vertex")
+})

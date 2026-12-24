@@ -18,6 +18,8 @@ mesh_3d <- function(vertices, faces, vertex_data = NULL, face_data = NULL) {
   vertices <- as.data.frame(vertices)
   if (!all(c("x", "y", "z") %in% names(vertices)) && ncol(vertices) == 3L) names(vertices) <- c("x", "y", "z")
   if (!all(c("x", "y", "z") %in% names(vertices))) stop("Vertices require x, y and z columns.", call. = FALSE)
+  if (!nrow(vertices)) stop("A mesh requires at least one vertex.", call. = FALSE)
+  if (!NROW(faces)) stop("A mesh requires at least one face.", call. = FALSE)
   if (is.null(vertices$.vertex)) vertices$.vertex <- seq_len(nrow(vertices))
   if (is.null(vertices$.mesh)) vertices$.mesh <- 1L
   if (is.matrix(faces)) {

@@ -249,6 +249,7 @@ read_stl_3d <- function(path) {
   header <- readBin(con, "raw", 84L)
   count <- if (length(header) == 84L) readBin(header[81:84], "integer", size = 4L, endian = "little") else -1L
   if (length(header) == 84L && count >= 0L && size == 84 + 50 * count) {
+    if (!count) stop("The STL file has no triangles.", call. = FALSE)
     body <- readBin(con, "raw", 50L * count)
     record <- matrix(body, nrow = 50L)
     # Bytes 13-48 of each 50-byte record hold the three vertices as float32.
@@ -289,8 +290,8 @@ ply_decode_3d <- function(bytes, type, endian) {
 }
 
 # The elements of a PLY file: per element a named list of its properties,
-# numeric vectors for scalars and lists of numeric vectors for lists, plus
-# the header comments.
+# numeric vectors for scalars and lists of numeric vectors for lists, with the
+# declared property types as the attribute "types", plus the header comments.
 ply_elements_3d <- function(path) {
   raw <- readBin(path, "raw", file.size(path))
   stop_at <- grepRaw("end_header\r?\n", raw)
@@ -359,7 +360,8 @@ ply_elements_3d <- function(path) {
         out[[k]][[row]] <- read(at, n, p[[k]]$type); at <- at + n * cells(p[[k]]$type)
       }
     }
-    values[[element$name]] <- stats::setNames(out, property_names)
+    values[[element$name]] <- structure(stats::setNames(out, property_names),
+      types = stats::setNames(vapply(p, `[[`, "", "type"), property_names))
   }
   attr(values, "comments") <- comments
   values
@@ -374,9 +376,14 @@ ply_vertices_3d <- function(vertex) {
     colour = ply_colour_3d(vertex))
 }
 
+# Colours of a PLY element. Channels stored as 8- or 16-bit unsigned integers
+# span the range of their type; other types are judged by their values.
 ply_colour_3d <- function(d) {
-  if (!all(c("red", "green", "blue") %in% names(d))) return(NULL)
-  channel_colours_3d(d$red, d$green, d$blue, d$alpha)
+  channels <- c("red", "green", "blue")
+  if (!all(channels %in% names(d))) return(NULL)
+  types <- attr(d, "types")[channels]
+  max <- if (all(types %in% c("uchar", "uint8"))) 255 else if (all(types %in% c("ushort", "uint16"))) 65535
+  channel_colours_3d(d$red, d$green, d$blue, d$alpha, max = max)
 }
 
 read_ply_3d <- function(path) {
