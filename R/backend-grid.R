@@ -204,11 +204,19 @@ text_room_3d <- function(extent) {
 text_extent_mm_3d <- function(styles) {
   if (!nrow(styles)) return(matrix(numeric(), 0L, 2L))
   padding <- label_padding_3d(styles)
-  t(vapply(seq_len(nrow(styles)), function(i) {
+  # Rows with the same label and font have the same extent and are measured
+  # once.
+  label <- style_value_3d(styles, "label", "")
+  if (is.list(label)) label <- vapply(label, function(x) paste(deparse(x), collapse = "\n"), character(1))
+  key <- paste(label, style_value_3d(styles, "fontsize", 11), style_value_3d(styles, "family", ""),
+    style_value_3d(styles, "fontface", 1), padding, sep = "\001")
+  first <- which(!duplicated(key))
+  measured <- t(vapply(first, function(i) {
     s <- styles[i, , drop = FALSE]
     g <- grid::textGrob(text_label_3d(s), gp = material_gp_3d(s, 1, 4L))
     c(grid::convertWidth(grid::grobWidth(g), "mm", TRUE), grid::convertHeight(grid::grobHeight(g), "mm", TRUE)) + 2 * padding[i]
   }, numeric(2)))
+  measured[match(key, key[first]), , drop = FALSE]
 }
 
 # The colour behind a panel's data: the panel background fill, else the plot
