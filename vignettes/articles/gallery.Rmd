@@ -13,7 +13,7 @@ source("../setup.R")
 docs_setup()
 ```
 
-This article draws familiar charts and solid geometry from small datasets. Each example gives the data and the code that draws it. [Choosing layers for observations and grids](layers.html) explains the data layers, and [Drawing arrows and streamlines](vector-fields.html) develops the streamtube example. Installation is covered in [Get started](ggplot3d.html). [Preparing data for 3D layers](data-preparation.html) shows how to organise your own input tables.
+This article draws familiar charts and solid geometry from small datasets. [Choosing layers for observations and grids](layers.html) explains the data layers, and [Drawing arrows and streamlines](vector-fields.html) develops the streamtube example. Installation is covered in [Get started](ggplot3d.html). [Preparing data for 3D layers](data-preparation.html) shows how to organise your own input tables.
 
 ```{r packages, message = FALSE}
 library(ggplot2)
@@ -22,7 +22,7 @@ library(ggplot3d)
 
 ## Domain recipes
 
-[Drawing tensor glyphs](tensors.html) draw symmetric tensors as ellipsoids or superquadrics. [Drawing ordination biplots](ordination.html) combine site scores, variable arrows and group regions. [Drawing molecular structures](molecules.html) draw atoms and bonds from bio3d records. [Plotting colour gamuts in Lab coordinates](colour-gamuts.html) place sampled colours and their convex hull in Lab coordinates.
+[Drawing tensor glyphs](tensors.html) draws symmetric tensors as ellipsoids or superquadrics. [Drawing ordination biplots](ordination.html) combines site scores, variable arrows and group regions. [Drawing molecular structures](molecules.html) draws atoms and bonds from bio3d records. [Plotting colour gamuts in Lab coordinates](colour-gamuts.html) places sampled colours and their convex hull in Lab coordinates.
 
 ## Parametric curves
 
@@ -229,7 +229,7 @@ Ideal diamonds make up 40% of the data and Fair diamonds 3%. The walls are lit b
 
 ## Several series over time
 
-A line chart of several series maps time to x and each series to a colour (`geom_line(aes(colour = variable))`). In three dimensions each series gets its own position on y. A wall runs from zero up to its value. `economics_long` holds monthly US economic series in long format, with `value01` rescaled to run from 0 to 1 in each series. Three of them are used here: the personal savings rate, the median duration of unemployment and the number of unemployed.
+A line chart of several series maps time to x and each series to a colour (`geom_line(aes(colour = variable))`). In three dimensions each series gets its own position on y. A wall runs from zero up to its value. `economics_long` contains monthly US economic series in long format, with `value01` rescaled to run from 0 to 1 in each series. Three of them are used here: the personal savings rate, the median duration of unemployment and the number of unemployed.
 
 ```{r series-data}
 econ <- subset(economics_long,
@@ -269,7 +269,7 @@ The pale surfaces above and below the fit are the pointwise 95% confidence bound
 
 ## Two-dimensional densities
 
-`geom_density_2d()` draws contour lines of a bivariate kernel density estimate. `stat_density_2d_3d()` computes the same kind of estimate and draws the density as height. The sample below holds 2,000 diamonds under 2.5 carats, with price on a log10 scale.
+`geom_density_2d()` draws contour lines of a bivariate kernel density estimate. `stat_density_2d_3d()` computes the same kind of estimate and draws the density as height. The sample below contains 2,000 diamonds under 2.5 carats, with price on a log10 scale.
 
 ```{r density, fig.alt="A density surface over carat and log10 price, with its highest peak just above 0.3 carats and smaller peaks near 0.7, 1 and 1.5 carats, shaded by density."}
 set.seed(1)
@@ -281,11 +281,11 @@ ggplot(small, aes(carat, log10(price))) +
   coord_3d()
 ```
 
-The peaks follow a ridge that rises in price with carat. They sit just above 0.3, 0.7, 1 and 1.5 carats, where the sample holds more stones than at neighbouring weights.
+The peaks follow a ridge that rises in price with carat. They sit just above 0.3, 0.7, 1 and 1.5 carats, where the sample contains more stones than at neighbouring weights.
 
 ## Contour lines
 
-`geom_contour()` draws the lines where a gridded height crosses a set of levels. `geom_contour_3d()` draws the same lines on the surface, each at the height of its level. `volcano` holds heights in metres of Maunga Whau on a 10 m grid, 87 rows by 61 columns.
+`geom_contour()` draws the lines where a gridded height crosses a set of levels. `geom_contour_3d()` draws the same lines on the surface, each at the height of its level. `volcano` contains heights in metres of Maunga Whau on a 10 m grid, 87 rows by 61 columns.
 
 ```{r contour-data}
 heights <- data.frame(x = rep(seq_len(nrow(volcano)), ncol(volcano)),
@@ -294,7 +294,7 @@ heights <- data.frame(x = rep(seq_len(nrow(volcano)), ncol(volcano)),
 range(heights$z)
 ```
 
-A grey surface carries the lines, drawn every 10 m and coloured by level.
+The lines are drawn every 10 m on a grey surface and coloured by level.
 
 ```{r contour, fig.alt="A grey surface of the Maunga Whau volcano with contour lines every ten metres, coloured from blue at 100 metres to red at 190 metres, ringing the crater."}
 ggplot(heights, aes(x, y, z = z)) +

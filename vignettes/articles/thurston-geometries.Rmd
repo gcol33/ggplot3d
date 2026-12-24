@@ -58,7 +58,7 @@ backend; use balls, cylinders, half-spaces or chart-defined traced SDFs.
 
 ## Euclidean space
 
-Euclidean space has the familiar flat metric. Rays are straight and the
+Euclidean space has a flat metric. Rays are straight and the
 angular size of a small ball decreases with its distance. The three balls
 provide a reference for the curved spaces below.
 
@@ -129,8 +129,8 @@ Sol stretches one horizontal direction and contracts the other as height
 changes. Rotating a viewing direction therefore changes how rays separate
 and how a surface appears. The ball primitive here uses the approximate
 level set described in section 11.5 of Coulon and colleagues, with horizontal
-weights that vary exponentially with height. These shapes illustrate that
-approximation; their level-set definition is approximate.
+weights that vary exponentially with height. The shapes drawn here are
+therefore approximate balls.
 
 ```{r sol, fig.alt="Three approximate ball primitives in Sol, with direction-dependent outlines."}
 inside("sol")

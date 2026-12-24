@@ -28,7 +28,7 @@ library(ggplot3d)
 
 ## Reading a mesh file
 
-`read_mesh_3d()` reads Wavefront OBJ, PLY and STL files and returns the corner table that `geom_mesh_3d()` draws: one row per corner of each face, with the vertex position and the integer columns `.face`, `.corner` and `.vertex`. The file below holds one square face.
+`read_mesh_3d()` reads Wavefront OBJ, PLY and STL files and returns the corner table that `geom_mesh_3d()` draws: one row per corner of each face, with the vertex position and the integer columns `.face`, `.corner` and `.vertex`. The file below contains one square face.
 
 ```{r read, fig.alt = "A single flat square read from an OBJ file."}
 path <- tempfile(fileext = ".obj")

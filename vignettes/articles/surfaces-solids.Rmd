@@ -23,7 +23,7 @@ library(ggplot3d)
 
 ## Indexed meshes
 
-A mesh describes vertices and faces using integer indices. Indices start at one. Each row in the face matrix identifies the corners of a triangle or quadrilateral. The mesh constructor returns a corner table keyed by vertex, face and corner.
+A mesh describes vertices and faces using integer indices, which start at one. Each row in the face matrix identifies the corners of a triangle or quadrilateral. The mesh constructor returns a corner table keyed by vertex, face and corner.
 
 ```{r mesh, fig.alt="A sloping quadrilateral supplied as an indexed mesh."}
 vertices <- data.frame(x = c(0, 1, 1, 0), y = c(0, 0, 1, 1),
@@ -34,7 +34,7 @@ ggplot() + geom_mesh_3d(data = mesh, fill = "#2E6F9E") + coord_3d()
 
 ## Function and fitted surfaces
 
-Function surfaces sample a vectorized function of x and y. The grid is evenly spaced in transformed x and y coordinates. Function inputs and returned z values use original data units. The z scale transforms the returned heights.
+Function surfaces sample a vectorized function of x and y. The grid is evenly spaced in transformed x and y coordinates. Function inputs and returned z values use original data units, and the z scale then transforms the returned heights.
 
 ```{r function, fig.alt="A sampled sine-cosine surface."}
 ggplot() + geom_function_3d(fun = function(x, y) sin(x) * cos(y), n = 10) +
@@ -46,7 +46,7 @@ ggplot() + stat_function_3d(fun = function(x, y) x^2 + y^2, n = 10) +
   xlim(-1, 1) + ylim(-1, 1) + coord_3d()
 ```
 
-Fitted surfaces model z using x and y. Fitting and prediction use transformed positions. The linear model's default formula is z as a function of x plus y. Confidence surfaces, when requested, describe pointwise uncertainty in the conditional mean.
+Fitted surfaces model z using x and y, with fitting and prediction in transformed positions. The linear model's default formula is z as a function of x plus y. Confidence surfaces, when requested, describe pointwise uncertainty in the conditional mean.
 
 ```{r smooth, fig.alt="A fitted linear surface for a grid with a deterministic curved deviation."}
 fit_data <- expand.grid(x = seq(-2, 2, length.out = 10),
@@ -95,7 +95,7 @@ and summaries of repeated observations.
 
 ## Parametric surfaces
 
-A parametric surface gives x, y and z as functions of two parameters $u$ and $v$, which reaches shapes that are not graphs of a function of x and y. `geom_parametric_3d()` takes a function returning a list of the three coordinates and samples it on an `n` grid; `closed` joins the edges of a parameter that wraps around, as both do for a torus.
+A parametric surface gives x, y and z as functions of two parameters $u$ and $v$, which can describe shapes that are not graphs of a function of x and y. `geom_parametric_3d()` takes a function returning a list of the three coordinates and samples it on an `n` grid; `closed` joins the edges of a parameter that wraps around, as both do for a torus.
 
 ```{r parametric, fig.alt="A blue torus sampled from its parametric formula."}
 torus <- function(u, v) list(x = (1 + 0.4 * cos(v)) * cos(u),
@@ -174,7 +174,7 @@ ggplot(field, aes(x, y, z = z, value = value)) +
   scale_fill_gradient(low = "#C9D9E6", high = "#2E6F9E") + coord_3d()
 ```
 
-`stat_slice_3d(slice = sdf_plane(...))` cuts along an oblique plane, and `geom_density_slice_3d()` slices the density of a point cloud estimated on the fly.
+`stat_slice_3d(slice = sdf_plane(...))` cuts along an oblique plane, and `geom_density_slice_3d()` slices a density that it estimates from a point cloud.
 
 [Slicing fields and point densities](field-slices.html) works through both operations, with grid checks, missing values and bandwidth comparisons.
 

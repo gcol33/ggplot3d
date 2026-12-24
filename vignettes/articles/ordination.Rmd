@@ -31,7 +31,7 @@ ggplot() + biplot_3d(fit, groups = groups, region = "ellipsoid",
                         loading_scale = 4, label_size = 4) + coord_3d()
 ```
 
-For `prcomp`, sites use `fit$x` and arrows use `fit$rotation`. `loading_scale` explicitly multiplies the arrow vectors for display. The chosen multiplier therefore belongs in a figure's methods or caption. `choices` selects the three axes.
+For `prcomp`, sites use `fit$x` and arrows use `fit$rotation`. `loading_scale` multiplies the arrow vectors for display, so report the chosen multiplier in the figure's methods or caption. `choices` selects the three axes.
 
 Site identifiers are the score matrix's row names, or sequential character identifiers when row names are absent. Group membership is joined by these identifiers. A named vector or a table with `id` and `group` columns can supply membership in any order.
 

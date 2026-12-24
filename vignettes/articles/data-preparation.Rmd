@@ -29,7 +29,7 @@ library(ggplot3d)
 
 ## Reading positions and joining attributes
 
-Each record needs the positions required by its layer. Column names are supplied through the aesthetic mapping. These four survey positions use metres on all three axes. Their identifiers connect them to a second table of station labels, stored in a different order.
+Each record needs the positions required by its layer; the aesthetic mapping supplies their column names. These four survey positions use metres on all three axes. Their identifiers connect them to a second table of station labels, stored in a different order.
 
 ```{r coordinate-file}
 positions <- data.frame(id = c("s1", "s2", "s3", "s4"),
@@ -51,7 +51,7 @@ stopifnot(nrow(stations) == nrow(measured))
 stations[order(stations$id), c("id", "station", "height")]
 ```
 
-The joined labels remain attached to the recorded positions. Equal distances use equal model lengths when all axes share units and the coordinate system uses a data aspect ratio.
+The plot draws each label at the position with the same identifier. Equal distances use equal model lengths when all axes share units and the coordinate system uses a data aspect ratio.
 
 ```{r stations, fig.alt="Four survey positions labelled A to D, with station B at height three metres and D at four metres."}
 ggplot(stations, aes(east, north, z = height)) +
@@ -79,7 +79,7 @@ stopifnot(!anyDuplicated(tracks[c("track", "time")]))
 tracks[c("track", "time", "height")]
 ```
 
-Map the trajectory identifier to group so the end of one track stays separate from the start of the next. Line type and colour identify the tracks, and points mark the actual observations along them.
+Map the trajectory identifier to group so the end of one track stays separate from the start of the next. Line type and colour identify the tracks, and points mark the observations along them.
 
 ```{r paths, fig.alt="Two separate four-point tracks, A rising and B descending, distinguished by line type and colour."}
 ggplot(tracks, aes(east, north, z = height, group = track)) +

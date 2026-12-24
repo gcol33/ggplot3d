@@ -17,9 +17,9 @@ has_stars <- requireNamespace("stars", quietly = TRUE)
 has_lidr <- requireNamespace("lidR", quietly = TRUE)
 ```
 
-A map has two coordinates, and a third axis can carry a value measured at each place: terrain height, a count per region, a time stamp. ggplot3d reads the usual spatial objects directly. [terra](https://rspatial.github.io/terra/) and [stars](https://r-spatial.github.io/stars/) rasters become height surfaces, [sf](https://r-spatial.github.io/sf/) simple features become markers, paths, flat polygons or prisms, and [lidR](https://r-lidar.github.io/lidRbook/) point clouds become data frames of points. All four packages are optional. Installation is covered in [Get started](ggplot3d.html). [Plotting angles and compositions](frames.html#a-globe) places longitude and latitude on a globe.
+A map has two coordinates, and a third axis can carry a value measured at each place: terrain height, a count per region, a time stamp. ggplot3d reads spatial objects directly. [terra](https://rspatial.github.io/terra/) and [stars](https://r-spatial.github.io/stars/) rasters become height surfaces, [sf](https://r-spatial.github.io/sf/) simple features become markers, paths, flat polygons or prisms, and [lidR](https://r-lidar.github.io/lidRbook/) point clouds become data frames of points. All four packages are optional. Installation is covered in [Get started](ggplot3d.html). [Plotting angles and compositions](frames.html#a-globe) places longitude and latitude on a globe.
 
-Planar drawing needs planar coordinates. Data in longitude and latitude are reprojected to the coordinate reference system (CRS) given by `coord_3d(crs = )`, which must be a projected one; data that are already projected are drawn in their own units.
+These layers draw in planar coordinates. Data in longitude and latitude are reprojected to the coordinate reference system (CRS) given by `coord_3d(crs = )`, which must be a projected one; data that are already projected are drawn in their own units.
 
 ```{r packages, message = FALSE}
 library(ggplot2)
@@ -60,7 +60,7 @@ and the computed values.
 
 ## Prism maps
 
-Simple features keep their attributes, so any column can be mapped. `geom_sf_3d()` lays polygons on the floor of the box; mapping `height` raises each one into a prism. The counties of North Carolina, with the number of births in 1974 as height:
+Simple features keep their attributes, so any column can be mapped. `geom_sf_3d()` lays polygons on the floor of the box; mapping `height` raises each one into a prism. The map below raises the counties of North Carolina by their number of births in 1974.
 
 ```{r prisms, eval=has_sf, fig.alt="North Carolina counties raised in proportion to births, with the tallest prisms around the cities."}
 nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
@@ -96,8 +96,8 @@ The computed `distance` gives the position along each line; with `geom = ggplot2
 
 An XYZ geometry stores height as its third coordinate. Build a three-dimensional
 line through one row of the volcano grid, preserving the measured elevation
-at each vertex. These are local coordinates in metres. The line and surface
-share those coordinates.
+at each vertex. The line and the surface share the same local coordinates
+in metres.
 
 ```{r xyz-features, eval=has_sf, fig.alt="A red XYZ simple-feature line following a measured cross-section on the volcano surface."}
 ridge <- subset(volcano_grid, y == 300)
@@ -118,7 +118,7 @@ See [geom_sf_3d()](../reference/geom_sf_3d.html) for geometry and height mapping
 
 ## Flows over a map
 
-`geom_arc_3d()` joins two places by a raised arc, as in flow maps. Each arc rises by `height` times its horizontal length, so long flows arch higher. Without z, arcs start on the floor of the box, where a map lies. The map below draws flows from Wake County, which holds Raleigh, to six other counties of North Carolina; the line width shows an illustrative volume for each flow, and the labels name the counties at both ends. `bg.colour` draws a white halo around each label, so the arcs that run under it leave the letters legible.
+`geom_arc_3d()` joins two places by a raised arc, as in flow maps. Each arc rises by `height` times its horizontal length, so long flows arch higher. Without z, arcs start on the floor of the box, where a map lies. The map below draws flows from Wake County, which holds Raleigh, to six other counties of North Carolina; the line width shows an illustrative volume for each flow, and the labels name the counties at both ends. `bg.colour` draws a white halo around each label, so the letters stay legible where an arc runs under the label.
 
 ```{r arcs, eval=has_sf, fig.alt="Red arcs rising from Wake County to six labelled counties over a flat map of North Carolina, wider arcs for larger flows."}
 nc_m <- sf::st_transform(nc, 32119)
@@ -144,7 +144,7 @@ ggplot() +
 
 ## Point clouds
 
-Airborne laser scanning records millions of points on ground and vegetation. lidR reads them as `LAS` objects; `fortify()` turns one into a data frame with `x`, `y`, `z`, `intensity`, `classification` and the other point attributes. A thinned sample of a mixed conifer stand, coloured by height:
+Airborne laser scanning records millions of points on ground and vegetation. lidR reads them as `LAS` objects; `fortify()` turns one into a data frame with `x`, `y`, `z`, `intensity`, `classification` and the other point attributes. The plot below shows a thinned sample of a mixed conifer stand, coloured by height.
 
 ```{r lidar, eval=has_lidr, fig.alt="A point cloud of a forest stand with tall tree crowns over a flat ground."}
 set.seed(8)
@@ -189,7 +189,7 @@ The track uses the same projected coordinates as the map, `nc_m`. A track record
 
 ## Scale bars and north arrows
 
-`annotation_scale_3d()` lays a scale bar in a coordinate plane, so it shortens with perspective like the data around it, and `annotation_north_3d()` points along the direction given as north. Both belong with projected coordinates in metres.
+`annotation_scale_3d()` lays a scale bar in a coordinate plane, so it shortens with perspective like the data around it, and `annotation_north_3d()` points along the direction given as north. Use both with projected coordinates in metres.
 
 ```{r scale-bar, fig.alt="The volcano surface in perspective with a 200 metre scale bar on the floor and a north arrow."}
 ggplot(volcano_grid, aes(x, y, z = z)) +

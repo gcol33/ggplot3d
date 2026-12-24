@@ -30,7 +30,7 @@ library(ggplot3d)
 
 ## The scene packet
 
-A packet holds columnar tables. `vertices` gives positions, `corners` lists the vertex of each face corner in order, `faces` says where each face starts in the corner table (`offset`) and how many corners it has (`count`), and `styles` holds the fill and outline colours that faces refer to by `style_id`. Indices start at 1. An empty packet shows every table with its columns.
+A packet contains columnar tables. `vertices` gives positions, `corners` lists the vertex of each face corner in order, `faces` says where each face starts in the corner table (`offset`) and how many corners it has (`count`), and `styles` contains the fill and outline colours that faces refer to by `style_id`. Indices start at 1. An empty packet shows every table with its columns.
 
 ```{r empty}
 new_scene_packet()

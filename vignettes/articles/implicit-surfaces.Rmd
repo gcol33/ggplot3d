@@ -53,8 +53,8 @@ ggplot() +
   cube(1.8) + coord_3d()
 ```
 
-The Clebsch diagonal cubic contains all 27 lines a smooth cubic surface can
-carry, each one real.
+A smooth cubic surface contains 27 lines; on the Clebsch diagonal cubic all
+of them are real.
 
 ```{r clebsch, fig.alt="The Clebsch diagonal cubic as an orange algebraic surface."}
 clebsch <- function(x, y, z) {
@@ -88,7 +88,7 @@ zero on its surface. `sdf_sphere()`, `sdf_box()`, `sdf_torus()`,
 `sdf_capsule()`, `sdf_plane()`, `sdf_gyroid()` and `sdf_metaballs()` build
 them, and `|`, `&`, `-`, `sdf_blend()`, `sdf_offset()`, `sdf_shell()` and
 `sdf_transform()` combine them. The result is still a function of x, y and
-z, so it goes straight into `geom_isofunction_3d()`, which extracts its zero
+z, so it can be passed to `geom_isofunction_3d()`, which extracts its zero
 set by default and takes the normals from its exact gradient.
 
 ```{r csg, fig.alt="A rounded solid with three intersecting cylindrical passages through it."}

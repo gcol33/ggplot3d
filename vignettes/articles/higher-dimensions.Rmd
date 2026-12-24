@@ -76,7 +76,7 @@ ggplot(simplex, aes(x, y, z = z, w = w)) +
   coord_3d()
 ```
 
-At w = 0 the hyperplane holds the four vertices with w = 0, and the section is the simplex's base tetrahedron. Above it the hyperplane cuts four of the five cells, and their sections close up into a smaller tetrahedron whose edges shrink by the factor 1 − w. At w = 1 only the fifth vertex is left: the section shrinks to a point as the hyperplane leaves the solid, as a sphere passing through a plane leaves a shrinking circle.
+At w = 0 the hyperplane contains the four vertices with w = 0, and the section is the simplex's base tetrahedron. Above it the hyperplane cuts four of the five cells, and their sections close up into a smaller tetrahedron whose edges shrink by the factor 1 − w. At w = 1 only the fifth vertex is left: the section shrinks to a point as the hyperplane leaves the solid, as a sphere passing through a plane leaves a shrinking circle.
 
 ## Regular tilings
 

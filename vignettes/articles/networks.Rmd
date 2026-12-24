@@ -14,7 +14,7 @@ docs_setup(legend = "right")
 has_igraph <- requireNamespace("igraph", quietly = TRUE)
 ```
 
-A network drawn in three dimensions has room to separate nodes that a flat layout would pile together, and a third axis can carry a layer or a level of a hierarchy. This article draws an igraph network from a 3D layout, a multilayer network on stacked planes, and a dendrogram standing upright on the edge of a heat map. Installation is covered in [Get started](ggplot3d.html); the network examples need [igraph](https://r.igraph.org/). [Drawing molecular structures](molecules.html) uses the same edge layers for bonds between atoms.
+A network drawn in three dimensions can separate nodes that overlap in a flat layout, and the third axis can represent a layer or a level of a hierarchy. This article draws an igraph network from a 3D layout, a multilayer network on stacked planes, and a dendrogram standing upright on the edge of a heat map. Installation is covered in [Get started](ggplot3d.html); the network examples need [igraph](https://r.igraph.org/). [Drawing molecular structures](molecules.html) uses the same edge layers for bonds between atoms.
 
 1. **Pass** an igraph object to `ggplot()` with a three-dimensional layout.
 
@@ -79,7 +79,7 @@ ggplot(edges, aes(from = from, to = to, layer = layer, layer_end = layer_end)) +
 
 ## Dendrograms beside a heat map
 
-A clustered heat map orders its rows by a hierarchical clustering. `stat_dendrogram_3d()` draws the tree from an `hclust` result on a plane of the panel box, so it can stand upright along the edge of a flat `geom_tile()` heat map. The cars below are clustered on five standardised measurements and ordered as the tree leaves them, and labelled by abbreviated model names.
+A clustered heat map orders its rows by a hierarchical clustering. `stat_dendrogram_3d()` draws the tree from an `hclust` result on a plane of the panel box, so it can stand upright along the edge of a flat `geom_tile()` heat map. The cars below are clustered on five standardised measurements, placed in the order of the tree's leaves and labelled by abbreviated model names.
 
 ```{r dendrogram-data}
 m <- as.matrix(scale(mtcars[1:12, c("mpg", "hp", "wt", "qsec", "disp")]))

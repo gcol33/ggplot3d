@@ -96,6 +96,7 @@ test_that("viewer selects a facet and validates its arguments", {
   expect_error(view_3d(p, link = NA), "link")
   expect_error(view_3d(p, tooltip = "yes"), "tooltip")
   expect_error(view_3d(p, selection = "some"), "should be one of")
+  skip_if_not_installed("crosstalk")
   expect_error(view_3d(p, data = mtcars), "SharedData")
 })
 

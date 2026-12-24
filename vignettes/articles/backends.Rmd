@@ -46,7 +46,7 @@ vector_plot <- p + coord_3d(backend = backend_3d("vector"))
 vector_plot
 ```
 
-The backend describes scene rendering; the file extension selects the output device. A vector scene saved to PNG is rasterized by that device. Save to PDF or SVG to retain vector geometry.
+The backend sets how the scene is rendered; the file extension selects the output device. A vector scene saved to PNG is rasterized by that device. Save to PDF or SVG to retain vector geometry.
 
 ```{r vector-save}
 path <- tempfile(fileext = ".pdf")

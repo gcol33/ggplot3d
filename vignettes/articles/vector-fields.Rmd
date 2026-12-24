@@ -50,8 +50,8 @@ head(field, 3)
 
 Each arrow starts at its mapped position and follows its three components.
 The length multiplier controls how much of the field is covered by one
-arrow. Draw a subset of the grid to leave room between arrows; the full
-grid will supply the streamline integration.
+arrow. Draw a subset of the grid to leave room between arrows; the
+streamlines below are integrated on the full grid.
 
 ```{r quiver, fig.alt="Solid-headed arrows rotating around z and pointing slightly upward, coloured by vector magnitude."}
 arrows <- subset(field, x %in% c(-1, 0, 1) & y %in% c(-1, 0, 1) & z != 0)

@@ -72,7 +72,7 @@ fuel + stat_summary_3d(fun.data = mean_se, colour = "#2E6F9E",
                        linewidth = 0.9) + coord_3d()
 ```
 
-The cells hold between one and twelve cars, and no car combines eight cylinders with four gears. A cell with a single observation has no standard error, so its mean is drawn as a point without bounds: the four-cylinder, three-gear cell and the six-cylinder, five-gear cell are single cars.
+The cells contain between one and twelve cars, and no car combines eight cylinders with four gears. A cell with a single observation has no standard error, so its mean is drawn as a point without bounds: the four-cylinder, three-gear cell and the six-cylinder, five-gear cell are single cars.
 
 One standard error describes precision of the sample mean. To display the spread of observations, supply a summary such as the median with the first and third quartiles. The function returns columns named y, ymin and ymax, which the stat translates to the selected axis.
 
@@ -97,7 +97,7 @@ fuel + geom_boxplot_3d(width = 0.35, depth = 0.35, fill = "#2E6F9E") +
 
 ### Preparing a summary table
 
-A precomputed table makes the bounds available for checking and reuse. The following table contains one row per combination of cylinders and gears, with the number of cars, the mean and the one-standard-error bounds in miles per gallon. The single-car cells have missing bounds. Its named columns feed directly into the point-range layer.
+A precomputed table makes the bounds available for checking and reuse. The following table contains one row per combination of cylinders and gears, with the number of cars, the mean and the one-standard-error bounds in miles per gallon. The single-car cells have missing bounds. The point-range layer below maps the table's columns to z, zmin and zmax.
 
 ```{r summary-table}
 cells <- split(cars, list(cars$cylinders, cars$gears), drop = TRUE)

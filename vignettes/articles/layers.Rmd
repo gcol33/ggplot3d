@@ -22,7 +22,7 @@ library(ggplot3d)
 
 ## Points, paths, segments and text
 
-Each row below contains a position and a label. Points draw one mark per row. Paths connect rows in their input order within each group.
+Each row below contains a position and a label. Points draw one mark per row, and paths connect rows in their input order within each group.
 
 ```{r points, fig.alt="Three blue points in three dimensions."}
 d <- data.frame(x = c(0, 1, 2), y = c(0, 2, 1), z = c(1, 3, 2),
@@ -35,7 +35,7 @@ p + geom_point_3d(size = 3, colour = "#2E6F9E") + coord_3d()
 p + geom_path_3d(linewidth = 0.8, colour = "#2E6F9E") + coord_3d()
 ```
 
-Segments use a start and an endpoint from each row. Text places labels at the mapped positions. A dropline joins each position to the selected face of the data box.
+Segments use a start and an endpoint from each row, and text places labels at the mapped positions. A dropline joins each position to the selected face of the data box.
 
 ```{r segments, fig.alt="Three blue segments dropping to z equal to zero."}
 p + geom_segment_3d(aes(xend = x, yend = y, zend = 0),
@@ -125,7 +125,7 @@ s + stat_surface_3d(aes(fill = after_stat(z_mean))) +
   scale_fill_gradient(low = "#DCEAF3", high = "#2E6F9E") + coord_3d()
 ```
 
-Contours trace equal heights. Filled contours draw bands between height thresholds. The plane argument chooses the surface, the floor, or a fixed height in original units.
+Contours trace equal heights, and filled contours draw bands between height thresholds. The plane argument chooses the surface, the floor, or a fixed height in original units.
 
 ```{r contours, fig.alt="Height contours on a curved surface."}
 s + geom_contour_3d(bins = 4, linewidth = 0.8) + coord_3d()
@@ -139,7 +139,7 @@ s + geom_contour_filled_3d(bins = 4, plane = "floor") +
 
 ## Images and textures
 
-An image draped over a surface carries detail that would otherwise need a mesh as fine as the image. `texture` takes a `texture_3d()` image, or anything it reads (a colour matrix, a numeric array from `png::readPNG()`, a PNG file). Each face shows the image at its texture coordinates, which default to the x and y positions spread over the image; `extent` places the image in data units instead, and faces outside it keep their fill.
+An image draped over a surface shows detail that would otherwise need a mesh as fine as the image. `texture` takes a `texture_3d()` image, or anything it reads (a colour matrix, a numeric array from `png::readPNG()`, a PNG file). Each face shows the image at its texture coordinates, which default to the x and y positions spread over the image; `extent` places the image in data units instead, and faces outside it keep their fill.
 
 ```{r drape, raster3d = TRUE, fig.alt="The volcano height map draped with a checkerboard image whose squares bend over the slopes."}
 volcano_grid <- expand.grid(x = seq_len(nrow(volcano)), y = seq_len(ncol(volcano)))
@@ -189,7 +189,7 @@ ggplot(faithful, aes(eruptions, waiting)) +
   geom_hex_3d(aes(fill = after_stat(count)), bins = 12) + coord_3d()
 ```
 
-Extrusion extends an ordered x/y polygon between two heights. The z value gives its endpoint. The `base` argument supplies the starting height; a mapped zmin overrides it. Caps close the top and bottom.
+Extrusion extends an ordered x/y polygon between two heights. The z value gives its endpoint and the `base` argument supplies the starting height; a mapped zmin overrides `base`. Caps close the top and bottom.
 
 ```{r extrusion, fig.alt="A blue rectangular polygon extruded to a height of two."}
 ring <- data.frame(x = c(0, 2, 2, 0), y = c(0, 0, 1, 1), z = 2)
@@ -409,7 +409,7 @@ ggplot(cloud, aes(x, y, z = z)) +
 
 [Writing a geometry extension](extending.html) shows how to register and draw a new geometry.
 
-The layer adapter equips a registered ggplot2 geom with three-dimensional scene emission. Extension authors register an emitter to describe how another geom produces geometry. The registration help page describes the callback arguments.
+The layer adapter lets a registered ggplot2 geom emit three-dimensional scene geometry. Extension authors register an emitter to describe how another geom produces geometry. The registration help page describes the callback arguments.
 
 ```{r adapter, fig.alt="Three points drawn by an adapted ggplot2 point layer."}
 p + layer_3d(geom_point(size = 3)) + coord_3d()

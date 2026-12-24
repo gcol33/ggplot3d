@@ -304,7 +304,7 @@ Write the velocity as $u=(\psi_y,-\psi_x)$ and the magnetic field, measured in v
 
 $$\omega=-\Delta\psi,\qquad j=-\Delta a.$$
 
-With the bracket $[f,g]=f_y g_x-f_x g_y$, we have $[\psi,g]=u\cdot\nabla g$. The equations, with kinematic viscosity $\nu$ and magnetic diffusivity $\eta$, are
+The bracket $[f,g]=f_y g_x-f_x g_y$ satisfies $[\psi,g]=u\cdot\nabla g$. The equations, with kinematic viscosity $\nu$ and magnetic diffusivity $\eta$, are
 
 $$
 \begin{aligned}

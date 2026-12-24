@@ -32,7 +32,7 @@ ggplot(d, aes(x, y, z = z, tensor = tensor, fill = shape)) +
   coord_3d(aspect = "data") + theme(legend.position = "bottom")
 ```
 
-Kindlmann's superquadric construction uses the relative linear and planar anisotropy of each tensor to choose its surface shape. `gamma` controls edge sharpness. `glyph = "ellipsoid"` uses a sphere stretched along the tensor eigenvectors. `gamma = 0` produces the same surface shape for a superquadric.
+Kindlmann's superquadric construction uses the relative linear and planar anisotropy of each tensor to choose its surface shape. `gamma` controls edge sharpness. `glyph = "ellipsoid"` uses a sphere stretched along the tensor eigenvectors, and a superquadric with `gamma = 0` has the same surface shape.
 
 The three semi-axis lengths equal `scale` times the eigenvalues, in scale-transformed position units. A covariance ellipsoid uses the square roots of covariance eigenvalues; `geom_ellipsoid_3d(aes(sigma = covariance))` draws that geometry directly. `stat_ellipsoid_3d()` estimates covariance regions from groups of observations.
 

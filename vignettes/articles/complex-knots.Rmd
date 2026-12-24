@@ -13,7 +13,7 @@ source("../setup.R")
 docs_setup()
 ```
 
-A complex function of a complex variable maps a plane to a plane, which needs four real dimensions to graph. Colour can carry two of them, and a surface over the plane or the sphere carries the rest. Knots and immersed surfaces are curves and surfaces whose shape in space is the subject. This article draws each with a dedicated stat. Installation is covered in [Get started](ggplot3d.html), and [Building surfaces and solids](surfaces-solids.html) covers parametric surfaces in general.
+A complex function of a complex variable maps a plane to a plane, which needs four real dimensions to graph. Colour can show two of them, and a surface over the plane or the sphere shows the rest. Knots and immersed surfaces are curves and surfaces whose shape in space is the subject. This article draws each with a dedicated stat. Installation is covered in [Get started](ggplot3d.html), and [Building surfaces and solids](surfaces-solids.html) covers parametric surfaces in general.
 
 ```{r packages, message = FALSE}
 library(ggplot2)

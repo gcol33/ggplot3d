@@ -43,7 +43,7 @@ An occlusion graph records drawing dependencies. Each node represents a piece of
 
 Some configurations create a cycle: A covers part of B, B covers part of C, and C covers part of A. Intersections can also require a change of drawing order within a face. Splitting the affected geometry supplies smaller pieces that can be ordered. Geometry whose overlap relationships already admit an order can stay intact.
 
-The vector renderer uses this ordering and localized splitting to draw the scene. This belongs to the family of visibility methods discussed by Snyder and Lengyel [1998](https://doi.org/10.1145/280814.280878). Their paper studies visibility ordering and compositing for image layers. It provides background for thinking about occlusion dependencies.
+The vector renderer uses this ordering and localized splitting to draw the scene. This belongs to the family of visibility methods discussed by Snyder and Lengyel [1998](https://doi.org/10.1145/280814.280878). Their paper studies visibility ordering and compositing for image layers and gives background on occlusion dependencies.
 
 ## Splitting geometry
 
@@ -88,7 +88,7 @@ ggplot() +
 
 An opacity below one lets farther geometry contribute to the image. The order of contributions affects the resulting colour. Exact geometric ordering describes the represented shapes; finite raster sampling and device antialiasing also affect boundary pixels.
 
-The layer adapter accepts `occlusion = "overlay"` for geometry intended to be drawn above the depth-tested scene. Use that setting for annotations whose role requires them to remain visible.
+The layer adapter accepts `occlusion = "overlay"` for geometry intended to be drawn above the depth-tested scene. Use that setting for annotations that must remain visible.
 
 ## References
 

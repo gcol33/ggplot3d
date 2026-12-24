@@ -15,7 +15,7 @@ has_png <- requireNamespace("png", quietly = TRUE)
 has_lidr <- requireNamespace("lidR", quietly = TRUE)
 ```
 
-A 3D scan arrives as a file: a textured mesh from a phone or tablet LiDAR app, a coloured point cloud from photogrammetry, or a LAS file from an airborne survey. This article reads each kind, draws it, and ends with a surface rebuilt from scanned points. Installation is covered in [Get started](ggplot3d.html); the textured mesh needs [png](https://cran.r-project.org/package=png) (JPEG textures need [jpeg](https://cran.r-project.org/package=jpeg)), and the airborne example uses the sample data of [lidR](https://cran.r-project.org/package=lidR).
+A 3D scan is saved as a file: a textured mesh from a phone or tablet LiDAR app, a coloured point cloud from photogrammetry, or a LAS file from an airborne survey. This article reads each kind, draws it, and ends with a surface rebuilt from scanned points. Installation is covered in [Get started](ggplot3d.html); the textured mesh needs [png](https://cran.r-project.org/package=png) (JPEG textures need [jpeg](https://cran.r-project.org/package=jpeg)), and the airborne example uses the sample data of [lidR](https://cran.r-project.org/package=lidR).
 
 1. Read a textured mesh with `read_mesh_3d()`.
 
@@ -61,7 +61,7 @@ writeLines(c("mtllib stone.mtl",
 
 </details>
 
-`read_mesh_3d()` returns the corner table: one row per face corner, with the positions, the texture coordinates `.texture_u` and `.texture_v`, and the material name from `usemtl`. The texture image travels with it as the attribute `"texture"`.
+`read_mesh_3d()` returns the corner table: one row per face corner, with the positions, the texture coordinates `.texture_u` and `.texture_v`, and the material name from `usemtl`. The texture image is stored in the attribute `"texture"`.
 
 ```{r read-scan, eval = has_png}
 stone <- read_mesh_3d(file.path(dir, "stone.obj"))
@@ -69,7 +69,7 @@ head(stone[c(".face", ".corner", "x", "y", "z", ".texture_u", ".texture_v", "mat
 attr(stone, "texture")
 ```
 
-Given as the layer's data, the mesh drapes its own texture. `coord_3d(up = "y")` stands the stone upright, since the file's vertical axis is y.
+Given as the layer's data, the mesh is drawn with its own texture. `coord_3d(up = "y")` stands the stone upright, since the file's vertical axis is y.
 
 ```{r draw-scan, eval = has_png, fig.alt = "A rounded stone with a bumpy surface, textured with brown horizontal bands from the scan image."}
 ggplot() +
@@ -112,7 +112,7 @@ ggplot(points, aes(x, y, z = z, colour = I(colour))) +
   coord_3d(up = "y")
 ```
 
-Files from 3D Gaussian splatting tools are PLY point clouds too; their parameters (`f_dc_0`, `opacity`, `scale_0`, `rot_0` and the rest) arrive as columns by name.
+Files from 3D Gaussian splatting tools are PLY point clouds too; their parameters (`f_dc_0`, `opacity`, `scale_0`, `rot_0` and the rest) are read as columns under those names.
 
 ## Drawing points as splats
 
@@ -124,7 +124,7 @@ ggplot(points, aes(x, y, z = z, colour = I(colour))) +
   coord_3d(up = "y")
 ```
 
-A 3D Gaussian splatting capture stores logarithmic scales, quaternion rotations, logit opacity and spherical-harmonic colour coefficients. The layer activates these columns automatically. Here six anisotropic Gaussians carry degree-zero colour coefficients, which give the same colour from every direction.
+A 3D Gaussian splatting capture stores logarithmic scales, quaternion rotations, logit opacity and spherical-harmonic colour coefficients. The layer activates these columns automatically. Here six anisotropic Gaussians have degree-zero colour coefficients, which give the same colour from every direction.
 
 ```{r gaussian-capture, fig.alt = "Six overlapping anisotropic Gaussians in blue, green and orange."}
 capture <- data.frame(x = c(-0.6, 0, 0.6, -0.6, 0, 0.6),

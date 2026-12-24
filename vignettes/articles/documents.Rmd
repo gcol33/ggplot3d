@@ -71,7 +71,7 @@ p
 ## Dense surfaces on a web page
 
 An SVG figure stores each face of a surface as its own path, so a finely
-meshed surface can weigh several megabytes in an HTML page. The chunk option
+meshed surface can take up several megabytes in an HTML page. The chunk option
 `raster3d` draws the data of such a plot into one embedded image with
 `backend_3d("hybrid", rasterise = "all")`, described in
 [Choosing rendering and image formats](backends.html); axes, panes, grid lines and text stay
@@ -138,7 +138,7 @@ Its composition below contains a 3D view and a 2D view of the same cars.
 Each panel gets a fixed aspect ratio and the rows get heights in the same
 ratio, so the box and the 2D panel come out equally wide; `align = "v"`
 lines up their left edges. These arrangements are static figures; use a
-faceted ggplot with the viewer for a live multi-panel document.
+faceted ggplot with the viewer for an interactive multi-panel document.
 
 ```{r cowplot, fig.height=8, fig.alt="A 3D motor-car plot above a 2D scatterplot of weight and fuel economy."}
 flat <- ggplot(mtcars, aes(wt, mpg)) +

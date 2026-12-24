@@ -53,7 +53,7 @@ horizontal <- p + geom_slice_3d(zslice = 0) + colours +
 horizontal
 ```
 
-The stat returns triangle corners with a slice label and a face value. Inspecting these columns shows which section was drawn and the range represented by its fill. Several corners belong to each face, so a row count measures geometry in this table.
+The stat returns triangle corners with a slice label and a face value. Inspecting these columns shows which section was drawn and the range represented by its fill. Several corners belong to each face, so this table has more rows than faces.
 
 ```{r slice-values}
 section <- layer_data(horizontal)
@@ -132,7 +132,7 @@ density <- points + geom_density_slice_3d(zslice = 0, h = 0.25, n = 16) +
 density
 ```
 
-The computed density is density per three-dimensional volume, evaluated on the plane. It retains the smoothing contribution of observations away from that plane. It is suitable for locating concentrations through a cloud.
+The computed density is density per three-dimensional volume, evaluated on the plane. It retains the smoothing contribution of observations away from that plane, and is suitable for locating concentrations through a cloud.
 
 ```{r density-values}
 range(layer_data(density)$density)

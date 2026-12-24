@@ -58,7 +58,7 @@ select that key. Shift-click or control-click adds and removes keys; clicking
 empty space clears the selection. Unselected geometry dims while a selection
 exists.
 
-Rows sharing a key highlight together across layers. In the absence of a
+Rows sharing a key highlight together across layers. Without a
 key mapping, each row in each layer receives its own key. The default tooltip
 lists mapped values. Use `tooltip = FALSE` to disable those default tooltips;
 an explicit tooltip mapping still supplies its text.
@@ -137,7 +137,8 @@ view_3d(panels, panel = 1, link = "cars-cameras", width = 624, height = 432)
 ```
 
 The second viewer uses the same link name. Orbit, zoom and reset changes
-travel between the two, with angle changes added and zoom factors multiplied.
+in one viewer are applied to the other, with angle changes added and zoom
+factors multiplied.
 
 ```{r linked-panel, fig.alt="Manual cars in a selected facet sharing camera changes with the automatic-car viewer above.", message = FALSE}
 other <- panels + coord_3d(azimuth = 30)

@@ -86,7 +86,7 @@ list.files(out)
 
 Model coordinates follow the aspect-scaled panel box. Its longest side is
 `size` file units long; expanded scale limits also contribute to that box.
-PLY and STL use positive z as the vertical axis. OBJ uses positive y.
+PLY and STL use positive z as the vertical axis; OBJ uses positive y.
 The format's units are interpreted by the importing application.
 
 Paths become closed tubes with their drawn width as diameter, and markers
@@ -124,7 +124,7 @@ turn$frame_count
 For changing data, a time column selects the rows drawn in each frame.
 Scales train on all frames, and visibility tracks select the frame's geometry
 in the file. Here the horsepower coordinate increases by twenty in the
-second frame. These changed coordinates are an illustration of animation.
+second frame. The shift is invented for this example.
 
 ```{r animated-data}
 states <- rbind(transform(cars, step = 1),
@@ -249,6 +249,7 @@ The PRC setting requests embedded 3D content in PDF. Compile with
 ocgx2. A PDF reader with PRC support supplies the interactive view.
 For a static PDF or ordinary SVG through an R graphics device, use
 [Choosing rendering and image formats](backends.html).
+
 ## 3D printing
 
 `print_spec_3d()` maps the panel box into a physical bounding box in millimetres,

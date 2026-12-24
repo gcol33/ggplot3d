@@ -147,7 +147,7 @@ Passing `path = over_the_top` to `animate_3d()` renders it like the tour above.
 
 ### Tweening observations between states
 
-The time argument names a column that holds the states. Layers without that column appear in every frame. The following example takes three cars from the built-in data and constructs a hypothetical second state with 10% lower weight and two more miles per gallon. Each car keeps its model name as its group, which pairs it with itself even though the second state's rows are in reverse order.
+The time argument names a column that contains the states. Layers without that column appear in every frame. The following example takes three cars from the built-in data and constructs a hypothetical second state with 10% lower weight and two more miles per gallon. Each car keeps its model name as its group, which pairs it with itself even though the second state's rows are in reverse order.
 
 ```{r point-states}
 observed <- mtcars[c(1, 3, 8), c("wt", "hp", "mpg")]
@@ -194,7 +194,7 @@ docs_animation("motion-trails")
 
 ### Morphing a surface
 
-A surface with the same grid in every state interpolates its heights and fill. The three states below hold the same sampled wave with signs $+1$, $-1$ and $+1$, so the movie returns to its first frame and loops without a jump. Halfway between two states every height averages to zero and the surface is flat.
+A surface with the same grid in every state interpolates its heights and fill. The three states below contain the same sampled wave with signs $+1$, $-1$ and $+1$, so the movie returns to its first frame and loops without a jump. Halfway between two states every height averages to zero and the surface is flat.
 
 ```{r surface-states}
 waves <- expand.grid(x = seq(-1, 1, length.out = 10),

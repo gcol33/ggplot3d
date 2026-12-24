@@ -13,7 +13,7 @@ source("../setup.R")
 docs_setup(fig.asp = NULL)
 ```
 
-A three-dimensional panel often needs two-dimensional companions: ordinary ggplot2 layers drawn inside it, flat projections of the data on the floor and walls of the box, or a contour map and a profile next to it. This article shows each of these, then arranges 3D panels with 2D panels using a second package. Installation is covered in [Get started](ggplot3d.html). The composition sections also use [patchwork](https://patchwork.data-imaginist.com), the package that arranges several ggplot2 plots on one page.
+A three-dimensional panel can be combined with two-dimensional graphics in three ways: as ordinary ggplot2 layers drawn inside it, as flat projections of the data on the floor and walls of the box, or as a contour map and a profile next to it. This article shows each of these, then arranges 3D panels with 2D panels using a second package. Installation is covered in [Get started](ggplot3d.html). The composition sections also use [patchwork](https://patchwork.data-imaginist.com), the package that arranges several ggplot2 plots on one page.
 
 ```{r packages, message=FALSE}
 library(ggplot2)
@@ -89,7 +89,7 @@ k + annotation_plot_3d(side, plane = "xz", at = Inf) +
   coord_3d()
 ```
 
-The vector route places the panel's marks in the wall plane, where they are foreshortened with the box and covered by geometry in front. Text faces the viewer and draws over the scene. The panel background and grid travel with the panel; its outer axes, title and legend stay outside the embedded panel.
+The vector route places the panel's marks in the wall plane, where they are foreshortened with the box and covered by geometry in front. Text faces the viewer and draws over the scene. The panel background and grid are placed in the wall plane as well; the 2D plot's outer axes, title and legend stay outside the embedded panel.
 
 The two letters of the plane name select the directions of the 2D plot's x and y axes. The remaining coordinate is fixed by the placement argument. A four-value extent can position the plot independently of its original ranges.
 
@@ -181,7 +181,7 @@ s + geom_contour_filled_3d(plane = "floor", bins = 6) +
 
 The bands are computed in the same z units as the surface, so the darkest band on the floor sits under the peak and the lightest under the hollow.
 
-A density surface can stand over the observations it was estimated from. `faithful` records the duration and the waiting time of 272 eruptions of the Old Faithful geyser. `stat_density_2d_3d()` draws the estimated density, and the eruptions are drawn on the floor with `z = -Inf`. The surface is half transparent and the camera is raised, so the points under the two peaks show through. The z title is set with `labs()` because the density layer computes z and has no z mapping to name it.
+A density surface can be drawn above the observations it was estimated from. `faithful` records the duration and the waiting time of 272 eruptions of the Old Faithful geyser. `stat_density_2d_3d()` draws the estimated density, and the eruptions are drawn on the floor with `z = -Inf`. The surface is half transparent and the camera is raised, so the points under the two peaks show through. The z title is set with `labs()` because the density layer computes z and has no z mapping to name it.
 
 ```{r density-floor, fig.alt="A half-transparent grey density surface with two peaks over the faithful data, with the 272 eruptions drawn as black points on the floor below the peaks."}
 ggplot(faithful, aes(eruptions, waiting)) +
