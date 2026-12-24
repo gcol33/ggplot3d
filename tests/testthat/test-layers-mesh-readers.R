@@ -53,6 +53,23 @@ test_that("PLY colours stored as unsigned bytes keep their 0 to 255 range when a
   expect_equal(read_mesh_3d(path)$vertex_colour, c("#FF0000", "#00FF00", "#0000FF"))
 })
 
+test_that("PLY channels span their declared type and are judged by value without one", {
+  element <- function(types = NULL, value = 1) {
+    d <- list(red = c(value, 0), green = c(0, value), blue = c(0, 0))
+    if (!is.null(types)) attr(d, "types") <- stats::setNames(rep_len(types, 3L), names(d))
+    d
+  }
+  unit <- c("#FF0000", "#00FF00")
+  dark <- c("#010000", "#000100")
+  expect_equal(ply_colour_3d(element()), unit)
+  expect_equal(ply_colour_3d(element("float")), unit)
+  expect_equal(ply_colour_3d(element(c("uchar", "float", "uchar"))), unit)
+  expect_equal(ply_colour_3d(element("uchar")), dark)
+  expect_equal(ply_colour_3d(element(c("uchar", "uint8", "uchar"))), dark)
+  expect_equal(ply_colour_3d(element("ushort", 257)), dark)
+  expect_equal(ply_colour_3d(element("uint16", 65535)), unit)
+})
+
 test_that("meshes without vertices or faces are refused by name", {
   v <- data.frame(x = c(0, 1, 0), y = c(0, 0, 1), z = 0)
   expect_error(mesh_3d(v, matrix(integer(), 0L, 3L)), "at least one face")

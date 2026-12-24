@@ -413,13 +413,15 @@ ply_vertices_3d <- function(vertex) {
 }
 
 # Colours of a PLY element. Channels stored as 8- or 16-bit unsigned integers
-# span the range of their type; other types are judged by their values.
+# span the range of their type; other, mixed or undeclared types are judged by
+# their values.
+ply_channel_range_3d <- c(uchar = 255, uint8 = 255, ushort = 65535, uint16 = 65535)
+
 ply_colour_3d <- function(d) {
   channels <- c("red", "green", "blue")
   if (!all(channels %in% names(d))) return(NULL)
-  types <- attr(d, "types")[channels]
-  max <- if (all(types %in% c("uchar", "uint8"))) 255 else if (all(types %in% c("ushort", "uint16"))) 65535
-  channel_colours_3d(d$red, d$green, d$blue, d$alpha, max = max)
+  range <- unique(unname(ply_channel_range_3d[as.character(attr(d, "types")[channels])]))
+  channel_colours_3d(d$red, d$green, d$blue, d$alpha, max = if (length(range) == 1L && !is.na(range)) range)
 }
 
 read_ply_3d <- function(path) {
