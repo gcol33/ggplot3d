@@ -21,7 +21,9 @@ without faces are read by \code{\link[=read_points_3d]{read_points_3d()}}.
 }
 \details{
 \itemize{
-\item OBJ (ASCII): \code{v} vertices (with optional red, green and blue vertex colours), \code{vt}
+\item OBJ (ASCII): \code{v} vertices (with optional red, green and blue vertex
+colours from 0 to 1, as applications write them; a file with a colour
+value above 1 is read as 0 to 255), \code{vt}
 texture coordinates and \code{f} faces of any size, with \code{v/vt/vn}
 references, negative (relative) indices and \verb{\\} line continuation;
 \code{o} and \code{g} names become the face attribute \code{group}, \code{usemtl} names the
@@ -31,7 +33,7 @@ attribute \code{face_colour} (from \code{Kd} and \code{d}) and the texture image
 \item STL (ASCII or binary): every facet is a triangle; vertices with exactly
 equal coordinates are welded. A file whose size is 84 bytes plus 50 bytes
 per triangle counted in its header is read as binary, whatever its first
-bytes say.
+bytes say. The names of ASCII solids are not read and may hold any text.
 \item PLY (ASCII, binary little- or big-endian): header-driven elements and
 properties of every scalar type; \code{vertex} x, y, z and \code{face}
 \code{vertex_indices} (or \code{vertex_index}). Vertex \code{red}, \code{green}, \code{blue} (and

@@ -66,3 +66,46 @@ test_that("meshes without vertices or faces are refused by name", {
     "element face 0", "property list uchar int vertex_indices", "end_header"), ply)
   expect_error(read_mesh_3d(ply), "at least one vertex")
 })
+
+test_that("ASCII STL solid names may hold keywords, with or without line breaks", {
+  facet <- function(z) c("facet normal 0 0 1", "outer loop", paste("vertex 0 0", z), paste("vertex 1 0", z),
+    paste("vertex 0 1", z), "endloop", "endfacet")
+  path <- tempfile(fileext = ".stl")
+  plain <- c("solid part", facet(0), facet(1), "endsolid part")
+  writeLines(plain, path)
+  expected <- read_mesh_3d(path)
+  expect_equal(nrow(expected), 6L)
+  for (name in c("vertex", "a vertex of facet 1 2 3", "solid", "endsolid", "outer loop vertex", "the maker's vertex")) {
+    writeLines(c(paste("solid", name), facet(0), facet(1), paste("endsolid", name)), path)
+    expect_identical(read_mesh_3d(path), expected, info = name)
+  }
+  writeLines(paste(plain, collapse = " "), path)
+  expect_identical(read_mesh_3d(path), expected)
+  writeLines(paste(c("solid vertex 1", facet(0), "endsolid vertex 1", "solid vertex 2", facet(1), "endsolid vertex 2"),
+    collapse = " "), path)
+  expect_identical(read_mesh_3d(path), expected)
+  writeLines(c("  solid vertex", paste0("\t", facet(0)), facet(1), "endsolid"), path)
+  expect_identical(read_mesh_3d(path), expected)
+})
+
+test_that("ASCII STL loops that are not triangles are refused", {
+  path <- tempfile(fileext = ".stl")
+  quad <- c("facet normal 0 0 1", "outer loop", "vertex 0 0 0", "vertex 1 0 0", "vertex 1 1 0", "vertex 0 1 0",
+    "endloop", "endfacet")
+  writeLines(c("solid quads", quad, quad, quad, "endsolid quads"), path)
+  expect_error(read_mesh_3d(path), "whole triangles")
+  writeLines(c("solid none", "endsolid none"), path)
+  expect_error(read_mesh_3d(path), "whole triangles")
+  writeLines(character(), path)
+  expect_error(read_mesh_3d(path), "whole triangles")
+})
+
+test_that("OBJ vertex colours are fractions unless a value exceeds one", {
+  path <- tempfile(fileext = ".obj")
+  writeLines(c("v 0 0 0 1 0 0", "v 1 0 0 0 1 0", "v 0 1 0 0 0 1", "f 1 2 3"), path)
+  expect_equal(read_mesh_3d(path)$vertex_colour, c("#FF0000", "#00FF00", "#0000FF"))
+  writeLines(c("v 0 0 0 0.5 0 0", "v 1 0 0 0 0.25 0", "v 0 1 0 0 0 1.0", "f 1 2 3"), path)
+  expect_equal(read_mesh_3d(path)$vertex_colour, grDevices::rgb(c(0.5, 0, 0), c(0, 0.25, 0), c(0, 0, 1)))
+  writeLines(c("v 0 0 0 255 0 0", "v 1 0 0 0 128 0", "v 0 1 0 0 0 1", "f 1 2 3"), path)
+  expect_equal(read_mesh_3d(path)$vertex_colour, c("#FF0000", "#008000", "#000001"))
+})

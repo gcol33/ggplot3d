@@ -6,7 +6,9 @@
 #' (Polycam, Scaniverse, 3d Scanner App) export these formats; point clouds
 #' without faces are read by [read_points_3d()].
 #'
-#' * OBJ (ASCII): `v` vertices (with optional red, green and blue vertex colours), `vt`
+#' * OBJ (ASCII): `v` vertices (with optional red, green and blue vertex
+#'   colours from 0 to 1, as applications write them; a file with a colour
+#'   value above 1 is read as 0 to 255), `vt`
 #'   texture coordinates and `f` faces of any size, with `v/vt/vn`
 #'   references, negative (relative) indices and `\` line continuation;
 #'   `o` and `g` names become the face attribute `group`, `usemtl` names the
@@ -16,7 +18,7 @@
 #' * STL (ASCII or binary): every facet is a triangle; vertices with exactly
 #'   equal coordinates are welded. A file whose size is 84 bytes plus 50 bytes
 #'   per triangle counted in its header is read as binary, whatever its first
-#'   bytes say.
+#'   bytes say. The names of ASCII solids are not read and may hold any text.
 #' * PLY (ASCII, binary little- or big-endian): header-driven elements and
 #'   properties of every scalar type; `vertex` x, y, z and `face`
 #'   `vertex_indices` (or `vertex_index`). Vertex `red`, `green`, `blue` (and
@@ -243,6 +245,37 @@ texture_file_3d <- function(statement, directory) {
   found[1L]
 }
 
+# The words of an ASCII STL file without the names of its solids, which may
+# hold any text, keywords included.
+stl_words_3d <- function(path) {
+  lines <- readLines(path, warn = FALSE, skipNul = TRUE)
+  words <- function(text) scan(text = text, what = character(), quote = "", quiet = TRUE)
+  named <- grep("^[[:space:]]*(end)?solid([[:space:]]|$)", lines, useBytes = TRUE)
+  lines[named] <- vapply(lines[named], function(line) paste(stl_unnamed_3d(words(line)), collapse = " "), character(1))
+  words(lines)
+}
+
+# The words of a line that starts with `solid` or `endsolid`, without the
+# names. A name runs to the end of its line. Where facets follow on the same
+# line, as in a file written without line breaks, the name after `solid` ends
+# at the first `facet` and the name after `endsolid` at the next `solid`.
+stl_unnamed_3d <- function(words) {
+  n <- length(words)
+  keep <- rep(TRUE, n)
+  last_facet <- max(which(words == "endfacet"), 0L)
+  marks <- which(words %in% c("solid", "endsolid"))
+  at <- 1L
+  while (length(marks <- marks[marks >= at])) {
+    at <- marks[1L]
+    opener <- which(words == if (words[at] == "solid") "facet" else "solid")
+    opener <- opener[opener > at & opener < last_facet]
+    end <- if (length(opener)) opener[1L] else n + 1L
+    if (end > at + 1L) keep[(at + 1L):(end - 1L)] <- FALSE
+    at <- end
+  }
+  words[keep]
+}
+
 read_stl_3d <- function(path) {
   size <- file.size(path)
   con <- file(path, "rb"); on.exit(close(con))
@@ -256,9 +289,11 @@ read_stl_3d <- function(path) {
     floats <- readBin(as.vector(record[13:48, , drop = FALSE]), "double", size = 4L, n = 9L * count, endian = "little")
     xyz <- matrix(floats, ncol = 3L, byrow = TRUE)
   } else {
-    words <- scan(path, what = character(), quiet = TRUE)
+    words <- stl_words_3d(path)
     at <- which(words == "vertex")
-    if (!length(at) || length(at) %% 3L) stop("The ASCII STL file must hold whole triangles.", call. = FALSE)
+    loop <- cumsum(words == "endloop")[at]
+    if (!length(at) || length(at) %% 3L || (any(loop > 0L) && any(tabulate(loop + 1L) != 3L)))
+      stop("The ASCII STL file must hold whole triangles.", call. = FALSE)
     xyz <- cbind(as.double(words[at + 1L]), as.double(words[at + 2L]), as.double(words[at + 3L]))
     if (anyNA(xyz)) stop("STL vertices need three numeric coordinates.", call. = FALSE)
   }
