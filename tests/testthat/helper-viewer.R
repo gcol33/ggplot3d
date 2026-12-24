@@ -132,16 +132,16 @@ decode_column_bytes <- function(column) {
   planes <- memDecompress(bytes, type = "gzip")
   bytes <- if (column$zip == 1L) planes else as.vector(t(matrix(planes, ncol = column$zip)))
   if (is.null(column$delta)) return(bytes)
+  # Elements as unsigned doubles, which hold every 4-byte pattern; as an R
+  # integer the pattern 0x80000000 is NA.
   size <- column$zip
-  a <- readBin(bytes, "integer", n = length(bytes) / size, size = size, endian = "little")
-  modulus <- 2^(8 * size)
-  a <- as.double(a)
+  place <- 256^(seq_len(size) - 1L)
+  a <- as.vector(place %*% matrix(as.integer(bytes), nrow = size))
   for (k in seq_len(column$delta)) {
     at <- seq.int(k, length(a), by = column$delta)
-    a[at] <- cumsum(a[at]) %% modulus
+    a[at] <- cumsum(a[at]) %% 256^size
   }
-  a[a >= modulus / 2] <- a[a >= modulus / 2] - modulus
-  writeBin(as.integer(a), raw(), size = size, endian = "little")
+  as.raw(vapply(a, function(v) (v %/% place) %% 256, numeric(size)))
 }
 
 decode_base64 <- function(text) {

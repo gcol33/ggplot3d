@@ -235,6 +235,18 @@ test_that("large viewer columns travel as compressed byte planes and decode exac
   expect_null(ggplot3d:::view_bytes_3d(raw(400), 4L)$zip)
 })
 
+test_that("differences that span the sign bit decode exactly", {
+  round_trip <- function(bytes, size, stride) decode_column_bytes(list(zip = size, delta = stride,
+    b64 = base64_3d(memCompress(view_delta_planes_cpp(bytes, size, stride), type = "gzip"))))
+  # 0 and -0 differ by 0x80000000 as float32 bits, the pattern of NA_integer_.
+  zeros <- writeBin(rep(c(0, -0, 1, -1), each = 3L), raw(), size = 4L, endian = "little")
+  extremes <- writeBin(c(-32768L, 32767L, 0L, -1L, -32768L, 0L), raw(), size = 2L, endian = "little")
+  for (stride in 1:3) {
+    expect_no_warning(expect_identical(round_trip(zeros, 4L, stride), zeros))
+    expect_no_warning(expect_identical(round_trip(extremes, 2L, stride), extremes))
+  }
+})
+
 # The widget payload with every compressed column stored as plain base64.
 unzip_payload <- function(v) {
   if (!is.list(v)) return(v)
