@@ -262,6 +262,7 @@ unzip_payload <- function(v) {
 }
 
 test_that("a widget with compressed columns draws the same pixels as without", {
+  skip_if_not_installed("htmlwidgets")
   grid <- expand.grid(x = seq_len(nrow(volcano)), y = seq_len(ncol(volcano)))
   grid$z <- as.vector(volcano)
   p <- ggplot2::ggplot(grid, ggplot2::aes(x, y, z = z, fill = z)) + geom_surface_3d(colour = NA) + coord_3d()

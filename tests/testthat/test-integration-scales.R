@@ -177,6 +177,7 @@ test_that("a z title for a stat-computed z builds without an unknown-label messa
 })
 
 test_that("elapsed z durations retain their physical units", {
+  skip_if_not_installed("hms")
   for (unit in c("secs", "mins", "hours", "days", "weeks")) {
     value <- as.difftime(1:3, units = unit)
     seconds <- as.numeric(value, units = "secs")

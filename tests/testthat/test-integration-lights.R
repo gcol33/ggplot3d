@@ -7,7 +7,6 @@ kernel_lights <- function(...) {
     falloff = vapply(lights, function(l) l$falloff %||% 0, numeric(1)), ambient = c(0, 0, 0), transfer = 0L,
     range = c(0, 0), neutral = cospi(1 / 4), shadow = c(0, 0, 0), highlight = c(1, 1, 1), frame = rbind(c(1, 1, 1), diag(3)))
 }
-`%||%` <- function(x, y) if (is.null(x)) y else x
 parallel_view <- list(perspective = FALSE, eye = c(0, 0, 10), toward = c(0, 0, 1))
 no_material <- kernel_materials_3d(NULL)
 shade1 <- function(normal, position, base, lights, material = 0L, materials = no_material, view = parallel_view) {
