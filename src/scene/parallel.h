@@ -1,26 +1,42 @@
 #pragma once
 #include "common.h"
+#include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <exception>
+#include <string>
 #include <system_error>
 #include <thread>
+#include <vector>
 
 namespace ggplot3d { namespace engine {
+// Runs work() and returns whether it finished. If it threw, `failure` holds the
+// message, never empty. A failure leaves its thread as text because
+// std::exception_ptr needs one C++ runtime for throwing and rethrowing, and an
+// R process can hold two (libstdc++ of R's libraries, libc++ of the package).
+template<class Work>
+static inline bool run_guarded(Work work,std::string& failure) {
+  try {work();return true;}
+  catch(const std::exception& e) {failure=e.what();}
+  catch(...) {failure.clear();}
+  if(failure.empty()) failure="unknown engine failure";
+  return false;
+}
+
 // Runs work(block) for block in [0, blocks) on up to `threads` threads; the
 // calling thread takes part. Each block writes only to its own output slot, so
 // the caller merges results in block order and the outcome does not depend on
 // the thread count. The work must not touch the R API. The first failure in
-// block order is rethrown on the calling thread after every thread has joined.
+// block order is raised on the calling thread after every thread has joined.
 template<class Work>
 static inline void parallel_blocks(std::size_t blocks,std::size_t threads,Work work) {
   if(blocks==0) return;
   threads=std::max<std::size_t>(1,std::min(threads,blocks));
-  std::vector<std::exception_ptr> failures(blocks);
+  std::vector<std::string> failures(blocks);
   std::atomic<std::size_t> next{0};
   auto run=[&]() {
-    for(std::size_t block=next++;block<blocks;block=next++) {
-      try {work(block);} catch(...) {failures[block]=std::current_exception();}
-    }
+    for(std::size_t block=next++;block<blocks;block=next++)
+      run_guarded([&]() {work(block);},failures[block]);
   };
   std::vector<std::thread> pool;pool.reserve(threads-1);
   for(std::size_t t=1;t<threads;++t) {
@@ -28,11 +44,11 @@ static inline void parallel_blocks(std::size_t blocks,std::size_t threads,Work w
   }
   run();
   for(auto& thread:pool) thread.join();
-  for(const auto& failure:failures) if(failure) std::rethrow_exception(failure);
+  for(const auto& failure:failures) require(failure.empty(),failure);
 }
 
 // Calls body(i) for every i in [0, n). Each call writes only to slot i of its
-// output, and the first failure in index order is rethrown.
+// output, and the first failure in index order is raised.
 template<class Body>
 static inline void parallel_for(std::size_t n,std::size_t threads,Body body) {
   const std::size_t block_size=1024,blocks=(n+block_size-1)/block_size;

@@ -1,5 +1,5 @@
 #pragma once
-#include "../scene/common.h"
+#include "../scene/parallel.h"
 #include <Rcpp.h>
 #include <R_ext/Utils.h>
 #include <atomic>
@@ -25,8 +25,10 @@ static inline void parallel_tiles(int tiles,int threads,Work work) {
       if(stop.load()) return;
       int tile=next.fetch_add(1);
       if(tile>=tiles) return;
-      try {work(worker,tile);}
-      catch(const std::exception& e) {std::lock_guard<std::mutex> lock(mutex);if(failure.empty()) failure=e.what();stop=true;return;}
+      std::string message;
+      if(!run_guarded([&]() {work(worker,tile);},message)) {
+        std::lock_guard<std::mutex> lock(mutex);if(failure.empty()) failure=message;stop=true;return;
+      }
       if(main && interrupt_pending()) {stop=true;std::lock_guard<std::mutex> lock(mutex);if(failure.empty()) failure="\x01";return;}
     }
   };
