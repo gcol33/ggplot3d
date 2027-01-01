@@ -7,6 +7,12 @@
 
 <!-- badges: start -->
 
+[![CRAN
+status](https://www.r-pkg.org/badges/version/ggplot3d)](https://CRAN.R-project.org/package=ggplot3d)
+[![CRAN
+downloads](https://cranlogs.r-pkg.org/badges/grand-total/ggplot3d)](https://cran.r-project.org/package=ggplot3d)
+[![Monthly
+downloads](https://cranlogs.r-pkg.org/badges/ggplot3d)](https://cran.r-project.org/package=ggplot3d)
 [![R-CMD-check](https://github.com/gcol33/ggplot3d/actions/workflows/R-CMD-check.yml/badge.svg)](https://github.com/gcol33/ggplot3d/actions/workflows/R-CMD-check.yml)
 [![Codecov test
 coverage](https://codecov.io/gh/gcol33/ggplot3d/graph/badge.svg)](https://app.codecov.io/gh/gcol33/ggplot3d)
